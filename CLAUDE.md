@@ -42,7 +42,8 @@ Each topic gets its own subfolder (e.g. `dsa/02-linked-list/`) with:
 - To preview `visual.html` in the browser pane, serve it with `python3 -m http.server 8732 --bind 127.0.0.1` from the topic folder (file:// doesn't open there). Locally, just double-click it.
 - Lesson page (2026-11-12): `dsa/02-linked-list/index.html` has a YouTube player plus clickable chapters (IFrame API), downloads, and notes rendered from `notes.md` (marked@12.0.2 from jsdelivr). It stays inside `dsa/` on purpose; a site-wide home page belongs to WEB. `dsa/make-notes.sh <lesson>` makes notes.pdf (headless Chrome) and notes.docx (textutil) from `index.html?print`, with no installs. Tested: the PDF/Word output looks right, and a chapter click seeks the video (tested with YouTube's sample video).
 - Waiting on the student: YouTube upload (then set `YOUTUBE_ID`, real chapter times, `CHAPTERS_ARE_PLANNED = false`), the Notion publish link (`NOTION_URL`), and the voice recordings (the student will send the hook audio).
-**Next:** `dsa/03-stacks-queues/` through the same loop, copying `index.html` per lesson.
+- GitHub (2026-11-12): the whole project-jenny folder is the public repo https://github.com/dzejkv/DS-and-A (the student chose public: "the knowledge should be public"). Rule: one branch per lesson (e.g. `03-stacks-queues`), merged into `main` when finished. `recordings/` is gitignored. Ask before every push.
+**Next:** `dsa/03-stacks-queues/` on its own branch, through the same loop, copying `index.html` per lesson. Optional: turn on GitHub Pages so the lesson pages are online.
 **Key dates:** Assignment 2 (Weeks 3–5) on 11/12.11.2026. Assignment 3 (Weeks 6–8) on 2/3.12.2026.
 
 ## WEB
