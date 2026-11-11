@@ -4,11 +4,12 @@ Shared memory for every chat on this project. Read this first. Each role updates
 ONLY its own section at the end of a session, and only edits files in its own folder.
 
 ## Project summary
-A student at International Burch University (IBU) turns coursework into three things:
+A university student turns coursework into three things:
 GitHub projects, faceless YouTube videos, and study notes.
-Brand: I Believe U (always written exactly like this: no quotes, no "IBU" next to it). Tagline idea: "CS basics, made visual."
+Brand: I Believe U (always written exactly like this: no quotes, no abbreviation next to it). Tagline idea: "CS basics, made visual."
+**Never name the university** in any file in this repo. It's public, and the student wants visitors to work out the brand for themselves.
 
-**Site idea (agreed 2026-11-12, NOT built yet; build it in a later project):** a W3Schools-style site, but only for IBU subjects. Visitors pick a subject, then its lessons laid out **week by week, like the IBU LMS** (Week 1, Week 2, …), each week explaining how that topic works. Every page has a small "Made by dzejkv" footer link to https://github.com/dzejkv. The student is buying a custom domain, which will be connected later (GitHub Pages supports custom domains). Until then, keep each lesson self-contained (`dsa/NN-topic/index.html`) so it can drop into the site.
+**Site idea (agreed 2026-11-12, NOT built yet; build it in a later project):** a W3Schools-style site, but only for the student's university subjects. Visitors pick a subject, then its lessons laid out **week by week, like the university's LMS** (Week 1, Week 2, …), each week explaining how that topic works. Every page has a small "Made by dzejkv" footer link to https://github.com/dzejkv. The student is buying a custom domain, which will be connected later (GitHub Pages supports custom domains). Until then, keep each lesson self-contained (`dsa/NN-topic/index.html`) so it can drop into the site.
 
 ## Folder layout
 - `dsa/` — Data Structures & Algorithms (FENMS 0121)
@@ -35,7 +36,7 @@ Each topic gets its own subfolder (e.g. `dsa/02-linked-list/`) with:
 ---
 
 ## DSA
-**Course:** FENMS 0121 Data Structures & Algorithms, IBU 2026/27. Lecturer: STA Aldin Kovačević. The labs are in C++ (CLion + CMake).
+**Course:** FENMS 0121 Data Structures & Algorithms, 2026/27. Lecturer: STA Aldin Kovačević. The labs are in C++ (CLion + CMake).
 **Course AI policy (from the course policy doc):** assistants can question you about lab code and withhold lab attendance if AI use is suspected. Quizzes and assignments are done in the lab, and cheating means 0 for the whole course. So the code in `dsa/` is for learning and content only. Never submit it.
 **Status (2026-11-11):**
 - Done: `dsa/02-linked-list/`, the full loop. `LinkedList.h` (template singly list, no tail), `demo.cpp`, `test.cpp` (asserts, passes under ASan/UBSan), `CMakeLists.txt`, `README.md`, `notes.md`, `video-script.md` (~6 min plus shot list), `visual.html` (Array / Linked list / Summary tabs; buttons match the shot list; keys 1–9).
