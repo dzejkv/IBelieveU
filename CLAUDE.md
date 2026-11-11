@@ -1,4 +1,4 @@
-# Project Jenny — "I Believe U" (IBU)
+# Project Jenny — I Believe U
 
 Shared memory for every chat on this project. Read this first. Each role updates
 ONLY its own section at the end of a session, and only edits files in its own folder.
@@ -6,7 +6,7 @@ ONLY its own section at the end of a session, and only edits files in its own fo
 ## Project summary
 A student at International Burch University (IBU) turns coursework into three things:
 GitHub projects, faceless YouTube videos, and study notes.
-Brand: "I Believe U" (hidden IBU acronym). Tagline idea: "CS basics, made visual."
+Brand: I Believe U (always written exactly like this: no quotes, no "IBU" next to it). Tagline idea: "CS basics, made visual."
 
 **Site idea (agreed 2026-11-12, NOT built yet; build it in a later project):** a W3Schools-style site, but only for IBU subjects. Visitors pick a subject, then its lessons laid out **week by week, like the IBU LMS** (Week 1, Week 2, …), each week explaining how that topic works. Every page has a small "Made by dzejkv" footer link to https://github.com/dzejkv. The student is buying a custom domain, which will be connected later (GitHub Pages supports custom domains). Until then, keep each lesson self-contained (`dsa/NN-topic/index.html`) so it can drop into the site.
 
