@@ -4,7 +4,7 @@ Something missing, unclear or wrong? You're welcome to help. The knowledge here 
 
 ## Small things: open an issue
 Found a mistake, a confusing explanation, or a topic that should be here?
-[Open an issue](https://github.com/dzejkv/DS-and-A/issues/new) and say:
+[Open an issue](https://github.com/dzejkv/IBelieveU/issues/new) and say:
 - which lesson (e.g. `dsa/02-linked-list`)
 - what's wrong or missing
 - how you'd fix it, if you know
