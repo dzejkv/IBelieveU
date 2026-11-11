@@ -16,4 +16,7 @@ More lessons are coming. Each one is built on its own branch and merged into `ma
 - `video-script.md`: voiceover and shot list
 - `visual.html` / `index.html`: the animation and the lesson page
 
+## Something missing? Help out
+If you think something is missing or should be explained better, [open an issue](https://github.com/dzejkv/DS-and-A/issues/new) or send a pull request. See [CONTRIBUTING.md](CONTRIBUTING.md) for how.
+
 > The code here is for learning. It is not anyone's graded coursework, so don't submit it as your own.
