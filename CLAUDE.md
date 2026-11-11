@@ -8,6 +8,8 @@ A student at International Burch University (IBU) turns coursework into three th
 GitHub projects, faceless YouTube videos, and study notes.
 Brand: "I Believe U" (hidden IBU acronym). Tagline idea: "CS basics, made visual."
 
+**Site idea (agreed 2026-11-12, NOT built yet; build it in a later project):** a W3Schools-style site, but only for IBU subjects. Visitors pick a subject, then its lessons laid out **week by week, like the IBU LMS** (Week 1, Week 2, …), each week explaining how that topic works. Every page has a small "Made by dzejkv" footer link to https://github.com/dzejkv. The student is buying a custom domain, which will be connected later (GitHub Pages supports custom domains). Until then, keep each lesson self-contained (`dsa/NN-topic/index.html`) so it can drop into the site.
+
 ## Folder layout
 - `dsa/` — Data Structures & Algorithms (FENMS 0121)
 - `web-basics/` — HTML/CSS basics
