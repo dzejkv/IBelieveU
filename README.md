@@ -1,6 +1,6 @@
 # I Believe U · CS basics, made visual
 
-Coursework from International Burch University (IBU), turned into small working projects, study notes and faceless YouTube videos.
+University coursework, turned into small working projects, study notes and faceless YouTube videos.
 
 ## Lessons
 | Course | Lesson | What's inside |
