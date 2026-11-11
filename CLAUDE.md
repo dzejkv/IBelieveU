@@ -1,0 +1,55 @@
+# Project Jenny — "I Believe U" (IBU)
+
+Shared memory for every chat on this project. Read this first. Each role updates
+ONLY its own section at the end of a session, and only edits files in its own folder.
+
+## Project summary
+A student at International Burch University (IBU) turns coursework into three things:
+GitHub projects, faceless YouTube videos, and study notes.
+Brand: "I Believe U" (hidden IBU acronym). Tagline idea: "CS basics, made visual."
+
+## Folder layout
+- `dsa/` — Data Structures & Algorithms (FENMS 0121)
+- `web-basics/` — HTML/CSS basics
+- `web-programming/` — JavaScript / web apps
+- `systems-analysis/` — Systems Analysis & Design
+- `brand/` — channel name, branding, video templates, upload plan
+
+## The loop (per lecture/topic)
+Each topic gets its own subfolder (e.g. `dsa/02-linked-list/`) with:
+1. Code: a small working project with a simple test or demo
+2. `README.md`: what it is, how to run it, key definitions, what I learned
+3. `notes.md`: a one-page cheat sheet (definitions, Big-O/rules, common mistakes, 3 practice questions)
+4. `video-script.md`: a 5–8 min faceless video (hook → concept → code running → common mistake → recap), with voiceover text and a shot list
+5. Visual (optional): an animated HTML page or diagram to screen-record
+
+## Rules (all roles)
+- Teach while building: the student must be able to explain everything to the professor.
+- Smallest version that works, then improve.
+- Remind the student to check each course's AI-use policy before submitting anything graded.
+- Ask before pushing to GitHub or publishing anything.
+- No fake data presented as real, and no padding.
+
+---
+
+## DSA
+**Course:** FENMS 0121 Data Structures & Algorithms, IBU 2026/27. Lecturer: STA Aldin Kovačević. The labs are in C++ (CLion + CMake).
+**Course AI policy (from the course policy doc):** assistants can question you about lab code and withhold lab attendance if AI use is suspected. Quizzes and assignments are done in the lab, and cheating means 0 for the whole course. So the code in `dsa/` is for learning and content only. Never submit it.
+**Status (2026-11-11):**
+- Done: `dsa/02-linked-list/`, the full loop. `LinkedList.h` (template singly list, no tail), `demo.cpp`, `test.cpp` (asserts, passes under ASan/UBSan), `CMakeLists.txt`, `README.md`, `notes.md`, `video-script.md` (~6 min plus shot list), `visual.html` (Array / Linked list / Summary tabs; buttons match the shot list; keys 1–9).
+- Lost: the earlier-chat `DSA_Study_Notes_Weeks_1-5.md` and `DSA_Labs_Weeks_1-5.cpp` never reached this folder, and the originals are gone. Rebuild them per topic instead.
+- Decided: one subfolder per course week (`dsa/NN-topic/`). Plain `assert` tests (no framework). Copying is disabled in the Week 2 list (`= delete`); the Rule of Five comes as an upgrade later.
+- To preview `visual.html` in the browser pane, serve it with `python3 -m http.server 8732 --bind 127.0.0.1` from the topic folder (file:// doesn't open there). Locally, just double-click it.
+- Lesson page (2026-11-12): `dsa/02-linked-list/index.html` has a YouTube player plus clickable chapters (IFrame API), downloads, and notes rendered from `notes.md` (marked@12.0.2 from jsdelivr). It stays inside `dsa/` on purpose; a site-wide home page belongs to WEB. `dsa/make-notes.sh <lesson>` makes notes.pdf (headless Chrome) and notes.docx (textutil) from `index.html?print`, with no installs. Tested: the PDF/Word output looks right, and a chapter click seeks the video (tested with YouTube's sample video).
+- Waiting on the student: YouTube upload (then set `YOUTUBE_ID`, real chapter times, `CHAPTERS_ARE_PLANNED = false`), the Notion publish link (`NOTION_URL`), and the voice recordings (the student will send the hook audio).
+**Next:** `dsa/03-stacks-queues/` through the same loop, copying `index.html` per lesson.
+**Key dates:** Assignment 2 (Weeks 3–5) on 11/12.11.2026. Assignment 3 (Weeks 6–8) on 2/3.12.2026.
+
+## WEB
+_Not started._
+
+## SYSTEMS-ANALYSIS
+_Not started._
+
+## BRAND
+_Not started._

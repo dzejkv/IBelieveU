@@ -1,0 +1,4 @@
+.DS_Store
+# raw voice/screen recordings are too big for GitHub; the finished video lives on YouTube
+recordings/
+.claude/

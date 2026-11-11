@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linked Lists · I Believe U</title>
+<style>
+  :root { --bg: #0f1420; --panel: #171e2e; --text: #e8ecf4; --muted: #8b95a9; --accent: #ffb547; --line: #2e3a55; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+  header .brand { color: var(--accent); font-weight: 700; letter-spacing: .02em; }
+  h1 { margin: 4px 0 4px; font-size: 34px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .lesson { display: grid; grid-template-columns: 1fr 300px; gap: 20px; }
+  @media (max-width: 860px) { .lesson { grid-template-columns: 1fr; } }
+  .player { aspect-ratio: 16 / 9; background: #000; border-radius: 12px; overflow: hidden; display: grid; place-items: center; color: var(--muted); }
+  .player iframe { width: 100%; height: 100%; border: 0; }
+  .chapters { background: var(--panel); border-radius: 12px; padding: 12px; }
+  .chapters h2, .downloads h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 4px 6px 8px; }
+  .chapters ol { list-style: none; margin: 0; padding: 0; }
+  .chapters button { display: flex; gap: 12px; width: 100%; text-align: left; background: none; border: 0; color: var(--text);
+                     font: inherit; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+  .chapters button:hover:not(:disabled), .chapters button.active { background: #23304a; }
+  .chapters button:disabled { cursor: default; opacity: .7; }
+  .chapters button:focus-visible, .downloads a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .chapters time { color: var(--accent); font-variant-numeric: tabular-nums; min-width: 42px; }
+  .chapters small { display: block; color: var(--muted); }
+  .note { color: var(--muted); font-size: 14px; margin: 8px 6px 0; }
+  .downloads { margin: 20px 0; }
+  .downloads div { display: flex; flex-wrap: wrap; gap: 10px; }
+  .downloads a { background: var(--panel); border: 1px solid var(--line); color: var(--text); text-decoration: none;
+                 padding: 10px 16px; border-radius: 10px; }
+  .downloads a:hover { border-color: var(--accent); }
+  article { background: var(--panel); border-radius: 12px; padding: 8px 28px 24px; }
+  article table { border-collapse: collapse; width: 100%; }
+  article th, article td { border-bottom: 1px solid var(--line); padding: 6px 10px; text-align: left; }
+  article code { background: #23304a; padding: 1px 5px; border-radius: 4px; }
+  article summary { cursor: pointer; color: var(--accent); }
+  footer { color: var(--muted); font-size: 14px; margin-top: 32px; }
+
+  /* ?print: notes only, plain black on white, used to make notes.pdf and notes.docx */
+  body.print { background: #fff; color: #000; }
+  body.print .no-print { display: none; }
+  body.print article { background: none; padding: 0; }
+  body.print article code { background: #eee; }
+  body.print article th, body.print article td { border-bottom-color: #ccc; }
+</style>
+</head>
+<body>
+<main>
+  <header class="no-print">
+    <div class="brand">I Believe U · CS basics, made visual</div>
+    <h1>Linked Lists</h1>
+    <p class="sub">FENMS 0121 Data Structures &amp; Algorithms · Week 2</p>
+  </header>
+
+  <section class="lesson no-print">
+    <div class="player" id="player">Video coming soon</div>
+    <nav class="chapters" aria-label="Video chapters">
+      <h2>Chapters</h2>
+      <ol id="chapters"></ol>
+      <p class="note" id="chapterNote"></p>
+    </nav>
+  </section>
+
+  <section class="downloads no-print">
+    <h2>Notes &amp; code</h2>
+    <div>
+      <a href="notes.pdf" download>PDF</a>
+      <a href="notes.docx" download>Word</a>
+      <a href="notes.md" download>Markdown (import into Notion)</a>
+      <a id="notionLink" hidden>Open in Notion</a>
+      <a href="visual.html">Animated visual</a>
+      <a href="README.md">Code &amp; README</a>
+    </div>
+  </section>
+
+  <article id="notes" aria-live="polite">Loading notes…</article>
+
+  <footer class="no-print">Made by a student at International Burch University. The code is for learning, not for graded work.</footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script>
+// ---- Edit these per lesson ----
+const YOUTUBE_ID = '';  // the part after watch?v= in the YouTube link. Empty means "video coming soon".
+const NOTION_URL = '';  // public link of your published Notion page; empty hides the button
+// These times are PLANNED from video-script.md. Replace them with the real times after editing.
+const CHAPTERS_ARE_PLANNED = true;
+const CHAPTERS = [
+  { t: '0:00', title: 'Hook', what: 'Why inserting at the front of an array is slow' },
+  { t: '0:40', title: 'The idea', what: 'Nodes, pointers, head and nullptr' },
+  { t: '1:50', title: 'Operations', what: 'Add/remove at front and back, get, reverse' },
+  { t: '3:40', title: 'The code', what: 'LinkedList.h, then the demo and tests running' },
+  { t: '4:50', title: 'The common mistake', what: 'Updating pointers in the wrong order' },
+  { t: '5:40', title: 'Recap', what: 'Big-O summary' },
+];
+// -------------------------------
+
+const toSeconds = t => t.split(':').reduce((acc, part) => acc * 60 + Number(part), 0);
+const isPrint = new URLSearchParams(location.search).has('print');
+if (isPrint) document.body.classList.add('print');
+
+// Chapters: one button per step; clicking jumps the video to that second.
+let player = null;
+const list = document.getElementById('chapters');
+CHAPTERS.forEach(c => {
+  const li = document.createElement('li');
+  li.innerHTML = `<button type="button" ${YOUTUBE_ID ? '' : 'disabled'}><time>${c.t}</time><span>${c.title}<small>${c.what}</small></span></button>`;
+  li.querySelector('button').addEventListener('click', () => {
+    if (!player) return;
+    player.seekTo(toSeconds(c.t), true);
+    player.playVideo();
+  });
+  list.appendChild(li);
+});
+document.getElementById('chapterNote').textContent =
+  (CHAPTERS_ARE_PLANNED ? 'Planned times. ' : '') +
+  (YOUTUBE_ID ? 'Click a chapter to jump there.' : 'Chapters become clickable once the video is uploaded.');
+
+// Highlight the chapter that is playing right now.
+function highlight() {
+  if (player && player.getCurrentTime) {
+    const now = player.getCurrentTime();
+    let current = 0;
+    CHAPTERS.forEach((c, i) => { if (now >= toSeconds(c.t)) current = i; });
+    list.querySelectorAll('button').forEach((b, i) => b.classList.toggle('active', i === current));
+  }
+  setTimeout(highlight, 500);
+}
+
+// YouTube player, loaded only when there is a video.
+if (YOUTUBE_ID && !isPrint) {
+  window.onYouTubeIframeAPIReady = () => {
+    player = new YT.Player('player', { videoId: YOUTUBE_ID, playerVars: { rel: 0 } });
+    highlight();
+  };
+  const s = document.createElement('script');
+  s.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(s);
+}
+
+if (NOTION_URL) {
+  const a = document.getElementById('notionLink');
+  a.href = NOTION_URL;
+  a.hidden = false;
+}
+
+// Notes are rendered from notes.md, so notes.md stays the only file to edit.
+fetch('notes.md')
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+  .then(md => {
+    document.getElementById('notes').innerHTML = marked.parse(md);
+    if (isPrint) {
+      document.querySelectorAll('details').forEach(d => d.open = true);  // answers visible in PDF/Word
+      document.querySelectorAll('.no-print').forEach(el => el.remove());  // removed, not hidden: the Word converter ignores CSS
+    }
+    document.body.dataset.ready = 'yes';
+  })
+  .catch(() => {
+    document.getElementById('notes').innerHTML =
+      '<p>Notes could not load. Open this page through a web server (GitHub Pages, or <code>python3 -m http.server</code>), not by double-clicking it.</p>';
+  });
+</script>
+</body>
+</html>

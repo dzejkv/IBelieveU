@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linked List Visual</title>
+<style>
+  :root {
+    --bg: #0f1420; --panel: #171e2e; --text: #e8ecf4; --muted: #8b95a9;
+    --node: #23304a; --node-border: #4b6aa8; --accent: #ffb547; --ok: #4fd18b;
+    --bad: #ff6b6b; --ptr: #7fb3ff; --arrow: #c9d4ea;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 18px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; align-items: center; gap: 16px; padding: 16px 24px; flex-wrap: wrap; }
+  h1 { font-size: 22px; margin: 0 12px 0 0; }
+  .tabs button, .controls button {
+    background: var(--panel); color: var(--text); border: 1px solid #2e3a55;
+    border-radius: 8px; padding: 8px 14px; font: inherit; font-size: 16px; cursor: pointer; }
+  .tabs button[aria-selected="true"] { border-color: var(--accent); color: var(--accent); }
+  .controls button:disabled { opacity: .4; cursor: default; }
+  .controls button:focus-visible, .tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .controls { display: flex; gap: 8px; flex-wrap: wrap; padding: 0 24px; }
+  .controls .sep { width: 1px; background: #2e3a55; margin: 0 6px; }
+  .caption { margin: 16px 24px 0; padding: 14px 18px; background: var(--panel); border-radius: 10px;
+             font: 22px/1.4 ui-monospace, "SF Mono", Menlo, monospace; min-height: 62px; }
+  .caption .cost { float: right; color: var(--accent); }
+  .stage { position: relative; height: 460px; margin: 8px 24px; overflow: hidden; }
+  svg.arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .node { position: absolute; width: 110px; height: 60px; display: flex; border-radius: 10px;
+          background: var(--node); border: 2px solid var(--node-border);
+          transition: left .6s ease, top .6s ease, opacity .5s, border-color .2s, box-shadow .2s, filter .5s; }
+  .node .data { flex: 1; display: grid; place-items: center; font-size: 26px; font-weight: 700; }
+  .node .next { width: 34px; border-left: 2px solid var(--node-border); display: grid; place-items: center; color: var(--muted); }
+  .node .next::after { content: "•"; font-size: 22px; }
+  .node.cur { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(255,181,71,.25); }
+  .node.found { border-color: var(--ok); box-shadow: 0 0 0 5px rgba(79,209,139,.3); }
+  .node.new { border-color: var(--ok); }
+  .node.gone { opacity: 0; }
+  .node.lost { filter: grayscale(1); opacity: .35; transition-duration: 2s; }
+  .ptr { position: absolute; font: 600 16px ui-monospace, Menlo, monospace; color: var(--ptr);
+         transform: translateX(-50%); white-space: nowrap; pointer-events: none; transition: opacity .3s; }
+  .ptr.temp { color: var(--accent); } .ptr.bad { color: var(--bad); }
+  .cell { position: absolute; width: 90px; height: 60px; display: grid; place-items: center;
+          background: var(--node); border: 2px solid var(--node-border); font-size: 24px; font-weight: 700;
+          transition: left .25s ease, opacity .4s, border-color .2s; }
+  .cell.moving { border-color: var(--accent); }
+  .addr { position: absolute; width: 90px; text-align: center; color: var(--muted);
+          font: 14px ui-monospace, Menlo, monospace; }
+  .counter { position: absolute; right: 0; top: 10px; font-size: 22px; color: var(--accent); }
+  table { border-collapse: collapse; margin: 24px; font-size: 22px; }
+  th, td { padding: 12px 20px; border-bottom: 1px solid #2e3a55; text-align: left; }
+  th { color: var(--muted); font-weight: 600; }
+  .good { color: var(--ok); font-weight: 700; } .slow { color: var(--bad); }
+  footer { padding: 8px 24px 20px; color: var(--muted); font-size: 15px; }
+  footer b { color: var(--accent); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Linked Lists</h1>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-tab="array" aria-selected="false">Array</button>
+    <button role="tab" data-tab="list" aria-selected="true">Linked list</button>
+    <button role="tab" data-tab="summary" aria-selected="false">Summary</button>
+  </div>
+</header>
+
+<section id="tab-list">
+  <div class="controls">
+    <button data-op="addFront">Add to front</button>
+    <button data-op="removeFront">Remove from front</button>
+    <button data-op="addBack">Add to back</button>
+    <button data-op="removeBack">Remove from back</button>
+    <button data-op="get2">Get index 2</button>
+    <button data-op="reverse">Reverse</button>
+    <span class="sep"></span>
+    <button data-op="mistake">Mistake: wrong order</button>
+    <button data-op="correct">Correct order</button>
+    <span class="sep"></span>
+    <button data-op="reset">Reset</button>
+  </div>
+  <div class="caption" id="caption" aria-live="polite">Click an operation. The list is just a pointer to the head.</div>
+  <div class="stage" id="stage"><svg class="arrows" id="arrows"></svg></div>
+</section>
+
+<section id="tab-array" hidden>
+  <div class="controls">
+    <button data-op="arrInsert">Insert at front</button>
+    <button data-op="arrReset">Reset</button>
+  </div>
+  <div class="caption" id="arrCaption" aria-live="polite">An array keeps elements side by side: element i is at start + i × 4 bytes.</div>
+  <div class="stage" id="arrStage"></div>
+</section>
+
+<section id="tab-summary" hidden>
+  <table>
+    <tr><th>Operation</th><th>Array</th><th>Singly linked list</th></tr>
+    <tr><td>Read element i</td><td class="good">O(1)</td><td class="slow">O(N)</td></tr>
+    <tr><td>Insert / remove at front</td><td class="slow">O(N)</td><td class="good">O(1)</td></tr>
+    <tr><td>Insert / remove at back</td><td class="good">O(1)*</td><td class="slow">O(N)</td></tr>
+    <tr><td>Insert after a node you hold</td><td class="slow">O(N)</td><td class="good">O(1)</td></tr>
+    <tr><td>Memory per int</td><td class="good">4 bytes</td><td class="slow">16 bytes</td></tr>
+  </table>
+  <p style="margin:0 24px;color:var(--muted)">* usually, for a dynamic array like std::vector</p>
+</section>
+
+<footer><b>I Believe U</b> · CS basics, made visual · keys 1–9 run the buttons in order</footer>
+
+<script>
+const SLOT = 170, X0 = 60, Y0 = 170, W = 110, H = 60;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const $ = s => document.querySelector(s);
+
+// ---------- linked list model: nodes with x/y, next pointers, and named pointer labels ----------
+const stage = $('#stage'), svg = $('#arrows'), caption = $('#caption');
+let nodes = [], head = null, ptrs = {}, nextValue = 0, busy = false;
+const pool = [7, 4, 9, 1, 6, 2, 11, 3];
+
+function mk(value, x, y, cls = '') {
+  const el = document.createElement('div');
+  el.className = 'node ' + cls;
+  el.innerHTML = `<div class="data">${value}</div><div class="next"></div>`;
+  stage.appendChild(el);
+  const n = { value, x, y, next: null, el };
+  place(n);
+  nodes.push(n);
+  return n;
+}
+function place(n) { n.el.style.left = n.x + 'px'; n.el.style.top = n.y + 'px'; }
+function order() { const out = []; for (let c = head; c; c = c.next) out.push(c); return out; }
+function layout() { order().forEach((n, i) => { n.x = X0 + i * SLOT; n.y = Y0; place(n); }); }
+function say(text, cost = '') { caption.innerHTML = (cost ? `<span class="cost">${cost}</span>` : '') + text; }
+function setPtr(name, node, cls = '') { if (node) ptrs[name] = { node, cls }; else delete ptrs[name]; }
+function drop(n) { n.el.remove(); nodes = nodes.filter(m => m !== n); }
+
+function build(values) {
+  nodes.forEach(n => n.el.remove());
+  nodes = []; ptrs = {}; head = null;
+  let prev = null;
+  values.forEach((v, i) => {
+    const n = mk(v, X0 + i * SLOT, Y0);
+    if (prev) prev.next = n; else head = n;
+    prev = n;
+  });
+  setPtr('head', head);
+}
+
+// Arrows are redrawn every frame from the live (animating) box positions.
+function rectOf(el) {
+  const s = stage.getBoundingClientRect(), r = el.getBoundingClientRect();
+  return { x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height };
+}
+function edge(r, dx, dy) {  // point where the line from the box centre in direction (dx,dy) leaves the box
+  const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+  const t = Math.min(dx ? (r.w / 2) / Math.abs(dx) : Infinity, dy ? (r.h / 2) / Math.abs(dy) : Infinity);
+  return [cx + dx * t, cy + dy * t];
+}
+function draw() {
+  if (!stage.offsetParent) return requestAnimationFrame(draw);  // tab hidden: boxes have no size, skip
+  let out = `<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c9d4ea"/></marker></defs>`;
+  const rects = new Map(nodes.map(n => [n, rectOf(n.el)]));
+  for (const n of nodes) {
+    const a = rects.get(n);
+    if (n.el.classList.contains('gone')) continue;
+    if (n.next && rects.has(n.next)) {
+      const b = rects.get(n.next);
+      const dx = (b.x + b.w / 2) - (a.x + a.w / 2), dy = (b.y + b.h / 2) - (a.y + a.h / 2);
+      const [x1, y1] = edge(a, dx, dy), [x2, y2] = edge(b, -dx, -dy);
+      out += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#c9d4ea" stroke-width="3" marker-end="url(#ah)"/>`;
+    } else if (!n.el.classList.contains('lost')) {
+      // nullptr goes to the right if there's room, otherwise below the node
+      const roomRight = !nodes.some(m => m !== n && Math.abs(rects.get(m).y - a.y) < 20 && rects.get(m).x > a.x && rects.get(m).x - a.x < SLOT + 20);
+      if (roomRight) {
+        out += `<line x1="${a.x + a.w}" y1="${a.y + a.h / 2}" x2="${a.x + a.w + 26}" y2="${a.y + a.h / 2}" stroke="#8b95a9" stroke-width="3" marker-end="url(#ah)"/>`;
+        out += `<text x="${a.x + a.w + 32}" y="${a.y + a.h / 2 + 6}" fill="#8b95a9" font-family="ui-monospace,Menlo,monospace" font-size="16">nullptr</text>`;
+      } else {
+        out += `<line x1="${a.x + a.w - 17}" y1="${a.y + a.h}" x2="${a.x + a.w - 17}" y2="${a.y + a.h + 24}" stroke="#8b95a9" stroke-width="3" marker-end="url(#ah)"/>`;
+        out += `<text x="${a.x + a.w - 17}" y="${a.y + a.h + 44}" fill="#8b95a9" text-anchor="middle" font-family="ui-monospace,Menlo,monospace" font-size="15">nullptr</text>`;
+      }
+    }
+  }
+  svg.innerHTML = out;
+
+  // pointer labels stacked above their node
+  stage.querySelectorAll('.ptr').forEach(p => p.remove());
+  const stacks = new Map();
+  for (const [name, { node, cls }] of Object.entries(ptrs)) {
+    if (!rects.has(node)) continue;
+    const r = rects.get(node), k = stacks.get(node) || 0;
+    stacks.set(node, k + 1);
+    const el = document.createElement('div');
+    el.className = 'ptr ' + cls;
+    el.textContent = name + ' ▼';
+    el.style.left = (r.x + r.w / 2) + 'px';
+    el.style.top = (r.y - 28 - k * 24) + 'px';
+    stage.appendChild(el);
+  }
+  requestAnimationFrame(draw);
+}
+
+// ---------- operations (each one is a narrated sequence of small steps) ----------
+const ops = {
+  async addFront() {
+    const v = pool[nextValue++ % pool.length];
+    const n = mk(v, X0 - 20, Y0 + 120, 'new');
+    setPtr('new', n, 'temp');
+    say(`Node* node = new Node{${v}};`, 'O(1)'); await sleep(1100);
+    n.next = head;
+    say('1. node->next = head;  (connect to the list FIRST)', 'O(1)'); await sleep(1500);
+    head = n; setPtr('head', head);
+    say('2. head = node;', 'O(1)'); await sleep(1300);
+    setPtr('new', null); layout(); n.el.classList.remove('new');
+    say('Done: two pointer changes, no matter how long the list is.', 'O(1)'); await sleep(900);
+  },
+  async removeFront() {
+    if (!head) return say('List is empty: remove_from_front throws an error.', '');
+    const old = head;
+    setPtr('temp', old, 'temp');
+    say('1. Node* temp = head;  (keep a handle on it)', 'O(1)'); await sleep(1300);
+    head = head.next; setPtr('head', head);
+    say('2. head = head->next;', 'O(1)'); await sleep(1300);
+    old.el.classList.add('gone');
+    say('3. delete temp;  (free the memory)', 'O(1)'); await sleep(900);
+    setPtr('temp', null); drop(old); layout();
+    say('Removed from the front: O(1).', 'O(1)'); await sleep(700);
+  },
+  async addBack() {
+    const v = pool[nextValue++ % pool.length];
+    if (!head) {
+      head = mk(v, X0, Y0, 'new'); setPtr('head', head);
+      say('Empty list: the new node simply becomes the head.', 'O(1)'); await sleep(1200);
+      head.el.classList.remove('new'); return;
+    }
+    let cur = head;
+    setPtr('current', cur, 'temp'); cur.el.classList.add('cur');
+    say('Node* current = head;', 'O(N)'); await sleep(900);
+    while (cur.next) {
+      say('current->next != nullptr  →  current = current->next;', 'O(N)');
+      cur.el.classList.remove('cur'); cur = cur.next; cur.el.classList.add('cur');
+      setPtr('current', cur, 'temp'); await sleep(800);
+    }
+    say('current->next == nullptr: this is the last node.', 'O(N)'); await sleep(1100);
+    const n = mk(v, cur.x + SLOT, Y0 + 120, 'new');
+    say(`Node* node = new Node{${v}};`, 'O(N)'); await sleep(900);
+    cur.next = n;
+    say('current->next = node;', 'O(N)'); await sleep(1200);
+    cur.el.classList.remove('cur'); n.el.classList.remove('new'); setPtr('current', null); layout();
+    say('Added to the back, but we had to walk the whole list: O(N).', 'O(N)'); await sleep(700);
+  },
+  async removeBack() {
+    if (!head) return say('List is empty: remove_from_back throws an error.', '');
+    if (!head.next) {
+      say('Only one node: delete head; head = nullptr;', 'O(1)');
+      head.el.classList.add('gone'); await sleep(900);
+      drop(head); head = null; setPtr('head', null); return;
+    }
+    let cur = head;
+    setPtr('current', cur, 'temp'); cur.el.classList.add('cur');
+    say('We must change the node BEFORE the last one.', 'O(N)'); await sleep(1200);
+    while (cur.next.next) {
+      say('current->next->next != nullptr  →  step forward', 'O(N)');
+      cur.el.classList.remove('cur'); cur = cur.next; cur.el.classList.add('cur');
+      setPtr('current', cur, 'temp'); await sleep(800);
+    }
+    say('current->next->next == nullptr: stop one node early.', 'O(N)'); await sleep(1200);
+    const last = cur.next;
+    last.el.classList.add('gone');
+    say('delete current->next;', 'O(N)'); await sleep(900);
+    drop(last); cur.next = null;
+    say('current->next = nullptr;', 'O(N)'); await sleep(1100);
+    cur.el.classList.remove('cur'); setPtr('current', null);
+  },
+  async get2() {
+    if (order().length < 3) return say('Need at least 3 nodes for get(2). Click "Add to back".', '');
+    let cur = head;
+    setPtr('current', cur, 'temp'); cur.el.classList.add('cur');
+    say('get(2): no random access, so start at head. i = 0', 'O(N)'); await sleep(1000);
+    for (let i = 1; i <= 2; i++) {
+      cur.el.classList.remove('cur'); cur = cur.next; cur.el.classList.add('cur');
+      setPtr('current', cur, 'temp');
+      say(`current = current->next;  i = ${i}`, 'O(N)'); await sleep(900);
+    }
+    cur.el.classList.replace('cur', 'found');
+    say(`get(2) returns ${cur.value}. It took 2 steps, and get(i) takes i steps.`, 'O(N)'); await sleep(1600);
+    cur.el.classList.remove('found'); setPtr('current', null);
+  },
+  async reverse() {
+    if (!head) return say('Nothing to reverse.', '');
+    let prev = null, cur = head;
+    setPtr('head', null);
+    setPtr('current', cur, 'temp');
+    say('Node* prev = nullptr;  Node* current = head;', 'O(N)'); await sleep(1300);
+    while (cur) {
+      const next = cur.next;
+      setPtr('next', next);
+      say('1. next = current->next;  (remember the rest)', 'O(N)'); await sleep(1000);
+      cur.next = prev;
+      say('2. current->next = prev;  (flip the arrow)', 'O(N)'); await sleep(1100);
+      prev = cur; cur = next;
+      setPtr('prev', prev); setPtr('current', cur, 'temp'); setPtr('next', null);
+      say('3. prev = current;  current = next;', 'O(N)'); await sleep(1000);
+    }
+    head = prev;
+    setPtr('prev', null); setPtr('head', head);
+    say('current == nullptr, so head = prev;', 'O(N)'); await sleep(1200);
+    layout();
+    say('Reversed in one pass: O(N).', 'O(N)'); await sleep(700);
+  },
+  async mistake() {
+    build(['A', 'B', 'C', 'D']);
+    const [, b, c] = order();
+    say('Insert X between B and C.'); await sleep(900);
+    const x = mk('X', b.x + SLOT / 2, Y0 + 140, 'new');
+    setPtr('B', b, 'temp');
+    await sleep(800);
+    b.next = x;
+    say('B->next = X;  ← done FIRST (wrong order!)'); await sleep(1600);
+    say('Now nothing points to C anymore…'); await sleep(1300);
+    for (const n of [c, c.next]) { n.el.classList.add('lost'); n.y += 90; n.x += 40; place(n); }
+    setPtr('LOST (memory leak)', c, 'bad');
+    say('C and everything after it is LOST, and its memory is leaked. X->next = ??? (no way to reach C)'); await sleep(2200);
+  },
+  async correct() {
+    build(['A', 'B', 'C', 'D']);
+    const [, b, c] = order();
+    say('Insert X between B and C, in the right order.'); await sleep(900);
+    const x = mk('X', b.x + SLOT / 2, Y0 + 140, 'new');
+    setPtr('B', b, 'temp');
+    await sleep(800);
+    x.next = c;
+    say('1. X->next = B->next;  (X points to C FIRST)'); await sleep(1600);
+    b.next = x;
+    say('2. B->next = X;  (now B points to X)'); await sleep(1600);
+    setPtr('B', null); x.el.classList.remove('new'); layout();
+    say('Nothing lost: new node first, old link second.'); await sleep(800);
+  },
+  async reset() { build([3, 2, 1]); nextValue = 0; say('Reset: 3 → 2 → 1'); },
+};
+
+// ---------- array tab: inserting at the front shifts every element ----------
+const arrStage = $('#arrStage'), arrCaption = $('#arrCaption');
+let cells = [];
+const AX0 = 40, AY = 170, ASLOT = 100, ARR = [12, 5, 8, 3, 9, 6, 4, 10];
+function arrBuild() {
+  arrStage.innerHTML = '<div class="counter" id="moves"></div>';
+  cells = ARR.map((v, i) => {
+    const el = document.createElement('div');
+    el.className = 'cell'; el.textContent = v;
+    el.style.left = (AX0 + i * ASLOT) + 'px'; el.style.top = AY + 'px';
+    arrStage.appendChild(el);
+    return el;
+  });
+  for (let i = 0; i <= ARR.length; i++) {
+    const a = document.createElement('div');
+    a.className = 'addr'; a.textContent = (1000 + 4 * i);
+    a.style.left = (AX0 + i * ASLOT) + 'px'; a.style.top = (AY + 70) + 'px';
+    arrStage.appendChild(a);
+  }
+}
+ops.arrReset = async () => { arrBuild(); arrCaption.textContent = 'An array keeps elements side by side: element i is at start + i × 4 bytes.'; };
+ops.arrInsert = async () => {
+  arrBuild();
+  const moves = $('#moves');
+  arrCaption.textContent = 'Insert 7 at index 0: first, every element must shift one place right.';
+  await sleep(900);
+  for (let i = cells.length - 1; i >= 0; i--) {
+    cells[i].classList.add('moving');
+    cells[i].style.left = (AX0 + (i + 1) * ASLOT) + 'px';
+    moves.textContent = `moves: ${cells.length - i}`;
+    await sleep(380);
+    cells[i].classList.remove('moving');
+  }
+  const el = document.createElement('div');
+  el.className = 'cell'; el.textContent = 7; el.style.borderColor = 'var(--ok)';
+  el.style.left = AX0 + 'px'; el.style.top = AY + 'px';
+  arrStage.appendChild(el);
+  arrCaption.textContent = `${cells.length} moves for one insert. A million elements means a million moves: O(N).`;
+};
+
+// ---------- wiring: tabs, buttons, keyboard ----------
+document.querySelectorAll('[data-tab]').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b === t));
+  for (const id of ['list', 'array', 'summary']) $('#tab-' + id).hidden = id !== t.dataset.tab;
+}));
+async function run(name) {
+  if (busy) return;
+  busy = true;
+  document.querySelectorAll('[data-op]').forEach(b => b.disabled = true);
+  try { await ops[name](); } finally {
+    busy = false;
+    document.querySelectorAll('[data-op]').forEach(b => b.disabled = false);
+  }
+}
+document.querySelectorAll('[data-op]').forEach(b => b.addEventListener('click', () => run(b.dataset.op)));
+document.addEventListener('keydown', e => {
+  const visible = [...document.querySelectorAll('section:not([hidden]) [data-op]')];
+  const k = parseInt(e.key, 10);
+  if (k >= 1 && k <= visible.length) run(visible[k - 1].dataset.op);
+});
+
+build([3, 2, 1]);
+arrBuild();
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
