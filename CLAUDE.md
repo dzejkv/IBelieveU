@@ -31,6 +31,7 @@ Each topic gets its own subfolder (e.g. `dsa/02-linked-list/`) with:
 - Smallest version that works, then improve.
 - Remind the student to check each course's AI-use policy before submitting anything graded.
 - Ask before pushing to GitHub or publishing anything.
+- **Manager + helper:** the main model plans and writes the lessons. Routine, self-contained chores (run tests, rebuild notes, check the domain or Pages status) go to the `helper` agent (`.claude/agents/helper.md`, Haiku), which can check and build but never commit, push or delete. One-line jobs are done directly, because handing them off costs more than it saves. Start a fresh chat per lesson so the context stays small.
 - No fake data presented as real, and no padding.
 
 ---
