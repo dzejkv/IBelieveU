@@ -120,11 +120,11 @@
           <label class="field">Value <input id="pg-value" type="number" value="5" min="-99" max="999"></label>
           <label class="field">Index <input id="pg-index" type="number" value="1" min="0"></label>
           <div class="pg-ops">
-            <button class="btn btn-sm" type="button" data-op="insertFront">Insert front</button>
-            <button class="btn btn-sm" type="button" data-op="insertAt">Insert at index</button>
-            <button class="btn btn-sm" type="button" data-op="insertEnd">Insert end</button>
-            <button class="btn btn-sm" type="button" data-op="deleteValue">Delete value</button>
-            <button class="btn btn-sm" type="button" data-op="search">Search</button>
+            <button class="btn btn-sm" type="button" data-op="insertFront" data-args="value">Insert front</button>
+            <button class="btn btn-sm" type="button" data-op="insertAt" data-args="index value">Insert at index</button>
+            <button class="btn btn-sm" type="button" data-op="insertEnd" data-args="value">Insert end</button>
+            <button class="btn btn-sm" type="button" data-op="deleteValue" data-args="value">Delete value</button>
+            <button class="btn btn-sm" type="button" data-op="search" data-args="value">Search</button>
             <button class="btn btn-sm" type="button" data-op="traverse">Traverse</button>
             <button class="btn btn-sm btn-ghost" type="button" id="pg-reset">Reset</button>
           </div>

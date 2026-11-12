@@ -7,7 +7,10 @@
 //      It advances only when a voice says "end" or the student acts, never on a guessed duration,
 //      so the animation is always on the step being spoken.
 //   3. mountJarvis: wires a narrator to the buttons on a page (data-jarvis="..." attributes).
-import { createList, run, toArray } from './linked-list-engine.js';
+import * as listEngine from './linked-list-engine.js';
+
+// A lesson can bring its own engine ({ create, run, toArray }); lessons without one use the linked list engine.
+export const engineOf = lesson => lesson.engine || { create: listEngine.createList, run: listEngine.run, toArray: listEngine.toArray };
 
 export class WebSpeechVoice {
   constructor() { this.synth = typeof speechSynthesis !== 'undefined' ? speechSynthesis : null; this.current = null; }
@@ -62,8 +65,9 @@ export class CaptionVoice {
 // Turns a lesson file into the flat list of things Jenny says, each with what the stage shows.
 export function buildPlaylist(lesson, { difficulty = 'standard' } = {}) {
   const items = [];
+  const { create, run } = engineOf(lesson);
   lesson.segments.forEach((seg, segIndex) => {
-    const base = createList(seg.setup || []);
+    const base = create(seg.setup || []);
     const still = { kind: 'state', step: { state: base, roles: {} }, op: null, line: null };
     const say = [...seg.say, ...(difficulty === 'beginner' ? seg.beginner || [] : [])];
     say.forEach(text => items.push({ segIndex, text, show: still }));
@@ -174,7 +178,7 @@ export class Narrator {
       lesson: { id: this.lesson.id, title: this.lesson.title },
       segment: { id: this.segment.id, title: this.segment.title },
       narration: this.item.text,
-      list: toArray(show.step.state),
+      list: engineOf(this.lesson).toArray(show.step.state),
       operation: show.op ? { name: show.op.op, pseudocode: show.op.pseudocode, line: show.line } : null,
       code: this.segment.code || null,
     };

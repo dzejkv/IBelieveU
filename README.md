@@ -33,7 +33,8 @@ assets/
   site.css, site.js         design system: colours, type, components, theme toggle, saved progress
   lesson.css                lesson layout: sidebar, classroom, playground, quiz
   linked-list-engine.js     the algorithms: each operation returns the exact steps to show (no drawing)
-  visualizer.js             draws engine steps; step player with speed control
+  stack-queue-engine.js     the same for stacks and queues (linked, resizing array, circular buffer)
+  visualizer.js             draws engine steps (linked or array view); step player with speed control
   jarvis.js                 voice layer + narrator that keeps speech and animation in sync
   lesson-page.js            wires a lesson page together (call mountLesson(lessonData))
   courses.js                course catalogue (weeks, which lessons exist)
@@ -44,6 +45,7 @@ dsa/02-linked-list/
   LinkedList.h, test.cpp, demo.cpp, CMakeLists.txt   the real C++
   notes.md (+ notes.pdf, notes.docx)                  cheat sheet
   visual.html               standalone animation used for recording, incl. the wrong-order mistake demo
+dsa/03-stacks-queues/       same shape: Stack.h, ArrayStack.h, Queue.h, CircularQueue.h, lesson.js, index.html, notes
 tests/                      engine and lesson tests (plain node:assert)
 ```
 
@@ -54,7 +56,7 @@ Key design choices:
 - **Lessons are data.** A new lesson is a `lesson.js` file plus a page that calls `mountLesson()`. Jenny itself doesn't change.
 
 ## Add a lesson
-1. Create `course/NN-topic/` with the code, `notes.md`, `lesson.js` (copy the linked list one for its shape) and an `index.html` (copy and edit the linked list page).
+1. Create `course/NN-topic/` with the code, `notes.md`, `lesson.js` and an `index.html` (copy the nearest existing lesson). A lesson for a new kind of structure brings its own engine: `engine` in `lesson.js` (an object with `create`, `run`, `toArray`; see `dsa/03-stacks-queues/lesson.js`). The playground's buttons are plain HTML: `data-op` names the engine operation, `data-args` the inputs it reads, `data-kinds` which structures show it.
 2. Give that week a `path` and `id` in `assets/courses.js`. The homepage and sidebars pick it up automatically.
 3. Run `npm test`. The lesson tests check that every code reference exists and every narrated operation runs.
 4. Build the PDF and Word notes: `./dsa/make-notes.sh course/NN-topic`

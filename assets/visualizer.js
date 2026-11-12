@@ -1,9 +1,11 @@
-// Draws linked list engine steps, plus a small step player. Knows nothing about the algorithms:
+// Draws engine steps, plus a small step player. Knows nothing about the algorithms:
 // it only renders { state, roles } snapshots, so it can't disagree with the engine.
+// ListView draws linked structures (list, linked stack, linked queue); ArrayView draws array ones;
+// StageView picks whichever one the current state needs.
 import { nodeIds } from './linked-list-engine.js';
 
 const NODE_W = 92, NODE_H = 54, GAP = 150, PAD = 56, ROW = 92, FLOAT_DY = 112, H = 300;
-const ROLE_LABELS = [['newNode', 'new'], ['prev', 'prev'], ['current', 'current'], ['found', 'found']];
+const ROLE_LABELS = [['newNode', 'new'], ['prev', 'prev'], ['old', 'old'], ['current', 'current'], ['found', 'found']];
 
 const css = `
 .ll-stage { position: relative; width: 100%; overflow: hidden; border-radius: var(--r); background:
@@ -25,9 +27,9 @@ const css = `
 .ll-label { position: absolute; transform: translateX(-50%); font: 600 13px var(--mono); white-space: nowrap; pointer-events: none;
   transition: left .55s var(--ease), top .55s var(--ease), opacity .25s; }
 .ll-label::after { content: " ▾"; }
-.ll-label.head { color: var(--text); }
+.ll-label.head, .ll-label.top, .ll-label.tail { color: var(--text); }
 .ll-label.current { color: var(--accent); }
-.ll-label.prev { color: var(--accent-2); }
+.ll-label.prev, .ll-label.old { color: var(--accent-2); }
 .ll-label.new, .ll-label.found { color: var(--ok); }
 .ll-empty { position: absolute; left: ${PAD}px; top: ${ROW + 14}px; color: var(--muted); font: 14px var(--mono); }
 `;
@@ -116,7 +118,7 @@ export class ListView {
       el.querySelector('.v').textContent = state.nodes[id].value;
       el.className = 'll-node';
       if (id === roles.current) el.classList.add('is-current');
-      if (id === roles.prev) el.classList.add('is-prev');
+      if (id === roles.prev || id === roles.old) el.classList.add('is-prev');
       if (id === roles.newNode) el.classList.add('is-new');
       if (id === roles.found) el.classList.add('is-found');
       if (id === roles.deleted) el.classList.add('is-deleted');
@@ -127,9 +129,12 @@ export class ListView {
 
     // pointer labels: head plus the role pointers, stacked above their node
     const stacks = new Map();
-    const want = [['head', state.head]];
+    // a linked stack calls its head "top"; a linked queue also has a tail
+    const want = [[state.kind === 'stack' ? 'top' : 'head', state.head]];
+    if ('tail' in state) want.push(['tail', state.tail]);
     for (const [role, name] of ROLE_LABELS) if (roles[role] && state.nodes[roles[role]]) want.push([name, roles[role]]);
     const seen = new Set();
+    let nulls = 0;
     for (const [name, id] of want) {
       seen.add(name);
       let el = this.labels.get(name);
@@ -140,9 +145,9 @@ export class ListView {
         this.labels.set(name, el);
       }
       if (!id) {
-        el.textContent = 'head = nullptr';
+        el.textContent = `${name} = nullptr`;
         el.style.left = PAD + 50 + 'px';
-        el.style.top = ROW - 34 + 'px';
+        el.style.top = ROW - 34 - nulls++ * 20 + 'px';
       } else {
         const p = positions.get(id);
         const k = stacks.get(id) || 0;
@@ -159,10 +164,11 @@ export class ListView {
     let empty = this.inner.querySelector('.ll-empty');
     if (!chain.length && !Object.keys(state.nodes).length) {
       if (!empty) { empty = document.createElement('div'); empty.className = 'll-empty'; this.inner.appendChild(empty); }
-      empty.textContent = '(empty list)';
+      empty.textContent = `(empty ${state.kind || 'list'})`;
     } else if (empty) empty.remove();
 
-    this.stage.setAttribute('aria-label', `Linked list: ${chain.map(id => state.nodes[id].value).join(' → ') || 'empty'}`);
+    const name = { stack: 'Linked stack, top first', queue: 'Linked queue, head first' }[state.kind] || 'Linked list';
+    this.stage.setAttribute('aria-label', `${name}: ${chain.map(id => state.nodes[id].value).join(' → ') || 'empty'}`);
 
     // redraw arrows while the boxes animate, then stop
     this.frameUntil = performance.now() + 700;
@@ -258,4 +264,102 @@ export class StepPlayer {
   prev() { this.pause(); if (this.index > 0) this.index--; this.emit(); }
   first() { this.pause(); this.index = 0; this.emit(); }
   setSpeed(s) { this.speed = s; if (this.playing) this.tick(); }
+}
+
+// ---------- array structures: resizing array stack and circular buffer ----------
+const CELL = 60, CELL_GAP = 8, CELL_Y = 92, ARR_H = 220;
+const arrCss = `
+.arr-stage { position: relative; width: 100%; overflow: hidden; border-radius: var(--r); background:
+  var(--glow), var(--bg-2); border: 1px solid var(--border); }
+.arr-inner { position: relative; height: ${ARR_H}px; transform-origin: 0 0; }
+.arr-cell { position: absolute; top: ${CELL_Y}px; width: ${CELL}px; height: ${CELL}px; display: grid; place-items: center;
+  border-radius: 10px; background: var(--surface); border: 2px solid var(--border-strong); font: 700 20px var(--font);
+  transition: border-color .2s, background .2s; }
+.arr-cell.is-free { background: transparent; border-style: dashed; color: var(--muted); }
+.arr-cell.is-slot { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+.arr-cell.is-new { border-color: var(--ok); animation: arr-pop .45s var(--ease); }
+.arr-cell.is-deleted { border-color: var(--danger); }
+.arr-cell.is-copied { border-color: var(--accent-2); animation: arr-pop .45s var(--ease); }
+.arr-idx { position: absolute; top: ${CELL_Y + CELL + 6}px; width: ${CELL}px; text-align: center; color: var(--muted); font: 12px var(--mono); }
+.arr-label { position: absolute; transform: translateX(-50%); font: 600 13px var(--mono); white-space: nowrap; color: var(--text); }
+.arr-label::after { content: " ▾"; }
+.arr-label.rear { color: var(--accent-2); }
+.arr-info { position: absolute; left: 40px; bottom: 14px; color: var(--muted); font: 13px var(--mono); }
+@keyframes arr-pop { from { transform: scale(.8); opacity: .3; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .arr-cell { animation: none !important; } }
+`;
+
+let arrStyled = false;
+export class ArrayView {
+  constructor(container, { label = 'Array visualization' } = {}) {
+    if (!arrStyled) { arrStyled = true; const s = document.createElement('style'); s.textContent = arrCss; document.head.appendChild(s); }
+    this.stage = document.createElement('div');
+    this.stage.className = 'arr-stage';
+    this.stage.setAttribute('role', 'img');
+    this.stage.setAttribute('aria-label', label);
+    this.inner = document.createElement('div');
+    this.inner.className = 'arr-inner';
+    this.stage.appendChild(this.inner);
+    container.appendChild(this.stage);
+    container.style.minWidth = '0';
+    this.step = null;
+    new ResizeObserver(() => this.step && this.render(this.step)).observe(this.stage);
+  }
+
+  render(step) {
+    this.step = step;
+    const { state, roles = {} } = step;
+    const cap = state.slots.length;
+    const x = i => 40 + i * (CELL + CELL_GAP);
+    const width = x(cap) + 32;
+    const scale = Math.min(1, (this.stage.clientWidth || width) / width);
+    this.inner.style.width = width + 'px';
+    this.inner.style.transform = `scale(${scale})`;
+    this.stage.style.height = ARR_H * scale + 'px';
+
+    const circular = state.kind === 'circular';
+    const filled = i => (circular ? (i - state.front + cap) % cap < state.count : i < state.size);
+    let html = '';
+    for (let i = 0; i < cap; i++) {
+      const cls = ['arr-cell'];
+      if (!filled(i) && state.slots[i] === null) cls.push('is-free');
+      if (i === roles.slot) cls.push('is-slot');
+      if (i === roles.newSlot) cls.push('is-new');
+      if (i === roles.deleted) cls.push('is-deleted');
+      if (roles.copied && filled(i)) cls.push('is-copied');
+      html += `<div class="${cls.join(' ')}" style="left:${x(i)}px">${state.slots[i] === null ? '' : escapeHtml(state.slots[i])}</div>
+        <div class="arr-idx" style="left:${x(i)}px">${i}</div>`;
+    }
+    // pointer labels above their slot; two on one slot stack up
+    const labels = circular
+      ? (state.count ? [['front', state.front], ['rear', (state.front + state.count - 1) % cap]] : [])
+      : (state.size ? [['top', state.size - 1]] : []);
+    const used = {};
+    for (const [name, i] of labels) {
+      const k = used[i] = (used[i] || 0) + 1;
+      html += `<div class="arr-label ${name}" style="left:${x(i) + CELL / 2}px;top:${CELL_Y - 8 - k * 20}px">${name}</div>`;
+    }
+    const info = circular
+      ? `front = ${state.front} · count = ${state.count} · capacity = ${cap}`
+      : `count = ${state.size} · capacity = ${cap}${state.size ? '' : ' · (empty stack)'}`;
+    html += `<div class="arr-info">${info}</div>`;
+    this.inner.innerHTML = html;
+
+    const name = circular ? 'Circular queue, front first' : 'Array stack, top first';
+    const values = circular
+      ? Array.from({ length: state.count }, (_, i) => state.slots[(state.front + i) % cap])
+      : state.slots.slice(0, state.size).reverse();
+    this.stage.setAttribute('aria-label', `${name}: ${values.join(', ') || 'empty'}. Capacity ${cap}.`);
+  }
+}
+
+// One stage that shows whichever view the current state needs (array states have slots).
+export class StageView {
+  constructor(container, opts = {}) { this.container = container; this.opts = opts; this.views = {}; }
+  render(step) {
+    const type = step.state.slots ? 'array' : 'list';
+    this.views[type] ??= new (type === 'array' ? ArrayView : ListView)(this.container, this.opts);
+    for (const [t, v] of Object.entries(this.views)) v.stage.hidden = t !== type;
+    this.views[type].render(step);
+  }
 }

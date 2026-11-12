@@ -1,9 +1,8 @@
 // Wires up a lesson page: sidebar, table of contents, Jenny classroom, playground, predict
 // challenge, real source code, quiz and progress. Any lesson page calls mountLesson(lessonData).
 import { courses } from './courses.js';
-import { ListView, StepPlayer, renderPseudocode, escapeHtml } from './visualizer.js';
-import { Narrator, mountJarvis } from './jarvis.js';
-import { createList, run, nodeIds } from './linked-list-engine.js';
+import { StageView, StepPlayer, renderPseudocode, escapeHtml } from './visualizer.js';
+import { Narrator, mountJarvis, engineOf } from './jarvis.js';
 import { extractSnippet } from './source-snippets.js';
 import { initTheme, initBookmarkButtons, initCopyButtons, progress } from './site.js';
 
@@ -19,9 +18,12 @@ export async function mountLesson(lesson, { root = '../../', folder = '' } = {})
   initToc();
   renderObjectives(lesson);
   updateProgress(lesson);
-  const source = await fetch(lesson.sourceFile).then(r => (r.ok ? r.text() : '')).catch(() => '');
-  mountClassroom(lesson, source);
-  mountPlayground();
+  // segments point at code by name; code.file picks another header than lesson.sourceFile
+  const files = [...new Set([lesson.sourceFile, ...lesson.segments.map(s => s.code?.file).filter(Boolean)])];
+  const sources = Object.fromEntries(await Promise.all(files.map(async f =>
+    [f, await fetch(f).then(r => (r.ok ? r.text() : '')).catch(() => '')])));
+  mountClassroom(lesson, sources);
+  mountPlayground(lesson);
   mountPredict(lesson);
   mountCode(folder);
   mountQuiz(lesson);
@@ -82,8 +84,8 @@ function updateProgress(lesson) {
 }
 
 // ---------- Jenny classroom ----------
-function mountClassroom(lesson, source) {
-  const view = new ListView($('#classroom-stage'), { label: 'Lesson visualization' });
+function mountClassroom(lesson, sources) {
+  const view = new StageView($('#classroom-stage'), { label: 'Lesson visualization' });
   const pseudo = $('#classroom-pseudo');
   const opTitle = $('#classroom-op');
   const codeEl = $('#classroom-code');
@@ -100,14 +102,15 @@ function mountClassroom(lesson, source) {
         renderPseudocode(pseudo, show.op.pseudocode, show.line);
       } else {
         opTitle.textContent = 'No operation running';
-        pseudo.innerHTML = '<li class="empty">The stage shows the list as it is. Steps with an operation highlight its pseudocode here.</li>';
+        pseudo.innerHTML = '<li class="empty">The stage shows the structure as it is. Steps with an operation highlight its pseudocode here.</li>';
       }
       const fn = n.segment.code?.fn;
-      if (fn !== shownFn) {
-        shownFn = fn;
-        const snip = fn && source ? extractSnippet(source, fn) : null;
+      const file = n.segment.code?.file || lesson.sourceFile;
+      if (`${file}#${fn}` !== shownFn) {
+        shownFn = `${file}#${fn}`;
+        const snip = fn && sources[file] ? extractSnippet(sources[file], fn) : null;
         codeEl.textContent = snip ? snip.text : '// This step has no code of its own.';
-        codeLabel.textContent = snip ? `${lesson.sourceFile} · lines ${snip.start}–${snip.end}` : lesson.sourceFile;
+        codeLabel.textContent = snip ? `${file} · lines ${snip.start}–${snip.end}` : file;
         highlight(codeEl);
       }
     },
@@ -128,10 +131,16 @@ function mountClassroom(lesson, source) {
 }
 
 // ---------- playground ----------
+// A lesson can offer several structures (lesson.playground.kinds); the page's #pg-kind select picks one,
+// and buttons with data-kinds show only for matching structures. data-args lists the inputs an op reads.
 const MAX_NODES = 7;
-function mountPlayground() {
-  const view = new ListView($('#pg-stage'), { label: 'Playground visualization' });
-  let list = createList([3, 7, 1]);
+const LIST_PLAYGROUND = { kinds: [{ label: 'linked list', setup: [3, 7, 1], start: 'traverse', resetText: 'Reset to 3 → 7 → 1.' }] };
+function mountPlayground(lesson) {
+  const { create, run, toArray } = engineOf(lesson);
+  const kinds = (lesson.playground || LIST_PLAYGROUND).kinds;
+  let cfg = kinds[0];
+  const view = new StageView($('#pg-stage'), { label: 'Playground visualization' });
+  let list = create(cfg.setup);
   const status = $('#pg-status');
   const player = new StepPlayer((r, i, p) => {
     const step = r.steps[i];
@@ -155,25 +164,30 @@ function mountPlayground() {
     return n;
   };
 
-  document.querySelectorAll('#playground [data-op]').forEach(btn => btn.addEventListener('click', () => {
-    const op = btn.dataset.op;
-    const grows = op.startsWith('insert');
-    if (grows && nodeIds(list).length >= MAX_NODES) { status.textContent = `The playground holds up to ${MAX_NODES} nodes. Delete one or reset.`; return; }
+  const buttons = [...document.querySelectorAll('#playground [data-op]')];
+  buttons.forEach(btn => btn.addEventListener('click', () => {
     const args = [];
-    if (op === 'insertAt') { const i = readInt('#pg-index', 'Index'); if (i === null) return; args.push(i); }
-    if (op !== 'traverse') { const v = readInt('#pg-value', 'Value'); if (v === null) return; args.push(v); }
-    const r = run(op, list, args);
+    for (const a of (btn.dataset.args || '').split(' ').filter(Boolean)) {
+      const v = readInt(`#pg-${a}`, a[0].toUpperCase() + a.slice(1));
+      if (v === null) return;
+      args.push(v);
+    }
+    const r = run(btn.dataset.op, list, args);
+    if (toArray(r.state).length > MAX_NODES) { status.textContent = `The playground holds up to ${MAX_NODES} elements. Remove one or reset.`; return; }
     status.textContent = r.message || `${r.title}: done.`;
     list = r.state;
     player.load(r);
     player.play();
   }));
 
-  $('#pg-reset').addEventListener('click', () => {
-    list = createList([3, 7, 1]);
-    player.load(run('traverse', list));
-    status.textContent = 'Reset to 3 → 7 → 1.';
-  });
+  // the starting picture: the kind's start op (Week 2 traverses), or just the structure as it is
+  const still = () => cfg.start ? run(cfg.start, list) : { title: cfg.label, pseudocode: [], complexity: { time: '–', space: '–', why: 'Pick an operation above to see its cost.' },
+    steps: [{ state: list, line: -1, roles: {}, text: `A ${cfg.label}. Pick an operation above.` }] };
+  const reset = () => { list = create(cfg.setup); player.load(still()); };
+  const showKind = () => buttons.forEach(b => { b.hidden = !!b.dataset.kinds && !b.dataset.kinds.split(' ').includes(cfg.setup.kind); });
+  $('#pg-kind')?.addEventListener('change', e => { cfg = kinds[Number(e.target.value)]; showKind(); reset(); status.textContent = ''; });
+  showKind();
+  $('#pg-reset').addEventListener('click', () => { reset(); status.textContent = cfg.resetText || `Reset to the starting ${cfg.label}.`; });
   $('#pg-toggle').addEventListener('click', () => player.toggle());
   $('#pg-prev').addEventListener('click', () => player.prev());
   $('#pg-next').addEventListener('click', () => player.next());
@@ -182,15 +196,16 @@ function mountPlayground() {
     player.setSpeed(Number(e.target.value));
     $('#pg-speed-out').textContent = `${e.target.value}×`;
   });
-  player.load(run('traverse', list));
+  player.load(still());
 }
 
 // ---------- predict the next step ----------
 function mountPredict(lesson) {
   const p = lesson.predict;
-  const r = run(p.run.op, createList(p.setup), p.run.args);
+  const { create, run } = engineOf(lesson);
+  const r = run(p.run.op, create(p.setup), p.run.args);
   const pause = r.steps.findIndex(s => s.line === p.pauseAtLine);
-  const view = new ListView($('#predict-stage'), { label: 'Predict the next step' });
+  const view = new StageView($('#predict-stage'), { label: 'Predict the next step' });
   const feedback = $('#predict-feedback');
   const showAt = i => { view.render(r.steps[i]); renderPseudocode($('#predict-pseudo'), r.pseudocode, r.steps[i].line); };
   showAt(pause);

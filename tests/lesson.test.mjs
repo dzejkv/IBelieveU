@@ -1,20 +1,24 @@
 // Run with: node tests/lesson.test.mjs
-// Checks the narrated lesson against the real code and the engine, so a broken lesson can't ship.
+// Checks every narrated lesson against its real code and its engine, so a broken lesson can't ship.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import lesson from '../dsa/02-linked-list/lesson.js';
-import { run, createList } from '../assets/linked-list-engine.js';
-import { buildPlaylist } from '../assets/jarvis.js';
+import linkedList from '../dsa/02-linked-list/lesson.js';
+import stacksQueues from '../dsa/03-stacks-queues/lesson.js';
+import { buildPlaylist, engineOf } from '../assets/jarvis.js';
 import { extractSnippet } from '../assets/source-snippets.js';
 import { courses, lessons } from '../assets/courses.js';
 
 let passed = 0;
-const test = (name, fn) => { fn(); passed++; console.log('ok -', name); };
-const source = readFileSync(new URL('../dsa/02-linked-list/LinkedList.h', import.meta.url), 'utf8');
+const folders = { 'dsa-02-linked-list': 'dsa/02-linked-list/', 'dsa-03-stacks-queues': 'dsa/03-stacks-queues/' };
+for (const lesson of [linkedList, stacksQueues]) {
+const name = lesson.id;
+const test = (title, fn) => { fn(); passed++; console.log('ok -', `${name}: ${title}`); };
+const read = file => readFileSync(new URL(`../${folders[lesson.id]}${file}`, import.meta.url), 'utf8');
+const { create: createList, run } = engineOf(lesson);
 
-test('every code reference exists in LinkedList.h and is a complete block', () => {
+test('every code reference exists in its header and is a complete block', () => {
   for (const seg of lesson.segments.filter(s => s.code)) {
-    const snip = extractSnippet(source, seg.code.fn);
+    const snip = extractSnippet(read(seg.code.file || lesson.sourceFile), seg.code.fn);
     assert.ok(snip, `${seg.id}: "${seg.code.fn}" not found`);
     const opens = (snip.text.match(/{/g) || []).length, closes = (snip.text.match(/}/g) || []).length;
     assert.equal(opens, closes, `${seg.id}: braces balanced`);
@@ -58,9 +62,22 @@ test('quiz answers and predict challenge are valid', () => {
   assert.ok(r.steps.some(s => s.line === p.pauseAtLine), 'predict pauses on a real step');
 });
 
-test('course catalogue links only to lessons that exist', () => {
-  for (const l of lessons) assert.ok(readFileSync(new URL(`../${l.path}index.html`, import.meta.url)), l.path);
-  assert.ok(courses.some(c => c.weeks.some(w => w.id === lesson.id)), 'this lesson is in the catalogue');
+test('this lesson is in the catalogue at its own folder', () => {
+  assert.ok(courses.some(c => c.weeks.some(w => w.id === lesson.id && w.path === folders[lesson.id])));
 });
+
+test('playground structures start valid, and every op button on the page exists in the engine', () => {
+  const page = read('index.html');
+  for (const k of lesson.playground?.kinds || []) createList(k.setup);
+  for (const [, op] of page.matchAll(/data-op="(\w+)"/g)) {
+    const ok = lesson.playground ? lesson.playground.kinds.some(k => { try { run(op, createList(k.setup), [1]); return true; } catch { return false; } })
+      : (() => { try { run(op, createList([1]), [0, 1]); return true; } catch { return false; } })();
+    assert.ok(ok, `button ${op}`);
+  }
+});
+}
+
+for (const l of lessons) assert.ok(readFileSync(new URL(`../${l.path}index.html`, import.meta.url)), l.path);
+console.log('ok - course catalogue links only to lessons that exist'); passed++;
 
 console.log(`\n${passed} tests passed`);
