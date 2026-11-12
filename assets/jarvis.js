@@ -25,7 +25,7 @@ export class WebSpeechVoice {
     return new Promise(resolve => {
       this.cancel();
       const u = new SpeechSynthesisUtterance(text);
-      u.rate = rate;
+      u.rate = rate * 0.85; // calm teaching pace: browser voices at 1.0 sound rushed
       u.pitch = 1;
       const voice = this.pickVoice();
       if (voice) u.voice = voice;
