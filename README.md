@@ -8,6 +8,7 @@ Each lesson has **Jenny**, a narrated instructor who explains every step while t
 | Course | Week | Lesson | Status |
 |---|---|---|---|
 | Data Structures & Algorithms | 2 | [Linked Lists](dsa/02-linked-list/) | ✅ Available |
+| How Normal Works (applied fintech) | 1–14 | [All 14 lessons](normal/): a working payments app, from click to database | ✅ Available |
 | Data Structures & Algorithms | 1, 3–14 | Stacks, sorting, trees, graphs… | Planned |
 | HTML & CSS · JavaScript · Systems Analysis & Design | | | Planned |
 
@@ -37,6 +38,7 @@ assets/
   jarvis.js                 voice layer + narrator that keeps speech and animation in sync
   lesson-page.js            wires a lesson page together (call mountLesson(lessonData))
   courses.js                course catalogue (weeks, which lessons exist)
+  written-lesson.js         renders a written lab lesson (How Normal Works) from its lesson.js
   source-snippets.js        finds a function in real source code by name
 dsa/02-linked-list/
   lesson.js                 the narrated lesson as data: steps, narration, code references, quiz
@@ -44,7 +46,9 @@ dsa/02-linked-list/
   LinkedList.h, test.cpp, demo.cpp, CMakeLists.txt   the real C++
   notes.md (+ notes.pdf, notes.docx)                  cheat sheet
   visual.html               standalone animation used for recording, incl. the wrong-order mistake demo
-tests/                      engine and lesson tests (plain node:assert)
+normal/                     How Normal Works: course home, 14 lesson folders (lesson.js, index.html, video-script.md),
+                            recording-checklist.md, and lab/ (lab.sh runs the app in Docker, check-labs.sh checks every lab)
+tests/                      engine, lesson and course tests (plain node:assert)
 ```
 
 Key design choices:

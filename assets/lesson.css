@@ -173,3 +173,63 @@ body.print .notes-article { border: 0; padding: 0; background: none; }
 
 /* grid children holding a scaled stage must be allowed to shrink below its unscaled width */
 .stage-col, .side-col, .pg-grid > *, .predict-grid > *, .card { min-width: 0; }
+
+/* ---------- written lab lessons (How Normal Works): assets/written-lesson.js ---------- */
+.wl-objective { font-size: 17px; font-weight: 600; }
+.wl-question { font-size: 20px; font-weight: 600; color: var(--accent); margin: var(--s4) 0 var(--s2); }
+.wl-terms { display: grid; gap: var(--s2); margin: var(--s4) 0; }
+.wl-terms div { border-left: 3px solid var(--accent-2); padding: 4px 12px; background: var(--surface); border-radius: 0 var(--r-sm) var(--r-sm) 0; }
+.wl-terms dt { font-weight: 700; }
+.wl-terms dd { margin: 0; color: var(--muted); }
+
+.wl-flow { margin: var(--s5) 0; }
+.wl-flow figcaption, .wl-table figcaption { font-weight: 600; margin-bottom: var(--s2); }
+.wl-flow ol { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s5); padding: 0; margin: 0; counter-reset: none; }
+.wl-flow li { position: relative; flex: 1 1 120px; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: var(--r-sm); background: var(--surface); }
+.wl-flow li:not(:last-child)::after { content: "→"; position: absolute; right: -19px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.wl-flow li b { display: block; font-size: 14px; }
+.wl-flow li small { display: block; color: var(--muted); font-size: 12.5px; }
+.wl-flow li.db { border-color: var(--accent-2); }
+.wl-flow li.stop { border-color: var(--danger); }
+.wl-flow li.ok { border-color: var(--ok); }
+.wl-flow li.ext { border-style: dashed; }
+
+.wl-steps { padding-left: 1.4em; display: grid; gap: var(--s3); }
+.wl-steps li { padding: var(--s3) var(--s4); border: 1px solid var(--border); border-radius: var(--r); background: var(--surface); }
+.wl-steps li p { margin: 6px 0 0; }
+.wl-steps .who { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+.wl-steps .screen { font-size: 13px; color: var(--muted); }
+.wl-steps .expect span, .wl-steps .predict span { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--ok); margin-right: 6px; }
+.wl-steps .predict span { color: var(--warn); }
+.wl-actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s4); }
+
+.wl-routes, .wl-db { list-style: none; padding: 0; display: grid; gap: var(--s2); }
+.wl-routes li, .wl-db li { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.wl-routes li > span:last-child { color: var(--muted); flex-basis: 100%; }
+.verb { font: 700 12px var(--mono); padding: 2px 7px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); }
+.verb-get { color: var(--ok); } .verb-post { color: var(--accent); } .verb-put { color: var(--warn); } .verb-delete { color: var(--danger); }
+.wl-path { padding-left: 1.4em; }
+.wl-path li { margin: 4px 0; }
+
+.wl-table { margin: var(--s4) 0; }
+.wl-table .scroll { overflow-x: auto; }
+.wl-lab { border: 1px solid var(--border-strong); border-radius: var(--r-lg); padding: var(--s4) var(--s5); background: var(--bg-2); }
+.wl-lab h3 { margin-top: var(--s4); }
+.wl-lab details { margin-top: var(--s4); }
+.wl-lab summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+
+/* long routes and file paths in inline code must wrap on phones; fieldsets default to min-width: min-content */
+.wl-question, .wl-objective, .lesson-main section :not(pre) > code { overflow-wrap: anywhere; }
+.wl-checks .q { min-width: 0; }
+
+/* phones: tables become stacked cards, labels come from data-label */
+@media (max-width: 640px) {
+  .wl-table thead { display: none; }
+  .wl-table tr { display: block; border: 1px solid var(--border); border-radius: var(--r-sm); margin-bottom: var(--s2); }
+  .wl-table td { display: flex; justify-content: space-between; gap: var(--s3); border-bottom: 1px solid var(--border); }
+  .wl-table td::before { content: attr(data-label); font-weight: 600; color: var(--muted); }
+  .wl-table td:last-child { border-bottom: 0; }
+  .wl-flow li:not(:last-child)::after { content: "↓"; right: auto; left: 50%; top: auto; bottom: -21px; transform: translateX(-50%); }
+  .wl-flow ol { flex-direction: column; }
+  .wl-lab { padding: var(--s3); }
+}

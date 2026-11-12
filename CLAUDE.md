@@ -17,6 +17,7 @@ Brand: I Believe U (always written exactly like this: no quotes, no abbreviation
 - `web-programming/` — JavaScript / web apps
 - `systems-analysis/` — Systems Analysis & Design
 - `brand/` — channel name, branding, video templates, upload plan
+- `normal/` — How Normal Works: a 14-lesson applied-fintech course using the student's payments app as the lab
 
 ## The loop (per lecture/topic)
 Each topic gets its own subfolder (e.g. `dsa/02-linked-list/`) with:
@@ -60,3 +61,11 @@ _Not started._
 
 ## BRAND
 _Not started._
+
+## NORMAL
+**Course:** How Normal Works (2026-11-12, branch of this worktree, not pushed yet). 14 written lab lessons in `normal/NN-topic/` (`lesson.js` data + thin `index.html` rendered by `assets/written-lesson.js`, plus `video-script.md` per lesson), course home `normal/index.html`, `normal/recording-checklist.md`, `normal/README.md` (incl. the 18 documented-vs-observed differences). Catalogue entry in `assets/courses.js` uses `unit: 'Lesson'` and `home: 'normal/'`.
+- The app is the student's own `nummo-webapp` (FlightPHP + MySQL SPA), called **Normal** in course copy; its screens say Nummo. The student's rule: name the repo and file paths, but **no direct GitHub link** to it. Its README names the university and the author, so never copy text from it; `tests/normal-course.test.mjs` fails on the university/author name or a repo link anywhere in `normal/`.
+- Lab: `./normal/lab/lab.sh start <nummo checkout>` runs the app's own Docker image + MySQL 8.4 on ports 8190/3318 (containers `normal-lab-*`, never the student's own `nummo-db` on 3307 or PHP on 8000/8080). `reset` = baseline (Amina €250, Tarik €120). `rates down|up`, `db down|up` for lesson 13. `./normal/lab/check-labs.sh` = 72 checks of every lab answer; all pass against nummo `e73a7dd`.
+- Two logins side by side: Amina at `localhost:8190`, Tarik at `127.0.0.1:8190` (token is in localStorage per address).
+**Next:** student reviews, then push/merge (ask first). Record the 14 videos from the scripts (then add a YouTube link per lesson). If nummo changes, re-run `check-labs.sh` and fix the lesson numbers it flags.
+
