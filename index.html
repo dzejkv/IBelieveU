@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I Believe U · CS basics, made visual</title>
+<meta name="description" content="Learn computer science with JARVIS: narrated, animated lessons with real code. Start with linked lists.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+<script>try { const t = JSON.parse(localStorage.getItem('ibu.theme')); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
+<style>
+  .hero { position: relative; padding: var(--s8) 0 var(--s7); overflow: hidden; }
+  .hero::before { content: ""; position: absolute; inset: -20% -10% auto; height: 560px; background: var(--glow); pointer-events: none; }
+  .hero .container { position: relative; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: var(--s7); align-items: center; }
+  @media (max-width: 960px) { .hero .container { grid-template-columns: 1fr; } .hero { padding-top: var(--s7); } }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+    background: color-mix(in srgb, var(--accent) 8%, transparent); padding: 4px 12px; border-radius: 99px; margin-bottom: var(--s4); }
+  .hero h1 { margin-bottom: var(--s4); }
+  .hero h1 .grad { background: linear-gradient(120deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lead { font-size: clamp(17px, 2vw, 20px); color: var(--muted); max-width: 34em; }
+  .cta { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s5); }
+  .cta .btn { min-height: 46px; padding: 0 20px; font-size: 16px; }
+
+  .demo { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow); overflow: hidden; }
+  .demo-head { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) var(--s4); border-bottom: 1px solid var(--border); }
+  .demo-head .orb { width: 34px; height: 34px; }
+  .demo-head .orb .core { inset: 8px; }
+  .demo-caption { flex: 1; font-size: 14.5px; min-height: 2.9em; display: flex; align-items: center; }
+  .demo-body { padding: var(--s4); }
+  .demo-foot { display: flex; justify-content: space-between; align-items: center; padding: var(--s3) var(--s4); border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+
+  section.block { padding: var(--s7) 0; }
+  .section-head { max-width: 40em; margin-bottom: var(--s5); }
+  .section-head p { color: var(--muted); }
+  .kicker { font-size: 13px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: .08em; margin-bottom: var(--s2); }
+
+  .course-tools { display: flex; flex-wrap: wrap; gap: var(--s3); margin-bottom: var(--s4); align-items: center; }
+  .course-tools input { flex: 1; min-width: 220px; max-width: 420px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 4px; }
+  .filters button { border: 1px solid var(--border); background: var(--surface); color: var(--muted); font: 500 14px var(--font); padding: 6px 12px; border-radius: 99px; cursor: pointer; }
+  .filters button[aria-pressed="true"] { color: var(--text); border-color: var(--accent); }
+  .courses { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--s4); }
+  .course { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s5); border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--border); transition: border-color .15s, transform .15s var(--ease); }
+  .course.available:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .course.planned { opacity: .78; }
+  .course h3 { margin: 4px 0 0; }
+  .course p { color: var(--muted); font-size: 15px; margin: 0; }
+  .course ul { list-style: none; margin: var(--s2) 0 0; padding: 0; display: grid; gap: 6px; }
+  .course li a { display: flex; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: 10px; background: var(--bg-2); border: 1px solid var(--border); color: var(--text); text-decoration: none; font-size: 14.5px; }
+  .course li a:hover { border-color: var(--accent); }
+  .course .weeks-count { font-size: 13px; color: var(--muted); margin-top: auto; padding-top: var(--s2); }
+  .empty-result { color: var(--muted); }
+
+  .steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--s3); counter-reset: s; list-style: none; padding: 0; margin: 0; }
+  @media (max-width: 900px) { .steps { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 520px) { .steps { grid-template-columns: 1fr; } }
+  .steps li { counter-increment: s; padding: var(--s4); border-radius: var(--r); border: 1px solid var(--border); background: var(--surface); }
+  .steps li::before { content: counter(s); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; margin-bottom: var(--s3); font-weight: 700; color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+  .steps h3 { font-size: 16px; margin-bottom: 4px; }
+  .steps p { font-size: 14px; color: var(--muted); margin: 0; }
+
+  .resources { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s3); }
+  @media (max-width: 900px) { .resources { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 520px) { .resources { grid-template-columns: 1fr; } }
+  .resource { padding: var(--s4); border-radius: var(--r); border: 1px solid var(--border); background: var(--surface); }
+  .resource .ico { font-size: 22px; }
+  .resource h3 { font-size: 16px; margin: var(--s2) 0 4px; }
+  .resource p { font-size: 14px; color: var(--muted); margin: 0; }
+  .continue { display: none; margin-top: var(--s4); }
+  .continue.show { display: flex; }
+
+  .orb { position: relative; flex: none; }
+  .orb span { position: absolute; inset: 0; border-radius: 50%; }
+  .orb .core { background: radial-gradient(circle at 35% 30%, #fff, var(--accent) 45%, var(--accent-2)); box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 50%, transparent); }
+  .orb .ring { border: 1.5px solid color-mix(in srgb, var(--accent) 55%, transparent); }
+  .orb[data-state="speaking"] .ring { animation: pulse 1.6s var(--ease) infinite; }
+  @keyframes pulse { 0% { transform: scale(.85); opacity: .7; } 100% { transform: scale(1.35); opacity: 0; } }
+</style>
+</head>
+<body>
+<a class="sr-only" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="container">
+    <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">IB</span>I Believe U</a>
+    <nav class="site-nav" aria-label="Site">
+      <a href="#courses" class="hide-sm">Courses</a>
+      <a href="#how" class="hide-sm">How it works</a>
+      <a href="https://github.com/dzejkv/IBelieveU" class="hide-sm">GitHub</a>
+      <button class="btn btn-ghost icon-btn theme-toggle" type="button"><span class="moon" aria-hidden="true">☾</span><span class="sun" aria-hidden="true">☀</span></button>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <div class="container">
+      <div>
+        <span class="eyebrow">CS basics, made visual</span>
+        <h1>Meet JARVIS. <span class="grad">Your personal computer science instructor.</span></h1>
+        <p class="lead">Don't just read code. Watch it work, hear it explained, and understand every step.</p>
+        <div class="cta">
+          <a class="btn btn-primary" href="dsa/02-linked-list/#classroom">Learn with JARVIS</a>
+          <a class="btn" href="dsa/02-linked-list/#playground">Explore Visualizations</a>
+        </div>
+        <div class="continue" id="continue"><a class="btn btn-sm btn-ghost" href="dsa/02-linked-list/#classroom">↻ Continue Linked Lists · <span id="continue-pct"></span></a></div>
+      </div>
+
+      <div class="demo" aria-label="Live linked list demo">
+        <div class="demo-head">
+          <div class="orb" id="demo-orb" data-state="idle" aria-hidden="true"><span class="ring"></span><span class="core"></span></div>
+          <div class="demo-caption" id="demo-caption" aria-live="polite">Press play to watch a linked list in action.</div>
+        </div>
+        <div class="demo-body"><div id="demo-stage"></div></div>
+        <div class="demo-foot">
+          <span id="demo-op">Linked list · live demo</span>
+          <button class="btn btn-sm" type="button" id="demo-toggle">❚❚ Pause</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="courses">
+    <div class="container">
+      <div class="section-head">
+        <p class="kicker">Courses</p>
+        <h2>Pick a subject, then go week by week</h2>
+        <p>Lessons follow the course schedule week by week. Available lessons are ready now, and planned ones are on the way.</p>
+      </div>
+      <div class="course-tools">
+        <label class="sr-only" for="search">Search lessons</label>
+        <input id="search" type="search" placeholder="Search lessons, e.g. “linked”, “sort”, “trees”…" autocomplete="off">
+        <div class="filters" role="group" aria-label="Filter">
+          <button type="button" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" data-filter="available" aria-pressed="false">Available</button>
+          <button type="button" data-filter="planned" aria-pressed="false">Planned</button>
+          <button type="button" data-filter="bookmarked" aria-pressed="false">★ Bookmarked</button>
+        </div>
+      </div>
+      <div class="courses" id="course-grid"></div>
+      <p class="empty-result" id="empty-result" hidden>No lessons match that search yet.</p>
+    </div>
+  </section>
+
+  <section class="block" id="how">
+    <div class="container">
+      <div class="section-head">
+        <p class="kicker">How it works</p>
+        <h2>Five steps to understanding</h2>
+      </div>
+      <ol class="steps">
+        <li><h3>Understand the concept</h3><p>JARVIS explains the idea in plain language first.</p></li>
+        <li><h3>Watch it happen</h3><p>Every pointer change animates, in sync with the narration.</p></li>
+        <li><h3>Experiment with it</h3><p>Run your own inserts, deletes and searches in the playground.</p></li>
+        <li><h3>Read and run the code</h3><p>The real C++ with tests, highlighted step by step.</p></li>
+        <li><h3>Test your understanding</h3><p>Predict the next step, then take the mini quiz.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="block" id="resources">
+    <div class="container">
+      <div class="section-head">
+        <p class="kicker">In every lesson</p>
+        <h2>Everything you need, in one place</h2>
+      </div>
+      <div class="resources">
+        <div class="resource"><div class="ico" aria-hidden="true">◎</div><h3>Interactive animations</h3><p>Step through operations at your own speed, with pseudocode that follows along.</p></div>
+        <div class="resource"><div class="ico" aria-hidden="true">{ }</div><h3>Source code</h3><p>Small, tested C++ you can read, copy and run yourself.</p></div>
+        <div class="resource"><div class="ico" aria-hidden="true">▤</div><h3>Cheat sheets</h3><p>One-page notes as PDF, Word, or Markdown for Notion.</p></div>
+        <div class="resource"><div class="ico" aria-hidden="true">▶</div><h3>Video explanations</h3><p>JARVIS narrates every lesson now. Recorded videos are coming soon.</p></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <span>I Believe U · CS basics, made visual</span>
+    <span>Made by <a href="https://github.com/dzejkv">dzejkv</a></span>
+  </div>
+</footer>
+
+<script type="module">
+  import { courses, isAvailable } from './assets/courses.js';
+  import { initTheme, bookmarks, progress, prefersReducedMotion } from './assets/site.js';
+  import { ListView, escapeHtml } from './assets/visualizer.js';
+  import { createList, run } from './assets/linked-list-engine.js';
+
+  initTheme();
+
+  // ---- continue where you left off ----
+  const pct = progress.percent('dsa-02-linked-list');
+  if (pct > 0) {
+    document.getElementById('continue-pct').textContent = `${pct}% done`;
+    document.getElementById('continue').classList.add('show');
+  }
+
+  // ---- course cards with search + filter ----
+  const grid = document.getElementById('course-grid');
+  const search = document.getElementById('search');
+  let filter = 'all';
+  function renderCourses() {
+    const q = search.value.trim().toLowerCase();
+    let shown = 0;
+    grid.innerHTML = courses.map(c => {
+      const available = isAvailable(c);
+      const lessons = c.weeks.filter(w => w.path);
+      const matchingWeeks = q ? c.weeks.filter(w => w.title.toLowerCase().includes(q)) : [];
+      const matches = !q || c.title.toLowerCase().includes(q) || c.blurb.toLowerCase().includes(q) || matchingWeeks.length;
+      const marked = lessons.some(l => bookmarks.has(l.id));
+      const passes = filter === 'all' || (filter === 'available' && available) || (filter === 'planned' && !available) || (filter === 'bookmarked' && marked);
+      if (!matches || !passes) return '';
+      shown++;
+      const planned = matchingWeeks.filter(w => !w.path).map(w => `Week ${w.week}: ${escapeHtml(w.title)}`);
+      return `<article class="course ${available ? 'available' : 'planned'}">
+        <div>${available ? '<span class="chip chip-ok">Available</span>' : '<span class="chip chip-plan">Planned</span>'}</div>
+        <h3>${escapeHtml(c.title)}</h3>
+        <p>${escapeHtml(c.blurb)}</p>
+        ${lessons.length ? `<ul>${lessons.map(l => `<li><a href="${l.path}"><span>Week ${l.week} · ${escapeHtml(l.title)}</span><span>${bookmarks.has(l.id) ? '★ ' : ''}${progress.percent(l.id)}%</span></a></li>`).join('')}</ul>` : ''}
+        ${planned.length ? `<p style="font-size:13.5px">Coming later: ${planned.join(', ')}</p>` : ''}
+        <span class="weeks-count">${c.weeks.length ? `${lessons.length} of ${c.weeks.length} weeks available` : 'Lessons planned'}</span>
+      </article>`;
+    }).join('');
+    document.getElementById('empty-result').hidden = shown > 0;
+  }
+  search.addEventListener('input', renderCourses);
+  document.querySelectorAll('[data-filter]').forEach(b => b.addEventListener('click', () => {
+    filter = b.dataset.filter;
+    document.querySelectorAll('[data-filter]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    renderCourses();
+  }));
+  renderCourses();
+
+  // ---- hero demo: a short scripted loop using the real engine ----
+  const view = new ListView(document.getElementById('demo-stage'), { label: 'Linked list demo' });
+  const caption = document.getElementById('demo-caption');
+  const orb = document.getElementById('demo-orb');
+  const opLabel = document.getElementById('demo-op');
+  const toggle = document.getElementById('demo-toggle');
+  const script = [['insertFront', [9]], ['insertAt', [2, 5]], ['search', [5]], ['deleteValue', [7]], ['insertEnd', [4]]];
+  let list, frames = [], i = 0, playing = !prefersReducedMotion(), timer;
+  function build() {
+    list = createList([3, 7, 1]);
+    frames = [];
+    for (const [op, args] of script) {
+      const r = run(op, list, args);
+      r.steps.forEach(step => frames.push({ step, title: `${r.title} · ${r.complexity.time}` }));
+      list = r.state;
+    }
+  }
+  function show() {
+    const f = frames[i];
+    view.render(f.step);
+    caption.textContent = f.step.text;
+    opLabel.textContent = f.title;
+  }
+  function tick() {
+    clearTimeout(timer);
+    if (!playing) return;
+    timer = setTimeout(() => { i = (i + 1) % frames.length; if (i === 0) build(); show(); tick(); }, 1600);
+  }
+  function sync() {
+    toggle.textContent = playing ? '❚❚ Pause' : '▶ Play';
+    orb.dataset.state = playing ? 'speaking' : 'idle';
+  }
+  toggle.addEventListener('click', () => { playing = !playing; sync(); tick(); });
+  build();
+  show();
+  sync();
+  tick();
+</script>
+</body>
+</html>

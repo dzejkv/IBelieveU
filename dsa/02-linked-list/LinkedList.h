@@ -81,6 +81,39 @@ public:
         head = prev;
     }
 
+    // O(N): walk to the node BEFORE the position, then link the new node in. New node first!
+    void insert_at(int index, const Data& value) {
+        if (index < 0 || index > count) throw std::out_of_range("index out of range");
+        if (index == 0) { add_to_front(value); return; }
+        Node* prev = head;
+        for (int i = 0; i < index - 1; ++i) prev = prev->next;
+        Node* node = new Node{value, prev->next};  // 1. the new node points at the rest of the list
+        prev->next = node;                         // 2. only then does prev point at the new node
+        ++count;
+    }
+
+    // O(N): unlink and delete the first node holding value. Returns false if it isn't there.
+    bool remove_value(const Data& value) {
+        if (!head) return false;
+        if (head->data == value) { remove_from_front(); return true; }
+        Node* prev = head;
+        while (prev->next && !(prev->next->data == value)) prev = prev->next;
+        if (!prev->next) return false;
+        Node* doomed = prev->next;
+        prev->next = doomed->next;  // bridge over the node first...
+        delete doomed;              // ...then free it
+        --count;
+        return true;
+    }
+
+    // O(N): index of the first node holding value, or -1 if it isn't in the list.
+    int find(const Data& value) const {
+        int index = 0;
+        for (Node* c = head; c; c = c->next, ++index)
+            if (c->data == value) return index;
+        return -1;
+    }
+
     int size() const { return count; }
     bool is_empty() const { return head == nullptr; }
 

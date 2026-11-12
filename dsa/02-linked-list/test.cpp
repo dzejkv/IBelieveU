@@ -39,6 +39,29 @@ int main() {
     try { list.get(2); } catch (const std::out_of_range&) { threw = true; }
     assert(threw);
 
+    // insert_at: front, middle, end, and out of range
+    LinkedList<int> mid;
+    mid.insert_at(0, 10);   // 10
+    mid.insert_at(1, 30);   // 10 30
+    mid.insert_at(1, 20);   // 10 20 30
+    mid.insert_at(0, 5);    // 5 10 20 30
+    assert(mid.size() == 4 && mid.get(0) == 5 && mid.get(2) == 20 && mid.get(3) == 30);
+    threw = false;
+    try { mid.insert_at(9, 1); } catch (const std::out_of_range&) { threw = true; }
+    assert(threw && mid.size() == 4);
+
+    // find: found, first match, missing, empty
+    assert(mid.find(20) == 2 && mid.find(5) == 0 && mid.find(99) == -1);
+    assert(empty.find(1) == -1);
+
+    // remove_value: head, middle, last, missing, empty, single node
+    assert(mid.remove_value(5) && mid.get(0) == 10);    // head
+    assert(mid.remove_value(20) && mid.get(1) == 30);   // middle
+    assert(mid.remove_value(30) && mid.size() == 1);    // last
+    assert(!mid.remove_value(99) && mid.size() == 1);   // missing
+    assert(mid.remove_value(10) && mid.is_empty());     // single node
+    assert(!mid.remove_value(10));                      // empty
+
     // the template works for other types too
     LinkedList<std::string> words;
     words.add_to_front("world");

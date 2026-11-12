@@ -1,22 +1,67 @@
 # I Believe U · CS basics, made visual
 
-University coursework, turned into small working projects, study notes and faceless YouTube videos.
+University coursework, turned into narrated, interactive lessons with real code. Live at **[ibelieveu.live](https://ibelieveu.live)**.
+
+Each lesson has **JARVIS**, a narrated instructor who explains every step while the data structure animates and the matching code lights up, plus a playground, a predict-the-next-step challenge, a quiz, cheat sheets, and the real tested source.
 
 ## Lessons
-| Course | Lesson | What's inside |
-|---|---|---|
-| Data Structures & Algorithms | [02 · Linked Lists](dsa/02-linked-list/) | C++ code + tests, cheat sheet (PDF/Word/Markdown), video script, animated visual, lesson page |
+| Course | Week | Lesson | Status |
+|---|---|---|---|
+| Data Structures & Algorithms | 2 | [Linked Lists](dsa/02-linked-list/) | ✅ Available |
+| Data Structures & Algorithms | 1, 3–14 | Stacks, sorting, trees, graphs… | Planned |
+| HTML & CSS · JavaScript · Systems Analysis & Design | | | Planned |
 
-More lessons are coming. Each one is built on its own branch and merged into `main` when it's finished.
+## Run it locally
+No build step and no installs: it's plain HTML, CSS and JavaScript.
+```bash
+python3 -m http.server 8000
+```
+Then open http://localhost:8000. A server is needed because the pages load the notes and source files. Double-clicking the HTML won't work.
 
-## How a lesson folder is organised
-- Code with a small test or demo
-- `README.md`: how to run it, plus the key ideas
-- `notes.md`: a one-page cheat sheet (also as `notes.pdf` and `notes.docx`)
-- `video-script.md`: voiceover and shot list
-- `visual.html` / `index.html`: the animation and the lesson page
+Tests (Node 18+ for the JavaScript, any C++20 compiler for the C++):
+```bash
+npm test
+```
+```bash
+cd dsa/02-linked-list && clang++ -std=c++20 test.cpp -o tests && ./tests
+```
+
+## How it's built
+```
+index.html                  homepage: hero demo, course cards, search and filters
+assets/
+  site.css, site.js         design system: colours, type, components, theme toggle, saved progress
+  lesson.css                lesson layout: sidebar, classroom, playground, quiz
+  linked-list-engine.js     the algorithms: each operation returns the exact steps to show (no drawing)
+  visualizer.js             draws engine steps; step player with speed control
+  jarvis.js                 voice layer + narrator that keeps speech and animation in sync
+  lesson-page.js            wires a lesson page together (call mountLesson(lessonData))
+  courses.js                course catalogue (weeks, which lessons exist)
+  source-snippets.js        finds a function in real source code by name
+dsa/02-linked-list/
+  lesson.js                 the narrated lesson as data: steps, narration, code references, quiz
+  index.html                the lesson page
+  LinkedList.h, test.cpp, demo.cpp, CMakeLists.txt   the real C++
+  notes.md (+ notes.pdf, notes.docx)                  cheat sheet
+  visual.html               standalone animation used for recording, incl. the wrong-order mistake demo
+tests/                      engine and lesson tests (plain node:assert)
+```
+
+Key design choices:
+- **The algorithms never touch the screen.** `linked-list-engine.js` returns a list of steps (state, highlighted pointers, pseudocode line, explanation). The visualizer and JARVIS just play those steps, so the animation can't disagree with the algorithm, and the tests check the algorithm directly.
+- **JARVIS moves on events, not timers.** It advances when a sentence finishes being spoken or when you press a button, never on a guessed speech duration. With voice off or unsupported, it shows captions instead.
+- **The voice is swappable.** Anything with `speak()` and `cancel()` can replace the browser voice. A premium voice would run through a server, so no API key ever sits in the page.
+- **Lessons are data.** A new lesson is a `lesson.js` file plus a page that calls `mountLesson()`. JARVIS itself doesn't change.
+
+## Add a lesson
+1. Create `course/NN-topic/` with the code, `notes.md`, `lesson.js` (copy the linked list one for its shape) and an `index.html` (copy and edit the linked list page).
+2. Give that week a `path` and `id` in `assets/courses.js`. The homepage and sidebars pick it up automatically.
+3. Run `npm test`. The lesson tests check that every code reference exists and every narrated operation runs.
+4. Build the PDF and Word notes: `./dsa/make-notes.sh course/NN-topic`
 
 ## Something missing? Help out
 If you think something is missing or should be explained better, [open an issue](https://github.com/dzejkv/IBelieveU/issues/new) or send a pull request. See [CONTRIBUTING.md](CONTRIBUTING.md) for how.
 
 > The code here is for learning. It is not anyone's graded coursework, so don't submit it as your own.
+
+Made by [dzejkv](https://github.com/dzejkv).

@@ -1,0 +1,155 @@
+// The narrated Linked Lists lesson. JARVIS, the visualizer and the quiz all read this file.
+// Lesson schema:
+//   segments[]: { id, title, setup: [values], say: [sentences], beginner?: [extra sentences],
+//                 run?: { op, args }  (an engine operation; its steps are narrated one by one),
+//                 after?: [sentences], code?: { fn }  (function to highlight in the real source),
+//                 outcome: what the student should now understand }
+//   quiz[]: { q, options, answer (index), why }
+//   predict: { setup, run, pauseAtLine, question, options, answer, why }
+export default {
+  id: 'dsa-02-linked-list',
+  course: 'dsa',
+  week: 2,
+  title: 'Linked Lists',
+  difficulty: 'Beginner',
+  minutes: 12,
+  sourceFile: 'LinkedList.h',
+  objectives: [
+    'Explain what a node and a pointer are, and what head and nullptr mean.',
+    'Trace traversal, insertion (front, middle, end), deletion and search step by step.',
+    'Update pointers in a safe order without losing the rest of the list.',
+    'State the time complexity of each operation and why.',
+  ],
+  segments: [
+    {
+      id: 'what', title: 'What a linked list is', setup: [3, 7, 1],
+      say: [
+        "Hi, I'm JARVIS. Today you'll learn how a linked list works.",
+        'An array keeps its elements side by side in memory. A linked list does not.',
+        'Each element lives in its own node, somewhere in memory, and the nodes are chained together.',
+      ],
+      beginner: ['Think of a treasure hunt: every clue tells you where to find the next one.'],
+      code: { fn: 'struct Node' },
+      outcome: 'A linked list is a chain of separately stored nodes.',
+    },
+    {
+      id: 'nodes', title: 'Nodes and pointers', setup: [3, 7, 1],
+      say: [
+        'Each node holds two things: the data, and a pointer to the next node.',
+        'The arrows you see are those pointers.',
+        'The last node points to nullptr. That is how we know the list has ended.',
+      ],
+      beginner: ['A pointer is just a memory address: it says where the next node lives.'],
+      code: { fn: 'struct Node' },
+      outcome: 'A node is data plus a next pointer; nullptr marks the end.',
+    },
+    {
+      id: 'head', title: 'The head pointer', setup: [3, 7, 1],
+      say: [
+        'The list itself is a single pointer called head. It points at the first node.',
+        'Everything else is reached by following arrows from there.',
+        'Lose the head, and you lose the whole list.',
+      ],
+      code: { fn: 'Node* head' },
+      outcome: 'The list is only a pointer to its first node.',
+    },
+    {
+      id: 'traverse', title: 'Traversal', setup: [3, 7, 1],
+      say: ['To visit every element, start at head and follow the arrows until you reach nullptr.'],
+      run: { op: 'traverse' },
+      after: ['Every node was visited exactly once, so traversal takes O of N time.'],
+      code: { fn: 'void print' },
+      outcome: 'Traversal follows next pointers from head until nullptr.',
+    },
+    {
+      id: 'insert-front', title: 'Insert at the front', setup: [3, 7, 1],
+      say: ['Inserting at the front is the fastest operation. Let us add 9.'],
+      run: { op: 'insertFront', args: [9] },
+      after: ['Just two pointer changes, however long the list is. That is O of 1.'],
+      code: { fn: 'void add_to_front' },
+      outcome: 'Front insertion is O(1): link the new node first, then move head.',
+    },
+    {
+      id: 'insert-middle', title: 'Insert in the middle', setup: [3, 7, 1],
+      say: ['Now let us put 5 at index 2, between 7 and 1. Watch the order of the pointer changes.'],
+      beginner: ['Index 2 means the third position, because we count from zero.'],
+      run: { op: 'insertAt', args: [2, 5] },
+      after: [
+        'The new node was connected to the rest of the list before the old link changed.',
+        'Do it the other way round and the node holding 1 would be lost, along with everything after it.',
+      ],
+      code: { fn: 'void insert_at' },
+      outcome: 'Always point the new node at the rest of the list before re-linking prev.',
+    },
+    {
+      id: 'insert-end', title: 'Insert at the end', setup: [3, 7, 1],
+      say: ['Inserting at the end means walking to the last node first, because this list keeps no tail pointer.'],
+      run: { op: 'insertEnd', args: [4] },
+      after: ['The walk is what makes this O of N.'],
+      code: { fn: 'void add_to_back' },
+      outcome: 'Without a tail pointer, reaching the end costs O(N).',
+    },
+    {
+      id: 'delete', title: 'Deletion', setup: [3, 7, 1],
+      say: ['To delete a value we need the node before it, so we always look one node ahead. Let us delete 7.'],
+      run: { op: 'deleteValue', args: [7] },
+      after: ['We bridged over 7 and then freed its memory. Forgetting the delete would leak memory.'],
+      code: { fn: 'bool remove_value' },
+      outcome: 'Deletion re-links the previous node past the target, then frees it.',
+    },
+    {
+      id: 'search', title: 'Searching', setup: [3, 7, 1],
+      say: ['Searching means comparing nodes one by one, starting at head. Let us look for 1.'],
+      run: { op: 'search', args: [1] },
+      after: ['There is no shortcut, because a linked list has no random access. Search is O of N.'],
+      code: { fn: 'int find' },
+      outcome: 'Search is a traversal that stops at the first match.',
+    },
+    {
+      id: 'complexity', title: 'Time and space complexity', setup: [3, 7, 1],
+      say: [
+        'Let us sum up.',
+        'Working at the front is O of 1.',
+        'Anything that has to walk the list, like the end, the middle, deletion and search, is O of N.',
+        'Each node also stores a pointer, so a linked list uses more memory than an array for the same data.',
+        'In return, it grows one node at a time and never shifts elements around. Well done.',
+      ],
+      outcome: 'Front: O(1). Walking operations: O(N). Extra pointer per node.',
+    },
+  ],
+  quiz: [
+    {
+      q: 'What does the last node’s next pointer hold?',
+      options: ['nullptr', 'The head', 'The first node’s value', 'A copy of itself'],
+      answer: 0,
+      why: 'nullptr marks the end of the list. That is how traversal knows when to stop.',
+    },
+    {
+      q: 'You are inserting X between B and C, holding B. Which line must come first?',
+      options: ['X->next = B->next;', 'B->next = X;'],
+      answer: 0,
+      why: 'If B->next changes first, nothing points to C any more and the rest of the list is lost.',
+    },
+    {
+      q: 'What is the time complexity of inserting at the front?',
+      options: ['O(1)', 'O(log N)', 'O(N)', 'O(N²)'],
+      answer: 0,
+      why: 'Two pointer changes, no matter how many nodes there are.',
+    },
+    {
+      q: 'Why is get(i) O(N) on a linked list?',
+      options: ['There is no random access, so you walk i nodes from head', 'The list must be sorted first', 'Each node is copied', 'It uses recursion'],
+      answer: 0,
+      why: 'An array computes the address of element i. A linked list can only follow arrows from the head.',
+    },
+  ],
+  predict: {
+    setup: [3, 7, 1],
+    run: { op: 'insertAt', args: [2, 5] },
+    pauseAtLine: 4,
+    question: 'The new node 5 has just been created, and prev is on 7. Which pointer should change next?',
+    options: ['node.next = prev.next  (5 points at 1)', 'prev.next = node  (7 points at 5)'],
+    answer: 0,
+    why: 'Connect the new node to the rest of the list first. Changing 7’s pointer first would make 1 unreachable.',
+  },
+};
