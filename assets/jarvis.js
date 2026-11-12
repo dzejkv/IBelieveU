@@ -13,16 +13,20 @@ export class WebSpeechVoice {
   constructor() { this.synth = typeof speechSynthesis !== 'undefined' ? speechSynthesis : null; this.current = null; }
   get supported() { return !!this.synth && typeof SpeechSynthesisUtterance !== 'undefined'; }
   pickVoice() {
-    const voices = this.synth.getVoices();
-    return voices.find(v => /en-GB/i.test(v.lang) && /male|daniel|arthur/i.test(v.name))
-      || voices.find(v => /^en/i.test(v.lang) && v.localService) || voices.find(v => /^en/i.test(v.lang)) || null;
+    // Friendly, relaxed male voices, best first. Each device has different ones (Mac/iPhone, Edge, Chrome).
+    const FRIENDLY = ['Evan', 'Nathan', 'Tom', 'Aaron', 'Microsoft Andrew', 'Microsoft Guy', 'Microsoft Brian', 'Reed', 'Eddy', 'Google UK English Male'];
+    const natural = v => /premium|enhanced|natural/i.test(v.name) ? 0 : 1;
+    const voices = this.synth.getVoices().filter(v => /^en/i.test(v.lang))
+      .sort((a, b) => natural(a) - natural(b) || /en-US/i.test(b.lang) - /en-US/i.test(a.lang));
+    for (const name of FRIENDLY) { const v = voices.find(v => v.name.startsWith(name)); if (v) return v; }
+    return voices.find(v => v.localService) || voices[0] || null;
   }
   speak(text, { rate = 1 } = {}) {
     return new Promise(resolve => {
       this.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.rate = rate;
-      u.pitch = 0.95;
+      u.pitch = 1;
       const voice = this.pickVoice();
       if (voice) u.voice = voice;
       let settled = false;
