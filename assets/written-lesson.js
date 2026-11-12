@@ -1,4 +1,4 @@
-// Renders a written, lab-based lesson (used by "How Normal Works") from a lesson data file.
+// Renders a written, lab-based lesson (used by "How Nummo Works") from a lesson data file.
 // The page shell only has the header, the empty layout and the footer; everything in <main> comes from here.
 // Lesson text is authored in a tiny markup: `code`, **bold**, and a blank line for a new paragraph.
 import { courses } from './courses.js';
@@ -6,11 +6,11 @@ import { renderSidebar, renderPrevNext, initToc } from './lesson-page.js';
 import { initTheme, initBookmarkButtons, initCopyButtons, progress } from './site.js';
 import { escapeHtml } from './visualizer.js';
 
-// The lab app (normal/lab/lab.sh). Two addresses = two separate logins, because the app keeps
+// The lab app (nummo/lab/lab.sh). Two addresses = two separate logins, because the app keeps
 // its token in localStorage, which browsers keep per address.
 export const LAB = { amina: 'http://localhost:8190', tarik: 'http://127.0.0.1:8190' };
 const PARTS = ['walkthrough', 'lab', 'checks'];   // what "complete" means for one lesson
-const LAST_KEY = 'ibu.normal.last';
+const LAST_KEY = 'ibu.nummo.last';
 
 const $ = sel => document.querySelector(sel);
 export const md = s => escapeHtml(s ?? '')
@@ -51,11 +51,11 @@ export function mountWrittenLesson(lesson, { root = '../../' } = {}) {
   const course = courses.find(c => c.id === lesson.course);
   const entry = course.weeks.find(w => w.id === lesson.id);
   remember(lesson.id);
-  document.title = `${entry.week}. ${entry.title} · How Normal Works · I Believe U`;
+  document.title = `${entry.week}. ${entry.title} · How Nummo Works · I Believe U`;
 
   $('#main').insertAdjacentHTML('afterbegin', `
     <header class="lesson-head">
-      <div class="crumbs"><a href="${root}#courses">Courses</a> / <a href="${root}normal/">How Normal Works</a> / Module ${lesson.module} / Lesson ${entry.week}</div>
+      <div class="crumbs"><a href="${root}#courses">Courses</a> / <a href="${root}nummo/">How Nummo Works</a> / Module ${lesson.module} / Lesson ${entry.week}</div>
       <h1>${escapeHtml(entry.title)}</h1>
       <div class="meta">
         <span class="chip chip-ok">Available</span><span class="chip">Lesson ${entry.week}</span>
@@ -103,7 +103,7 @@ export function mountWrittenLesson(lesson, { root = '../../' } = {}) {
     <section id="video" data-toc="Video">
       <p class="section-kicker">Video</p>
       <p>The video for this lesson is coming soon. Everything above works without it. Teachers can record it from the
-      <a href="video-script.md">instructor script</a> (narration, shots and the lab answer key), using the <a href="${root}normal/recording-checklist.md">recording checklist</a>.</p>
+      <a href="video-script.md">instructor script</a> (narration, shots and the lab answer key), using the <a href="${root}nummo/recording-checklist.md">recording checklist</a>.</p>
     </section>`);
 
   renderSidebar(lesson, root);

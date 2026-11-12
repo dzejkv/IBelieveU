@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Nummo Works · I Believe U</title>
+<meta name="description" content="A 14-lesson course that follows money through a working payments app, from the first click to the rows it stores in MySQL.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="stylesheet" href="../assets/lesson.css">
+<script>try { const t = JSON.parse(localStorage.getItem('ibu.theme')); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
+<style>
+  .course-home { max-width: 920px; margin: 0 auto; padding: var(--s6) var(--s4) var(--s8); }
+  .course-home h1 { font-size: clamp(30px, 5vw, 44px); margin-bottom: var(--s2); }
+  .course-home section { margin-top: var(--s7); }
+  .outcomes li, .setup li { margin: 6px 0; }
+  .resume { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; padding: var(--s4); border: 1px solid var(--border-strong); border-radius: var(--r); background: var(--surface); margin-top: var(--s5); }
+  .resume[hidden] { display: none; }
+  .module { margin-top: var(--s5); }
+  .module h3 { margin-bottom: var(--s2); }
+  .module ol { list-style: none; padding: 0; display: grid; gap: var(--s2); }
+  .module a { display: flex; justify-content: space-between; gap: var(--s3); padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--r-sm); background: var(--surface); text-decoration: none; color: var(--text); }
+  .module a:hover { border-color: var(--accent); }
+  .module .n { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 8px; }
+  .module .pct { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .module .pct.done { color: var(--ok); font-weight: 600; }
+</style>
+</head>
+<body>
+<a class="sr-only" href="#main">Skip to course</a>
+<header class="site-header">
+  <div class="container">
+    <a class="brand" href="../"><span class="brand-mark" aria-hidden="true">IBU</span>I Believe U</a>
+    <nav class="site-nav" aria-label="Site">
+      <a href="../#courses" class="hide-sm">Courses</a>
+      <a href="#lessons" class="hide-sm">Lessons</a>
+      <button class="btn btn-ghost icon-btn theme-toggle" type="button"><span class="moon" aria-hidden="true">☾</span><span class="sun" aria-hidden="true">☀</span></button>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="course-home">
+  <div class="crumbs"><a href="../#courses">Courses</a> / How Nummo Works</div>
+  <h1>How Nummo Works</h1>
+  <p class="wl-question">Follow money through a real payments app, from the first click to the rows it stores.</p>
+  <p>Nummo is a working peer-to-peer payments app (a single-page app, a FlightPHP REST API and MySQL). You will use it as a lab: two fictional people, <strong>Amina</strong> and <strong>Tarik</strong>, pay each other, ask each other for money and pay a shop, <strong>Bingo Market</strong>. Every lesson shows the screen first, then what happens behind it.</p>
+  <p class="muted">For students and junior developers who know basic web development and have never built a payment application. 14 lessons, about 90 minutes plus labs.</p>
+
+  <div class="resume" id="resume" hidden>
+    <span>Continue where you left off: <strong id="resume-title"></strong></span>
+    <a class="btn btn-primary" id="resume-link" href="#">Open lesson</a>
+  </div>
+
+  <section aria-labelledby="outcomes-h">
+    <h2 id="outcomes-h">By the end you can</h2>
+    <ul class="outcomes">
+      <li>Trace a browser action through the API, service, DAO and database.</li>
+      <li>Explain who can create, see and act on a payment or request.</li>
+      <li>Predict balance and record changes before running a scenario.</li>
+      <li>Read an HTTP response and explain why the app accepted or rejected a request.</li>
+      <li>Explain where a simulated wallet ends and external payment processing begins.</li>
+    </ul>
+    <div class="callout key"><strong>Three different things, kept apart all course long.</strong>
+      <p><strong>Simulated EUR balances</strong> are numbers in Nummo’s MySQL; no real money exists. <strong>Display conversion</strong> recalculates one of those numbers in another currency for viewing only; nothing is stored. <strong>Real payment settlement</strong> (banks moving money) is not part of Nummo at all; lesson 14 shows what it would add.</p>
+    </div>
+  </section>
+
+  <section id="setup" aria-labelledby="setup-h">
+    <h2 id="setup-h">Set up the lab (once)</h2>
+    <ol class="setup">
+      <li>Install Docker, and get a local copy of the <code>nummo-webapp</code> repository.</li>
+      <li>From this site’s folder, start the lab: <code>./nummo/lab/lab.sh start /path/to/nummo-webapp</code>. It builds the app’s own production image and a separate MySQL, on their own ports, so nothing else on your computer is touched.</li>
+      <li>Open <code>http://localhost:8190</code>. Swagger (the API explorer) is at <code>http://localhost:8190/docs/</code>.</li>
+      <li>Before every lab: <code>./nummo/lab/lab.sh reset</code> puts everything back to the baseline below.</li>
+      <li>To check every lab outcome automatically: <code>./nummo/lab/check-labs.sh</code> (72 checks against the running app).</li>
+    </ol>
+    <h3>Two people, two sessions</h3>
+    <p>To see both sides of a payment, log in as Amina at <code>http://localhost:8190</code> and as Tarik at <code>http://127.0.0.1:8190</code>, side by side. The app keeps its login token in <code>localStorage</code>, which the browser keeps separately per address, so the two logins do not overwrite each other. Use a private window for a third account (the admin or a new one).</p>
+    <figure class="wl-table">
+      <figcaption>Baseline after <code>./nummo/lab/lab.sh reset</code> (from the app’s seed file <code>sql/nummo_db.sql</code>)</figcaption>
+      <div class="scroll"><table class="compare">
+        <thead><tr><th scope="col">Account</th><th scope="col">Email</th><th scope="col">Password</th><th scope="col">Role</th><th scope="col">Balance</th><th scope="col">Display currency</th></tr></thead>
+        <tbody>
+          <tr><td data-label="Account">Amina Hodzic (id 2)</td><td data-label="Email"><code>amina@nummo.com</code></td><td data-label="Password"><code>User123!</code></td><td data-label="Role">user</td><td data-label="Balance">€250.00</td><td data-label="Display currency">EUR</td></tr>
+          <tr><td data-label="Account">Tarik Begic (id 3)</td><td data-label="Email"><code>tarik@nummo.com</code></td><td data-label="Password"><code>User123!</code></td><td data-label="Role">user</td><td data-label="Balance">€120.00</td><td data-label="Display currency">USD</td></tr>
+          <tr><td data-label="Account">Nummo Admin (id 1)</td><td data-label="Email"><code>admin@nummo.com</code></td><td data-label="Password"><code>Admin123!</code></td><td data-label="Role">admin</td><td data-label="Balance">€0.00</td><td data-label="Display currency">EUR</td></tr>
+        </tbody>
+      </table></div>
+    </figure>
+    <p class="muted">Also in the baseline: 5 payments (ids 1–5; id 5 is a pending €40 bill), requests #1 (Pizza night, pending) and #2 (Taxi, paid), Amina and Tarik in each other’s contacts, and three merchants. The course uses <strong>Bingo Market</strong> (Shopping). These passwords are the app’s public test accounts for the local lab only.</p>
+  </section>
+
+  <section id="lessons" aria-labelledby="lessons-h">
+    <h2 id="lessons-h">Lessons</h2>
+    <p class="muted" id="progress-note">Your progress is saved on this device only (in this browser). Nothing is sent anywhere.</p>
+    <div id="modules"></div>
+  </section>
+
+  <section aria-labelledby="teach-h">
+    <h2 id="teach-h">For teachers</h2>
+    <p>Every lesson folder has a ready-to-record <code>video-script.md</code> (timestamps, full narration, on-screen actions and the lab answer key). Use the <a href="recording-checklist.md">recording checklist</a> to reset the data and redact credentials. Until videos exist, the written walkthroughs and labs are the complete course.</p>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <span>I Believe U · How Nummo Works. Balances in the lab are simulated euros, not real money.</span>
+    <span>Made by <a href="https://github.com/dzejkv">dzejkv</a></span>
+  </div>
+</footer>
+
+<script type="module">
+  import { courses } from '../assets/courses.js';
+  import { initTheme } from '../assets/site.js';
+  import { escapeHtml } from '../assets/visualizer.js';
+  import { lastOpened, percentDone } from '../assets/written-lesson.js';
+
+  initTheme();
+  const course = courses.find(c => c.id === 'nummo');
+  const modules = [
+    ['Module 1 · From opening the app to opening a wallet', 1, 3],
+    ['Module 2 · Sending, receiving, and requesting money', 4, 8],
+    ['Module 3 · Reading activity and understanding currency', 9, 11],
+    ['Module 4 · Operating the app and understanding its limits', 12, 14],
+  ];
+  document.getElementById('modules').innerHTML = modules.map(([title, from, to]) => `
+    <div class="module"><h3>${escapeHtml(title)}</h3><ol>${course.weeks.filter(w => w.week >= from && w.week <= to).map(w => {
+      const pct = percentDone(w.id);
+      return `<li><a href="../${w.path}"><span><span class="n">${String(w.week).padStart(2, '0')}</span>${escapeHtml(w.title)}</span>
+        <span class="pct ${pct === 100 ? 'done' : ''}">${pct === 100 ? '✓ done' : pct ? `${pct}%` : `~${w.minutes} min`}</span></a></li>`;
+    }).join('')}</ol></div>`).join('');
+
+  const last = course.weeks.find(w => w.id === lastOpened());
+  if (last) {
+    document.getElementById('resume-title').textContent = `Lesson ${last.week}: ${last.title}`;
+    document.getElementById('resume-link').href = `../${last.path}`;
+    document.getElementById('resume').hidden = false;
+  }
+</script>
+</body>
+</html>

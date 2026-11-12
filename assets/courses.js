@@ -24,16 +24,16 @@ export const courses = [
     ],
   },
   {
-    id: 'normal',
-    title: 'How Normal Works',
+    id: 'nummo',
+    title: 'How Nummo Works',
     code: 'Applied fintech',
     unit: 'Lesson',      // this course runs lesson by lesson, not by teaching week
-    home: 'normal/',     // the course home (lab setup, modules, progress); the homepage card links there
+    home: 'nummo/',     // the course home (lab setup, modules, progress); the homepage card links there
     blurb: 'Follow money through a real payments app, from the first click to the rows it stores in MySQL.',
     weeks: [
-      ['01-opening-normal', 'What happens when you open Normal?', 6],
+      ['01-opening-nummo', 'What happens when you open Nummo?', 6],
       ['02-account-balance', 'How does an account get a balance?', 6],
-      ['03-who-are-you', 'How does Normal know who you are?', 7],
+      ['03-who-are-you', 'How does Nummo know who you are?', 7],
       ['04-finding-someone', 'How do you find someone to pay?', 5],
       ['05-sending-money', 'What happens when Amina sends Tarik €12.50?', 7],
       ['06-failed-and-pending', 'Why can a payment fail, and what does pending mean?', 7],
@@ -44,8 +44,8 @@ export const courses = [
       ['11-display-currency', 'What changes when you switch display currency?', 6],
       ['12-administrator', 'What can an administrator do?', 7],
       ['13-investigating-failures', 'How would a developer investigate a failed payment?', 7],
-      ['14-where-normal-ends', 'Where does Normal end and real payment processing begin?', 10],
-    ].map(([slug, title, minutes], i) => ({ week: i + 1, title, path: `normal/${slug}/`, id: `normal-${slug.slice(0, 2)}`, minutes })),
+      ['14-where-nummo-ends', 'Where does Nummo end and real payment processing begin?', 10],
+    ].map(([slug, title, minutes], i) => ({ week: i + 1, title, path: `nummo/${slug}/`, id: `nummo-${slug.slice(0, 2)}`, minutes })),
   },
   { id: 'html-css', title: 'HTML & CSS', blurb: 'How web pages are structured and styled.', weeks: [] },
   { id: 'javascript', title: 'JavaScript', blurb: 'Making web pages interactive.', weeks: [] },
