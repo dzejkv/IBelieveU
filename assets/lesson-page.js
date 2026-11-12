@@ -1,4 +1,4 @@
-// Wires up a lesson page: sidebar, table of contents, JARVIS classroom, playground, predict
+// Wires up a lesson page: sidebar, table of contents, Jenny classroom, playground, predict
 // challenge, real source code, quiz and progress. Any lesson page calls mountLesson(lessonData).
 import { courses } from './courses.js';
 import { ListView, StepPlayer, renderPseudocode, escapeHtml } from './visualizer.js';
@@ -81,7 +81,7 @@ function updateProgress(lesson) {
   $('#progress').setAttribute('aria-valuenow', Math.round((done / total) * 100));
 }
 
-// ---------- JARVIS classroom ----------
+// ---------- Jenny classroom ----------
 function mountClassroom(lesson, source) {
   const view = new ListView($('#classroom-stage'), { label: 'Lesson visualization' });
   const pseudo = $('#classroom-pseudo');

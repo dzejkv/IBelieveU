@@ -1,4 +1,4 @@
-// JARVIS: the narrated instructor. Three parts, each replaceable:
+// Jenny: the narrated instructor. Three parts, each replaceable:
 //   1. Voices: anything with speak(text, { rate }) -> Promise<'end' | 'cancelled'> and cancel().
 //      WebSpeechVoice uses the browser's built-in speech; CaptionVoice is the silent fallback.
 //      A premium text-to-speech voice can be added later behind the same two methods
@@ -59,7 +59,7 @@ export class CaptionVoice {
   cancel() { clearTimeout(this.timer); if (this.resolve) { const r = this.resolve; this.resolve = null; r('cancelled'); } }
 }
 
-// Turns a lesson file into the flat list of things JARVIS says, each with what the stage shows.
+// Turns a lesson file into the flat list of things Jenny says, each with what the stage shows.
 export function buildPlaylist(lesson, { difficulty = 'standard' } = {}) {
   const items = [];
   lesson.segments.forEach((seg, segIndex) => {
@@ -133,7 +133,7 @@ export class Narrator {
   pause() { this.interrupt(); this.playing = false; this.status = 'paused'; this.emit(); }
   toggle() { this.playing ? this.pause() : this.play(); }
 
-  // Moving resumes speaking if JARVIS was already talking (or in self-paced mode); otherwise it just shows.
+  // Moving resumes speaking if Jenny was already talking (or in self-paced mode); otherwise it just shows.
   jump(index) {
     const wasPlaying = this.playing;
     this.interrupt();
@@ -202,7 +202,7 @@ export function mountJarvis(root, narrator) {
   if (!narrator.speech.supported) {
     el.voice.checked = false;
     el.voice.disabled = true;
-    el.voice.closest('label').title = 'Your browser has no speech synthesis, so JARVIS shows captions only.';
+    el.voice.closest('label').title = 'Your browser has no speech synthesis, so Jenny shows captions only.';
   }
 
   // segment chips: jump straight to any teaching step

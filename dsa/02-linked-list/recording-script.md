@@ -14,12 +14,12 @@ lines need recording again.
 
 ---
 
-## Part A: JARVIS lesson narration (one memo, about 4–5 minutes)
+## Part A: Jenny lesson narration (one memo, about 4–5 minutes)
 Each line becomes one clip that plays in sync with the animation.
 
 ### What a linked list is
 
-1. Hi, I'm JARVIS. Today you'll learn how a linked list works.
+1. Hi, I'm Jenny. Today you'll learn how a linked list works.
 2. An array keeps its elements side by side in memory. A linked list does not.
 3. Each element lives in its own node, somewhere in memory, and the nodes are chained together.
 

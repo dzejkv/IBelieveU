@@ -2,7 +2,7 @@
 
 University coursework, turned into narrated, interactive lessons with real code. Live at **[ibelieveu.live](https://ibelieveu.live)**.
 
-Each lesson has **JARVIS**, a narrated instructor who explains every step while the data structure animates and the matching code lights up, plus a playground, a predict-the-next-step challenge, a quiz, cheat sheets, and the real tested source.
+Each lesson has **Jenny**, a narrated instructor who explains every step while the data structure animates and the matching code lights up, plus a playground, a predict-the-next-step challenge, a quiz, cheat sheets, and the real tested source.
 
 ## Lessons
 | Course | Week | Lesson | Status |
@@ -48,10 +48,10 @@ tests/                      engine and lesson tests (plain node:assert)
 ```
 
 Key design choices:
-- **The algorithms never touch the screen.** `linked-list-engine.js` returns a list of steps (state, highlighted pointers, pseudocode line, explanation). The visualizer and JARVIS just play those steps, so the animation can't disagree with the algorithm, and the tests check the algorithm directly.
-- **JARVIS moves on events, not timers.** It advances when a sentence finishes being spoken or when you press a button, never on a guessed speech duration. With voice off or unsupported, it shows captions instead.
+- **The algorithms never touch the screen.** `linked-list-engine.js` returns a list of steps (state, highlighted pointers, pseudocode line, explanation). The visualizer and Jenny just play those steps, so the animation can't disagree with the algorithm, and the tests check the algorithm directly.
+- **Jenny moves on events, not timers.** It advances when a sentence finishes being spoken or when you press a button, never on a guessed speech duration. With voice off or unsupported, it shows captions instead.
 - **The voice is swappable.** Anything with `speak()` and `cancel()` can replace the browser voice. A premium voice would run through a server, so no API key ever sits in the page.
-- **Lessons are data.** A new lesson is a `lesson.js` file plus a page that calls `mountLesson()`. JARVIS itself doesn't change.
+- **Lessons are data.** A new lesson is a `lesson.js` file plus a page that calls `mountLesson()`. Jenny itself doesn't change.
 
 ## Add a lesson
 1. Create `course/NN-topic/` with the code, `notes.md`, `lesson.js` (copy the linked list one for its shape) and an `index.html` (copy and edit the linked list page).

@@ -1,4 +1,4 @@
-// Linked list logic for the visualizer and JARVIS. No DOM: every operation returns the exact
+// Linked list logic for the visualizer and Jenny. No DOM: every operation returns the exact
 // steps a student should see, so the animation can never disagree with the algorithm.
 //
 // A list state is { head, nodes: { id: { value, next } }, nextId }.

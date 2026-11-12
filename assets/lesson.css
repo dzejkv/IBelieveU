@@ -1,4 +1,4 @@
-/* Lesson layout: course sidebar, main column, table of contents, JARVIS classroom, playground. */
+/* Lesson layout: course sidebar, main column, table of contents, Jenny classroom, playground. */
 
 .lesson-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr) 200px; gap: var(--s6); max-width: 1320px; margin: 0 auto; padding: var(--s5) var(--s4); }
 @media (max-width: 1180px) { .lesson-layout { grid-template-columns: 220px minmax(0, 1fr); } .toc { display: none; } }
@@ -49,7 +49,7 @@
 .objectives { margin: 0; padding-left: 20px; }
 .objectives li { margin: 4px 0; }
 
-/* JARVIS classroom */
+/* Jenny classroom */
 .classroom { border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--surface); overflow: hidden; box-shadow: var(--shadow); }
 .jarvis-bar { display: grid; grid-template-columns: auto 1fr; gap: var(--s4); align-items: center; padding: var(--s4) var(--s5); border-bottom: 1px solid var(--border);
   background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 7%, transparent), transparent); }
@@ -61,7 +61,7 @@
 .jarvis-caption::after { content: "”"; color: var(--accent); }
 @media (max-width: 640px) { .jarvis-bar { grid-template-columns: minmax(0, 1fr); } }
 
-/* the orb: three soft rings that breathe while JARVIS speaks */
+/* the orb: three soft rings that breathe while Jenny speaks */
 .orb { position: relative; width: 52px; height: 52px; flex: none; }
 .orb span { position: absolute; inset: 0; border-radius: 50%; }
 .orb .core { inset: 12px; background: radial-gradient(circle at 35% 30%, #fff, var(--accent) 45%, var(--accent-2)); box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 50%, transparent); }

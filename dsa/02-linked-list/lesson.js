@@ -1,4 +1,4 @@
-// The narrated Linked Lists lesson. JARVIS, the visualizer and the quiz all read this file.
+// The narrated Linked Lists lesson. Jenny, the visualizer and the quiz all read this file.
 // Lesson schema:
 //   segments[]: { id, title, setup: [values], say: [sentences], beginner?: [extra sentences],
 //                 run?: { op, args }  (an engine operation; its steps are narrated one by one),
@@ -24,7 +24,7 @@ export default {
     {
       id: 'what', title: 'What a linked list is', setup: [3, 7, 1],
       say: [
-        "Hi, I'm JARVIS. Today you'll learn how a linked list works.",
+        "Hi, I'm Jenny. Today you'll learn how a linked list works.",
         'An array keeps its elements side by side in memory. A linked list does not.',
         'Each element lives in its own node, somewhere in memory, and the nodes are chained together.',
       ],
