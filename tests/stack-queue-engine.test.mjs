@@ -45,7 +45,7 @@ test('pop copies the value before the node is deleted', () => {
 });
 
 test('underflow and overflow fail without changing the state', () => {
-  for (const [kind, op] of [['stack', 'pop'], ['stack', 'peek'], ['arrayStack', 'pop'], ['queue', 'dequeue'], ['queue', 'peek'], ['circular', 'dequeue']]) {
+  for (const [kind, op] of [['stack', 'pop'], ['stack', 'peek'], ['arrayStack', 'pop'], ['queue', 'dequeue'], ['queue', 'peek'], ['circular', 'dequeue'], ['twoStacks', 'dequeue']]) {
     const empty = create({ kind });
     const r = run(op, empty);
     assert.equal(r.ok, false, `${kind}.${op}`);
@@ -117,6 +117,20 @@ test('circular buffer wraps the rear around with %', () => {
   assert.deepEqual(toArray(start), [3, 7, 1]);
 });
 
+test('queue from two stacks: FIFO, transfer only when out is empty', () => {
+  let s = create({ kind: 'twoStacks', values: [3, 7, 1] });
+  let r = run('dequeue', s);
+  assert.equal(r.message, 'Dequeued 3.');
+  assert.deepEqual(r.state.outbox, [1, 7]);                    // reversed: 7 (older) is on top
+  assert.equal(r.steps.filter(x => x.line === 2).length, 3);   // three items moved
+  s = run('enqueue', r.state, [4]).state;
+  r = run('dequeue', s);
+  assert.equal(r.message, 'Dequeued 7.');
+  assert.ok(!r.steps.some(x => x.line === 2), 'no transfer while out has items');
+  assert.deepEqual(toArray(r.state), [1, 4]);
+  assert.equal(size(r.state), 2);
+});
+
 test('every pseudocode line is shown by some run', () => {
   const c = (kind, values, capacity) => create({ kind, values, capacity });
   const runs = [
@@ -126,6 +140,7 @@ test('every pseudocode line is shown by some run', () => {
     run('peek', c('queue')), run('peek', c('queue', [1])),
     run('enqueue', c('circular', [1], 1), [2]), run('enqueue', c('circular', [], 2), [1]), run('dequeue', c('circular', [], 2)),
     run('dequeue', c('circular', [1], 2)),
+    run('enqueue', c('twoStacks'), [1]), run('dequeue', c('twoStacks')), run('dequeue', c('twoStacks', [1])),
   ];
   for (const [kind, ops] of Object.entries(OPS)) for (const [op, meta] of Object.entries(ops)) {
     const lines = new Set(runs.filter(r => r.kind === kind && r.op === op).flatMap(r => r.steps.map(s => s.line)));

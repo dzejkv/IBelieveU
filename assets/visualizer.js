@@ -308,12 +308,14 @@ export class ArrayView {
 
   render(step) {
     this.step = step;
+    if (step.state.inbox) return this.renderTwoStacks(step);
     const { state, roles = {} } = step;
     const cap = state.slots.length;
     const x = i => 40 + i * (CELL + CELL_GAP);
     const width = x(cap) + 32;
     const scale = Math.min(1, (this.stage.clientWidth || width) / width);
     this.inner.style.width = width + 'px';
+    this.inner.style.height = '';
     this.inner.style.transform = `scale(${scale})`;
     this.stage.style.height = ARR_H * scale + 'px';
 
@@ -351,13 +353,39 @@ export class ArrayView {
       : state.slots.slice(0, state.size).reverse();
     this.stage.setAttribute('aria-label', `${name}: ${values.join(', ') || 'empty'}. Capacity ${cap}.`);
   }
+
+  // A queue made of two stacks: one row per stack, bottom on the left, top on the right.
+  renderTwoStacks(step) {
+    const { state, roles = {} } = step;
+    const H = 250, rows = [['inbox', 'in', 50], ['outbox', 'out', 150]];
+    const x = i => 80 + i * (CELL + CELL_GAP);
+    const width = x(Math.max(4, state.inbox.length, state.outbox.length)) + 32;
+    const scale = Math.min(1, (this.stage.clientWidth || width) / width);
+    this.inner.style.width = width + 'px';
+    this.inner.style.height = H + 'px';
+    this.inner.style.transform = `scale(${scale})`;
+    this.stage.style.height = H * scale + 'px';
+    let html = '';
+    for (const [key, name, y] of rows) {
+      const items = state[key];
+      html += `<div class="arr-info" style="left:24px;top:${y + 20}px;bottom:auto;color:var(--text);font-weight:600">${name}</div>`;
+      if (!items.length) html += `<div class="arr-cell is-free" style="left:${x(0)}px;top:${y}px;font-size:13px">empty</div>`;
+      items.forEach((v, i) => {
+        const hot = roles.stack === key && roles.index === i;
+        html += `<div class="arr-cell${hot ? ' is-new' : ''}" style="left:${x(i)}px;top:${y}px">${escapeHtml(v)}</div>`;
+      });
+      if (items.length) html += `<div class="arr-label" style="left:${x(items.length - 1) + CELL / 2}px;top:${y - 26}px">top</div>`;
+    }
+    this.inner.innerHTML = html;
+    this.stage.setAttribute('aria-label', `Queue from two stacks. in, bottom to top: ${state.inbox.join(', ') || 'empty'}. out, bottom to top: ${state.outbox.join(', ') || 'empty'}.`);
+  }
 }
 
 // One stage that shows whichever view the current state needs (array states have slots).
 export class StageView {
   constructor(container, opts = {}) { this.container = container; this.opts = opts; this.views = {}; }
   render(step) {
-    const type = step.state.slots ? 'array' : 'list';
+    const type = step.state.slots || step.state.inbox ? 'array' : 'list';
     this.views[type] ??= new (type === 'array' ? ArrayView : ListView)(this.container, this.opts);
     for (const [t, v] of Object.entries(this.views)) v.stage.hidden = t !== type;
     this.views[type].render(step);

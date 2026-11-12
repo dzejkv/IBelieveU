@@ -132,20 +132,36 @@ Each line becomes one clip that plays in sync with the animation. Beginner-mode 
 78. count is now 4.
 79. The rear wrapped around to slot 0. Nothing ever shifts, so enqueue and dequeue are both O of 1.
 
+### A queue made of two stacks
+
+80. One more idea: you can build a queue out of two stacks, called in and out.
+81. Enqueue always pushes onto in. Here 3, then 7, then 1 arrived, so 3 is the oldest.
+82. To dequeue we need 3, but it is at the bottom of in. Watch what happens.
+83. Remember, a stack only lets us take from the top. We cannot reach the bottom directly.
+84. out is empty. The oldest item (3) is at the bottom of in, where we can't reach it.
+85. Pop 1 from in and push it onto out.
+86. Pop 7 from in and push it onto out.
+87. Pop 3 from in and push it onto out. in is empty now, and the order is reversed: the oldest item is on top of out.
+88. Pop 3 from out and return it. First in, first out.
+89. Moving everything from in to out reversed the order, so the oldest item ended up on top of out.
+90. The next dequeues just pop from out. We only move items again once out is empty.
+91. Each item is moved at most once, so dequeue is O of 1 amortized, like the resizing array.
+92. Now try the opposite on your own: a stack built from two queues. The same reversing idea is the key.
+
 ### Priority queues and deques
 
-80. Two relatives you will meet again.
-81. A priority queue lets the most important item out first, not the oldest. We will build one with a heap in week 9.
-82. A deque, a double ended queue, lets you add and remove at both ends. A doubly linked list does that in O of 1.
-83. With a deque you can check a palindrome: compare the two ends, remove them, and repeat until you meet in the middle.
+93. Two relatives you will meet again.
+94. A priority queue lets the most important item out first, not the oldest. We will build one with a heap in week 9.
+95. A deque, a double ended queue, lets you add and remove at both ends. A doubly linked list does that in O of 1.
+96. With a deque you can check a palindrome: compare the two ends, remove them, and repeat until you meet in the middle.
 
 ### Summary
 
-84. Let us sum up.
-85. A stack is last in, first out. Push, pop and peek all work at the top.
-86. A queue is first in, first out. Enqueue at the tail, dequeue at the head.
-87. On a linked list, every one of these is O of 1. In an array, the stack resizes and the queue goes in a circle.
-88. And remember the two classic bugs: copy the data before you delete, and reset tail when the queue empties. Well done.
+97. Let us sum up.
+98. A stack is last in, first out. Push, pop and peek all work at the top.
+99. A queue is first in, first out. Enqueue at the tail, dequeue at the head.
+100. On a linked list, every one of these is O of 1. In an array, the stack resizes and the queue goes in a circle.
+101. And remember the two classic bugs: copy the data before you delete, and reset tail when the queue empties. Well done.
 
 ---
 

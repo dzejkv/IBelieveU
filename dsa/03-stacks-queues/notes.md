@@ -21,6 +21,7 @@
 - **Resizing array:** full → `resize(2 × capacity)`. After pop, if `count == capacity / 4` → `resize(capacity / 2)`. Halving at ½ **thrashes**.
 - **Linked queue:** the first node is **both head and tail**. When dequeue empties it: `if (!head) tail = nullptr;`
 - **Circular buffer:** `rear = (front + count) % capacity`, `front = (front + 1) % capacity`.
+- **Queue from two stacks:** enqueue = `in.push(x)`. Dequeue: if `out` is empty, move everything from `in` to `out` (this reverses the order), then `out.pop()`. O(1) amortized.
 - **Uses:** call stack, undo/back button, DFS/backtracking, bracket matching (stack) · printer jobs, BFS, buffers (queue).
 - **Towers of Hanoi:** the three pegs are stacks; n disks take **2ⁿ − 1** moves.
 

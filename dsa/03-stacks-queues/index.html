@@ -119,15 +119,15 @@
         <div class="pg-controls">
           <label class="field">Structure <select id="pg-kind">
             <option value="0">Stack (linked list)</option><option value="1">Stack (resizing array)</option>
-            <option value="2">Queue (linked list)</option><option value="3">Queue (circular array)</option>
+            <option value="2">Queue (linked list)</option><option value="3">Queue (circular array)</option><option value="4">Queue (two stacks)</option>
           </select></label>
           <label class="field">Value <input id="pg-value" type="number" value="5" min="-99" max="999"></label>
           <div class="pg-ops">
             <button class="btn btn-sm" type="button" data-op="push" data-args="value" data-kinds="stack arrayStack">Push</button>
             <button class="btn btn-sm" type="button" data-op="pop" data-kinds="stack arrayStack">Pop</button>
             <button class="btn btn-sm" type="button" data-op="peek" data-kinds="stack">Peek</button>
-            <button class="btn btn-sm" type="button" data-op="enqueue" data-args="value" data-kinds="queue circular">Enqueue</button>
-            <button class="btn btn-sm" type="button" data-op="dequeue" data-kinds="queue circular">Dequeue</button>
+            <button class="btn btn-sm" type="button" data-op="enqueue" data-args="value" data-kinds="queue circular twoStacks">Enqueue</button>
+            <button class="btn btn-sm" type="button" data-op="dequeue" data-kinds="queue circular twoStacks">Dequeue</button>
             <button class="btn btn-sm" type="button" data-op="peek" data-kinds="queue">Front</button>
             <button class="btn btn-sm btn-ghost" type="button" id="pg-reset">Reset</button>
           </div>

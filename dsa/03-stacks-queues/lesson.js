@@ -162,6 +162,23 @@ export default {
       outcome: 'Circular buffer: rear = (front + count) % capacity. O(1), no shifting.',
     },
     {
+      id: 'two-stacks', title: 'A queue made of two stacks', setup: { kind: 'twoStacks', values: [3, 7, 1] },
+      say: [
+        'One more idea: you can build a queue out of two stacks, called in and out.',
+        'Enqueue always pushes onto in. Here 3, then 7, then 1 arrived, so 3 is the oldest.',
+        'To dequeue we need 3, but it is at the bottom of in. Watch what happens.',
+      ],
+      beginner: ['Remember, a stack only lets us take from the top. We cannot reach the bottom directly.'],
+      run: { op: 'dequeue' },
+      after: [
+        'Moving everything from in to out reversed the order, so the oldest item ended up on top of out.',
+        'The next dequeues just pop from out. We only move items again once out is empty.',
+        'Each item is moved at most once, so dequeue is O of 1 amortized, like the resizing array.',
+        'Now try the opposite on your own: a stack built from two queues. The same reversing idea is the key.',
+      ],
+      outcome: 'Queue from two stacks: push to in; when out is empty, move all of in to out. O(1) amortized.',
+    },
+    {
       id: 'relatives', title: 'Priority queues and deques', setup: queue,
       say: [
         'Two relatives you will meet again.',
@@ -214,6 +231,12 @@ export default {
       answer: 3,
       why: 'rear = (front + count) % capacity = (3 + 4) % 5 = 2. One slot is still free.',
     },
+    {
+      q: 'A queue made of two stacks has in = [5, 6] (6 on top) and out empty. You dequeue. What comes out, and what is left in out?',
+      options: ['6; out is empty', '5; out holds 6', '5; out holds 5 and 6', '6; out holds 5'],
+      answer: 1,
+      why: 'out is empty, so pop 6 then 5 from in onto out. Now 5 is on top of out: pop it. 6 stays in out for the next dequeue.',
+    },
   ],
   predict: {
     setup: { kind: 'queue', values: [4] },
@@ -230,6 +253,7 @@ export default {
       { label: 'array stack', setup: { kind: 'arrayStack', values: [3, 7], capacity: 2 } },
       { label: 'linked queue', setup: queue },
       { label: 'circular queue', setup: { kind: 'circular', values: [3, 7, 1], capacity: 5 } },
+      { label: 'queue from two stacks', setup: { kind: 'twoStacks', values: [3, 7, 1] } },
     ],
   },
 };

@@ -6,6 +6,7 @@
 //   queue       linked queue:  same, plus tail                                         (dequeue at head, enqueue at tail)
 //   arrayStack  resizing array: { kind, slots: [value | null], size }                  (capacity = slots.length)
 //   circular    circular buffer: { kind, slots, front, count }
+//   twoStacks   queue made of two stacks: { kind, inbox: [values], outbox: [values] }  (each bottom → top)
 // A step is { state, line, text, roles }. Linked roles hold node ids (newNode, old, deleted, found);
 // array roles hold slot indexes (slot, newSlot, deleted) or copied: true while resizing.
 
@@ -28,6 +29,7 @@ export function create({ kind, values = [], capacity, front = 0 } = {}) {
     if (kind === 'queue') state.tail = last;
     return state;
   }
+  if (kind === 'twoStacks') return { kind, inbox: [...values], outbox: [] };
   if (kind === 'arrayStack' || kind === 'circular') {
     const cap = capacity ?? Math.max(2, values.length);
     if (values.length > cap) throw new Error('more values than capacity');
@@ -44,12 +46,14 @@ const chain = s => { const out = []; for (let id = s.head; id; id = s.nodes[id].
 export function size(s) {
   if (s.kind === 'arrayStack') return s.size;
   if (s.kind === 'circular') return s.count;
+  if (s.kind === 'twoStacks') return s.inbox.length + s.outbox.length;
   return chain(s).length;
 }
 
 // The values in the order they would come out (pop or dequeue order).
 export function toArray(s) {
   if (s.kind === 'arrayStack') return s.slots.slice(0, s.size).reverse();
+  if (s.kind === 'twoStacks') return [...s.outbox].reverse().concat(s.inbox);
   if (s.kind === 'circular') return Array.from({ length: s.count }, (_, i) => s.slots[(s.front + i) % s.slots.length]);
   return chain(s).map(id => s.nodes[id].value);
 }
@@ -162,6 +166,25 @@ export const OPS = {
         'front = (front + 1) % capacity',
         'count = count - 1',
         'return value',
+      ],
+    },
+  },
+  twoStacks: {
+    enqueue: {
+      title: 'Enqueue (two stacks)', args: ['value'], grows: true,
+      complexity: { time: 'O(1)', space: 'O(1)', why: 'Just one push onto the in stack.' },
+      pseudocode: [
+        'in.push(value)',
+      ],
+    },
+    dequeue: {
+      title: 'Dequeue (two stacks)', args: [],
+      complexity: { time: 'O(1) amortized', space: 'O(1)', why: 'A transfer moves N items, but each item is moved at most once in its life, so on average dequeue is O(1).' },
+      pseudocode: [
+        'if in and out are both empty: underflow error',
+        'if out is empty:',
+        '    while in is not empty: out.push(in.pop())   // reverses the order',
+        'return out.pop()',
       ],
     },
   },
@@ -357,11 +380,41 @@ function circDequeue(input) {
   return result('circular', 'dequeue', steps, state, true, `Dequeued ${value}.`);
 }
 
+// ---------- queue from two stacks ----------
+function twoEnqueue(input, value) {
+  const { state, steps, record } = recorder(input);
+  state.inbox.push(value);
+  record(0, `Push ${value} onto the in stack. Enqueue never touches out.`, { stack: 'inbox', index: state.inbox.length - 1 });
+  return result('twoStacks', 'enqueue', steps, state);
+}
+
+function twoDequeue(input) {
+  const { state, steps, record } = recorder(input);
+  if (!state.inbox.length && !state.outbox.length) {
+    record(0, 'Both stacks are empty: underflow. We throw an error.');
+    return result('twoStacks', 'dequeue', steps, state, false, 'Underflow: the queue is empty.');
+  }
+  if (state.outbox.length) {
+    record(1, `out is not empty, so its top (${state.outbox[state.outbox.length - 1]}) is already the oldest item. No transfer needed.`, { stack: 'outbox', index: state.outbox.length - 1 });
+  } else {
+    record(1, `out is empty. The oldest item (${state.inbox[0]}) is at the bottom of in, where we can't reach it.`, { stack: 'inbox', index: 0 });
+    while (state.inbox.length) {
+      const v = state.inbox.pop();
+      state.outbox.push(v);
+      record(2, `Pop ${v} from in and push it onto out.${state.inbox.length ? '' : ' in is empty now, and the order is reversed: the oldest item is on top of out.'}`, { stack: 'outbox', index: state.outbox.length - 1 });
+    }
+  }
+  const value = state.outbox.pop();
+  record(3, `Pop ${value} from out and return it. First in, first out.`);
+  return result('twoStacks', 'dequeue', steps, state, true, `Dequeued ${value}.`);
+}
+
 export const operations = {
   stack: { push: stackPush, pop: stackPop, peek: stackPeek },
   arrayStack: { push: arrayPush, pop: arrayPop },
   queue: { enqueue, dequeue, peek: queuePeek },
   circular: { enqueue: circEnqueue, dequeue: circDequeue },
+  twoStacks: { enqueue: twoEnqueue, dequeue: twoDequeue },
 };
 
 // Runs an operation by name on whatever structure the state is, the way lesson files describe them.

@@ -17,6 +17,7 @@ Or open the folder in CLion: `CMakeLists.txt` builds `demo` and `tests`.
 | `ArrayStack.h` | Stack in a resizing array: double when full, halve at a quarter full. O(1) amortized. |
 | `Queue.h` | Queue on a linked list with head **and** tail pointers. Enqueue at tail, dequeue at head. O(1). |
 | `CircularQueue.h` | Queue in a fixed array used as a circle (`% capacity`). O(1), nothing shifts. |
+| (lesson only) | A queue made of two stacks, animated in the lesson and playground. No C++ on purpose: the lab asks for the reverse (a stack from two queues), which you should write yourself. |
 | `test.cpp` | Plain `assert` tests: empty, one element, the resize and wrap-around boundaries. |
 | `demo.cpp` | Prints what goes in and what comes out, for the video. |
 | `lesson.js`, `index.html` | The narrated lesson. Animations come from `assets/stack-queue-engine.js`. |
