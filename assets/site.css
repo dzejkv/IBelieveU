@@ -127,10 +127,11 @@ label.field { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
 .term { border-bottom: 1px dashed var(--accent); cursor: help; position: relative; }
 .term::after {
   content: attr(data-def); position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%) translateY(4px);
-  width: max-content; max-width: 260px; padding: 8px 12px; border-radius: 10px; background: var(--text); color: var(--bg);
-  font-size: 13px; line-height: 1.45; font-weight: 400; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; z-index: 30;
+  width: max-content; max-width: min(260px, 80vw); padding: 8px 12px; border-radius: 10px; background: var(--text); color: var(--bg);
+  font-size: 13px; line-height: 1.45; font-weight: 400; pointer-events: none; z-index: 30;
+  display: none; /* laid out only while shown: a hidden tooltip near the edge made phones scroll sideways */
 }
-.term:hover::after, .term:focus-visible::after { opacity: 1; transform: translateX(-50%) translateY(0); }
+.term:hover::after, .term:focus-visible::after { display: block; transform: translateX(-50%); }
 
 /* ---------- code blocks ---------- */
 .code-block { border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; background: var(--bg-2); margin: var(--s4) 0; }

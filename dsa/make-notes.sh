@@ -16,6 +16,7 @@ python3 -m http.server "$PORT" --bind 127.0.0.1 >/dev/null 2>&1 &
 SERVER=$!
 trap 'kill $SERVER 2>/dev/null; wait $SERVER 2>/dev/null || true; rm -rf "$TMP"' EXIT  # wait hides bash's "Terminated" notice
 sleep 1
+kill -0 $SERVER 2>/dev/null || { echo "Port $PORT is busy (another server running?). Stop it and try again."; exit 1; }
 
 URL="http://127.0.0.1:$PORT/index.html?print"
 FLAGS=(--headless=new --disable-gpu --virtual-time-budget=10000 --user-data-dir="$TMP/profile")
