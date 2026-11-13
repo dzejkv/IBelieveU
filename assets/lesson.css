@@ -144,7 +144,10 @@
 .notes-article table { border-collapse: collapse; width: 100%; }
 .notes-article th, .notes-article td { border-bottom: 1px solid var(--border); padding: 6px 10px; text-align: left; }
 .notes-article summary { cursor: pointer; color: var(--accent); }
-@media (max-width: 640px) { .notes-article { padding: var(--s2) var(--s4) var(--s4); } }
+@media (max-width: 640px) {
+  .notes-article { padding: var(--s2) var(--s4) var(--s4); }
+  .notes-article table { display: block; overflow-x: auto; }  /* wide cheat-sheet tables scroll in place, not the page */
+}
 
 /* video */
 .video-grid { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: var(--s4); }
