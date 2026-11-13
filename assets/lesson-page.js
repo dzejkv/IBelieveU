@@ -173,7 +173,8 @@ function mountPlayground(lesson) {
       args.push(v);
     }
     const r = run(btn.dataset.op, list, args);
-    if (toArray(r.state).length > MAX_NODES) { status.textContent = `The playground holds up to ${MAX_NODES} elements. Remove one or reset.`; return; }
+    // only ops that grow the structure are capped (a sort may run on a longer array)
+    if (toArray(r.state).length > Math.max(MAX_NODES, toArray(list).length)) { status.textContent = `The playground holds up to ${MAX_NODES} elements. Remove one or reset.`; return; }
     status.textContent = r.message || `${r.title}: done.`;
     list = r.state;
     player.load(r);

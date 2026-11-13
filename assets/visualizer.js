@@ -381,13 +381,148 @@ export class ArrayView {
   }
 }
 
-// One stage that shows whichever view the current state needs (array states have slots).
+// One stage that shows whichever view the current state needs (sort states have a, array states have slots).
 export class StageView {
   constructor(container, opts = {}) { this.container = container; this.opts = opts; this.views = {}; }
   render(step) {
-    const type = step.state.slots || step.state.inbox ? 'array' : 'list';
-    this.views[type] ??= new (type === 'array' ? ArrayView : ListView)(this.container, this.opts);
+    const type = step.state.a ? 'bars' : step.state.slots || step.state.inbox ? 'array' : 'list';
+    this.views[type] ??= new ({ bars: BarsView, array: ArrayView, list: ListView }[type])(this.container, this.opts);
     for (const [t, v] of Object.entries(this.views)) v.stage.hidden = t !== type;
     this.views[type].render(step);
+  }
+}
+
+// ---------- sorting and searching: one row of bars over value cells ----------
+// Draws assets/sort-engine.js states. Extra rows (state.aux for merge/counting output, state.count for
+// counting sort) appear under the main array. Pointer names (i, j, lo, mid, hi...) sit under their index.
+const PITCH = 64, CELL_W = 54, BAR_MAX = 110, TOP = 14, GUTTER = 56;
+const barsCss = `
+.bars-stage { position: relative; width: 100%; overflow: hidden; border-radius: var(--r); background:
+  var(--glow), var(--bg-2); border: 1px solid var(--border); }
+.bars-inner { position: relative; transform-origin: 0 0; }
+.bar { position: absolute; width: ${CELL_W - 14}px; border-radius: 6px 6px 2px 2px;
+  background: color-mix(in srgb, var(--accent) 45%, var(--surface)); transition: height .3s var(--ease), top .3s var(--ease), background .2s; }
+.bcell { position: absolute; width: ${CELL_W}px; height: 42px; display: grid; place-items: center; border-radius: 10px;
+  background: var(--surface); border: 2px solid var(--border-strong); font: 700 17px var(--font); transition: border-color .2s, background .2s, opacity .2s; }
+.bcell.small { height: 34px; font-size: 15px; }
+.bcell.is-empty { background: transparent; border-style: dashed; color: var(--muted); }
+.b-idx { position: absolute; width: ${CELL_W}px; text-align: center; color: var(--muted); font: 12px var(--mono); }
+.b-row { position: absolute; left: 10px; color: var(--muted); font: 600 13px var(--mono); }
+.b-ptr { position: absolute; transform: translateX(-50%); font: 600 13px var(--mono); white-space: nowrap; color: var(--text); }
+.b-ptr::before { content: "▴ "; }
+.b-ptr.lo, .b-ptr.hi { color: var(--accent-2); }
+.b-ptr.mid, .b-ptr.j, .b-ptr.min { color: var(--accent); }
+.b-info { position: absolute; left: 16px; color: var(--muted); font: 13px var(--mono); }
+.is-compare.bcell { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
+.is-compare.bar { background: var(--accent); }
+.is-swap.bcell { border-color: var(--accent-2); background: color-mix(in srgb, var(--accent-2) 18%, var(--surface)); }
+.is-swap.bar { background: var(--accent-2); }
+.is-swap { animation: bar-slide .45s var(--ease); }
+.is-write.bcell { border-color: var(--ok); animation: arr-pop .45s var(--ease); }
+.is-write.bar { background: var(--ok); }
+.is-sorted.bcell { border-color: color-mix(in srgb, var(--ok) 70%, var(--border-strong)); }
+.is-sorted.bar { background: color-mix(in srgb, var(--ok) 60%, var(--surface)); }
+.is-found.bcell { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 22%, var(--surface)); transform: scale(1.06); }
+.is-found.bar { background: var(--ok); }
+.is-dim { opacity: .28; }
+@keyframes bar-slide { from { transform: translateX(var(--dx)); } }
+@keyframes arr-pop { from { transform: scale(.8); opacity: .3; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .is-swap, .is-write.bcell { animation: none !important; } }
+`;
+
+let barsStyled = false;
+export class BarsView {
+  constructor(container, { label = 'Array visualization' } = {}) {
+    if (!barsStyled) { barsStyled = true; const s = document.createElement('style'); s.textContent = barsCss; document.head.appendChild(s); }
+    this.stage = document.createElement('div');
+    this.stage.className = 'bars-stage';
+    this.stage.setAttribute('role', 'img');
+    this.stage.setAttribute('aria-label', label);
+    this.inner = document.createElement('div');
+    this.inner.className = 'bars-inner';
+    this.stage.appendChild(this.inner);
+    container.appendChild(this.stage);
+    container.style.minWidth = '0';
+    this.step = null;
+    new ResizeObserver(() => this.step && this.render(this.step)).observe(this.stage);
+  }
+
+  render(step) {
+    this.step = step;
+    this.ptrHtml = '';
+    const { state, roles = {} } = step;
+    const growth = state.kind === 'growth';
+    const pitch = growth ? 96 : PITCH;
+    const extra = [state.aux && ['aux', state.aux, roles.auxPtr, roles.auxHot], state.count && ['count', state.count, roles.countPtr, roles.countHot]].filter(Boolean);
+    const left = extra.length ? GUTTER : 20;
+    const cols = Math.max(state.a.length, ...extra.map(r => r[1].length), 1);
+    const width = left + cols * pitch + 12;
+    const x = i => left + i * pitch;
+    const num = v => (typeof v === 'number' ? v : parseInt(v, 10));
+    const max = Math.max(1, ...state.a.map(num).filter(Number.isFinite));
+    const has = (list, i) => Array.isArray(list) && list.includes(i);
+
+    let html = '', y = TOP;
+    // main row: bars, then value cells, then index (or label), then pointers
+    state.a.forEach((v, i) => {
+      const cls = [];
+      if (has(roles.compare, i)) cls.push('is-compare');
+      if (has(roles.swap, i)) cls.push('is-swap');
+      if (roles.write === i) cls.push('is-write');
+      if (has(roles.sorted, i)) cls.push('is-sorted');
+      if (roles.found === i) cls.push('is-found');
+      if (has(roles.dim, i)) cls.push('is-dim');
+      const dx = has(roles.swap, i) ? (roles.swap[0] === i ? roles.swap[1] - i : roles.swap[0] - i) * pitch : 0;
+      const style = dx ? `--dx:${dx}px;` : '';
+      const h = v === null ? 0 : Math.max(4, Math.round((num(v) / max) * BAR_MAX));
+      const c = cls.join(' ');
+      if (h) html += `<div class="bar ${c}" style="${style}left:${x(i) + 7}px;top:${y + BAR_MAX - h}px;height:${h}px"></div>`;
+      html += `<div class="bcell ${c}${v === null ? ' is-empty' : ''}" style="${style}left:${x(i)}px;top:${y + BAR_MAX + 6}px">${v === null ? '' : escapeHtml(v)}</div>`;
+      html += `<div class="b-idx" style="left:${x(i)}px;top:${y + BAR_MAX + 52}px">${escapeHtml(growth ? state.labels[i] : i)}</div>`;
+    });
+    if (extra.length) html += `<div class="b-row" style="top:${y + BAR_MAX + 18}px">a</div>`;
+    y += BAR_MAX + 70;
+    y = this.pointers(roles.ptr, x, y) + 6;
+
+    for (const [name, row, ptr, hot] of extra) {
+      html += `<div class="b-row" style="top:${y + 8}px">${name}</div>`;
+      row.forEach((v, i) => {
+        const empty = v === null || v === undefined;
+        html += `<div class="bcell small${empty ? ' is-empty' : ''}${has(hot, i) ? ' is-write' : ''}" style="left:${x(i)}px;top:${y}px">${empty ? '' : escapeHtml(v)}</div>`;
+        html += `<div class="b-idx" style="left:${x(i)}px;top:${y + 38}px">${i}</div>`;
+      });
+      y = this.pointers(ptr, x, y + 54) + 4;
+    }
+
+    const stats = Object.entries(state.stats || {}).map(([k, v]) => `${k} = ${v}`).join(' · ');
+    const info = growth ? `operations when N = ${state.n}` : stats;
+    if (info) { html += `<div class="b-info" style="top:${y + 4}px">${escapeHtml(info)}</div>`; y += 28; }
+    y += 8;
+
+    this.inner.innerHTML = html + this.ptrHtml;
+    const avail = this.stage.clientWidth || width;
+    const scale = Math.min(1, avail / width);
+    this.inner.style.width = width + 'px';
+    this.inner.style.height = y + 'px';
+    this.inner.style.transform = `translateX(${Math.max(0, (avail - width) / 2)}px) scale(${scale})`;
+    this.stage.style.height = y * scale + 'px';
+    this.stage.setAttribute('aria-label', growth
+      ? `Operations for N = ${state.n}: ${state.labels.map((l, i) => `${l} = ${state.a[i]}`).join(', ')}.`
+      : `Array: ${state.a.map(v => v ?? 'empty').join(', ') || 'empty'}.${roles.ptr ? ' ' + Object.entries(roles.ptr).map(([k, v]) => `${k} at ${v}`).join(', ') + '.' : ''}`);
+  }
+
+  // pointer labels under their index; several on one index stack downwards. Returns the next free y.
+  pointers(ptr, x, y) {
+    if (!ptr) return y;
+    const used = {};
+    let bottom = y;
+    for (const [name, i] of Object.entries(ptr)) {
+      if (i === null || i === undefined || i < 0) continue;
+      const k = used[i] = (used[i] || 0) + 1;
+      const top = y + (k - 1) * 18;
+      bottom = Math.max(bottom, top + 18);
+      this.ptrHtml += `<div class="b-ptr ${escapeHtml(name)}" style="left:${x(i) + CELL_W / 2}px;top:${top}px">${escapeHtml(name)}</div>`;
+    }
+    return bottom;
   }
 }

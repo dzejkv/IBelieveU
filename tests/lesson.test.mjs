@@ -4,13 +4,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import linkedList from '../dsa/02-linked-list/lesson.js';
 import stacksQueues from '../dsa/03-stacks-queues/lesson.js';
+import analysisSearch from '../dsa/04-analysis-search/lesson.js';
 import { buildPlaylist, engineOf } from '../assets/jarvis.js';
 import { extractSnippet } from '../assets/source-snippets.js';
 import { courses, lessons } from '../assets/courses.js';
 
 let passed = 0;
-const folders = { 'dsa-02-linked-list': 'dsa/02-linked-list/', 'dsa-03-stacks-queues': 'dsa/03-stacks-queues/' };
-for (const lesson of [linkedList, stacksQueues]) {
+const all = [linkedList, stacksQueues, analysisSearch];
+const folders = Object.fromEntries(all.map(l => [l.id, `dsa/${l.id.slice(4)}/`]));
+for (const lesson of all) {
 const name = lesson.id;
 const test = (title, fn) => { fn(); passed++; console.log('ok -', `${name}: ${title}`); };
 const read = file => readFileSync(new URL(`../${folders[lesson.id]}${file}`, import.meta.url), 'utf8');

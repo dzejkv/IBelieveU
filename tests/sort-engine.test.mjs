@@ -1,0 +1,95 @@
+// Run with: node tests/sort-engine.test.mjs
+import assert from 'node:assert/strict';
+import { create, run, toArray, key, OPS, operations } from '../assets/sort-engine.js';
+
+let passed = 0;
+const test = (name, fn) => { fn(); passed++; console.log('ok -', name); };
+
+// a fixed pseudo-random generator, so a failure can be reproduced
+let seed = 12345;
+const rand = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+const randomArray = () => Array.from({ length: rand(9) }, () => rand(20));
+
+const everyStepValid = r => {
+  assert.ok(r.steps.length > 0, `${r.op} has steps`);
+  for (const s of r.steps) {
+    assert.ok(s.line >= 0 && s.line < r.pseudocode.length, `line ${s.line} in range for ${r.op}`);
+    assert.ok(typeof s.text === 'string' && s.text.length > 0);
+    const n = s.state.a.length;
+    const idx = [...Object.values(s.roles.ptr || {}), ...(s.roles.compare || []), ...(s.roles.swap || []),
+      ...(s.roles.sorted || []), ...(s.roles.dim || []), s.roles.found, s.roles.write].filter(i => i !== undefined);
+    for (const i of idx) assert.ok(i >= -1 && i <= n, `${r.op}: role index ${i} fits an array of ${n}`);
+  }
+};
+
+const SORTS = Object.keys(OPS).filter(op => /Sort$/.test(op));
+
+test('every sort op sorts random arrays exactly like Array.prototype.sort, and keeps every value', () => {
+  for (const op of SORTS) for (let round = 0; round < 200; round++) {
+    const values = randomArray();
+    const r = run(op, create({ kind: 'array', values }));
+    everyStepValid(r);
+    assert.ok(r.ok, r.message);
+    assert.deepEqual(toArray(r.state), [...values].sort((x, y) => x - y), `${op} on ${values}`);
+  }
+});
+
+test('every sort op handles empty, one element, sorted, reversed and all-equal input', () => {
+  for (const op of SORTS) for (const values of [[], [4], [1, 2, 3, 4], [4, 3, 2, 1], [2, 2, 2]]) {
+    const r = run(op, create({ values }));
+    everyStepValid(r);
+    assert.deepEqual(toArray(r.state), [...values].sort((x, y) => x - y), `${op} on [${values}]`);
+  }
+});
+
+test('linear search finds the first match, or returns not found', () => {
+  const s = create({ values: [7, 3, 9, 3] });
+  assert.equal(run('linearSearch', s, [3]).message, 'Found 3 at index 1.');
+  const miss = run('linearSearch', s, [4]);
+  assert.equal(miss.message, '4 is not in the array (-1).');
+  assert.equal(miss.state.stats.compares, 4);
+  everyStepValid(miss);
+});
+
+test('binary search finds every element and misses gaps, in at most floor(log2 N) + 1 comparisons', () => {
+  const values = [2, 5, 8, 12, 16, 23, 38, 56];
+  const s = create({ values });
+  for (let t = 0; t <= 60; t++) {
+    const r = run('binarySearch', s, [t]);
+    everyStepValid(r);
+    const i = values.indexOf(t);
+    assert.equal(r.message, i >= 0 ? `Found ${t} at index ${i}.` : `${t} is not in the array (-1).`);
+    assert.ok(r.state.stats.compares <= Math.floor(Math.log2(values.length)) + 1, `${t}: ${r.state.stats.compares} compares`);
+  }
+});
+
+test('binary search refuses an unsorted array instead of giving a wrong answer', () => {
+  const r = run('binarySearch', create({ values: [7, 3, 9] }), [9]);
+  assert.equal(r.ok, false);
+});
+
+test('bubble sort: N-1 comparisons on sorted input (adaptive), N(N-1)/2 on reversed', () => {
+  assert.equal(run('bubbleSort', create({ values: [1, 2, 3, 4, 5] })).state.stats.compares, 4);
+  const rev = run('bubbleSort', create({ values: [5, 4, 3, 2, 1] })).state.stats;
+  assert.equal(rev.compares, 10);
+  assert.equal(rev.swaps, 10);
+});
+
+test('bubble sort is stable: tagged equal keys keep their order', () => {
+  const r = run('bubbleSort', create({ values: ['2a', 1, '2b', 0, '2c'] }));
+  assert.deepEqual(toArray(r.state), [0, 1, '2a', '2b', '2c']);
+});
+
+test('growth picture: N = 8 gives 1, 3, 8, 24, 64; operations refuse it politely', () => {
+  const g = create({ kind: 'growth', n: 8 });
+  assert.deepEqual(g.a, [1, 3, 8, 24, 64]);
+  assert.equal(run('bubbleSort', g).ok, false);
+});
+
+test('unknown ops throw; operations and OPS list the same names', () => {
+  assert.throws(() => run('nope', create({ values: [1] })));
+  assert.deepEqual(Object.keys(operations).sort(), Object.keys(OPS).sort());
+  assert.equal(key('12b'), 12);
+});
+
+console.log(`\n${passed} tests passed`);

@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node tests/linked-list-engine.test.mjs && node tests/stack-queue-engine.test.mjs && node tests/lesson.test.mjs && node tests/nummo-course.test.mjs",
+    "test": "node tests/linked-list-engine.test.mjs && node tests/stack-queue-engine.test.mjs && node tests/sort-engine.test.mjs && node tests/lesson.test.mjs && node tests/nummo-course.test.mjs",
     "serve": "python3 -m http.server 8000"
   }
 }
