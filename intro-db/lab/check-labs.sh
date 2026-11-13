@@ -1,0 +1,161 @@
+#!/bin/bash
+# Runs every walkthrough and lab in "Intro to dB" against the lab database and checks the results the lessons promise.
+# Needs the lab running (./intro-db/lab/lab.sh start). It resets before each week and once at the end.
+#   ./intro-db/lab/check-labs.sh
+set -uo pipefail
+cd "$(dirname "$0")"
+
+pass=0; fail=0
+check() { # label actual expected
+  if [ "$2" == "$3" ]; then pass=$((pass+1)); printf '  ok    %s\n' "$1"
+  else fail=$((fail+1)); printf '  FAIL  %s: got "%s", expected "%s"\n' "$1" "$2" "$3"; fi
+}
+reset() { ./lab.sh reset >/dev/null; }
+# val "SQL" [db] -> the result as tab-separated lines, no headers; an error prints as "ERROR nnnn"
+val() { docker exec -i introdb-lab mysql -uroot -plab-only-password --default-character-set=utf8mb4 -N -B "${2:-harmony}" -e "$1" 2>&1 | sed '/Using a password/d' | sed -E 's/^ERROR ([0-9]+).*/ERROR \1/'; }
+as_reception() { docker exec -i introdb-lab mysql -ureception -plab-only-reception --default-character-set=utf8mb4 -N -B harmony -e "$1" 2>&1 | sed '/Using a password/d' | sed -E 's/^ERROR ([0-9]+).*/ERROR \1/'; }
+joined() { tr '\n' ',' | sed 's/,$//'; }   # many rows -> "a,b,c"
+
+echo "01 Understanding data and databases"; reset
+check "6 databases" "$(val 'SHOW DATABASES' | wc -l | tr -d ' ')" "6"
+check "4 tables" "$(val 'SHOW TABLES' | joined)" "instruments,lessons,students,teachers"
+check "lesson 1 raw row" "$(val 'SELECT * FROM lessons WHERE id = 1')" "$(printf '1\t1\t1\t1\t2026-10-05 16:00:00\t45\t22.50\tdone')"
+check "lessons has 8 columns, status defaults to booked" "$(val "SELECT COUNT(*), MAX(IF(column_name='status', column_default, NULL)) FROM information_schema.columns WHERE table_schema='harmony' AND table_name='lessons'")" "$(printf '8\tbooked')"
+check "columns per table" "$(val "SELECT CONCAT(table_name, ' ', COUNT(*)) FROM information_schema.columns WHERE table_schema='harmony' GROUP BY table_name ORDER BY table_name" | joined)" "instruments 3,lessons 8,students 6,teachers 5"
+check "3 FKs, all in lessons" "$(val "SELECT CONCAT(table_name, '.', column_name, '>', referenced_table_name) FROM information_schema.key_column_usage WHERE table_schema='harmony' AND referenced_table_name IS NOT NULL ORDER BY column_name" | joined)" "lessons.instrument_id>instruments,lessons.student_id>students,lessons.teacher_id>teachers"
+check "3 students in Sarajevo" "$(val "SELECT COUNT(*) FROM students WHERE city = 'Sarajevo'")" "3"
+check "22 columns in total" "$(val "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='harmony'")" "22"
+check "piano is 4 of 10 lessons, the most" "$(val 'SELECT instrument_id, COUNT(*) FROM lessons GROUP BY instrument_id ORDER BY COUNT(*) DESC LIMIT 1')" "$(printf '1\t4')"
+
+echo "02 Data modeling"; reset
+./lab.sh sql "$(cat ../02-data-modeling/lesson-log.sql)" >/dev/null
+check "sheet has 6 rows" "$(val 'SELECT COUNT(*) FROM lesson_log' sandbox)" "6"
+check "2 cells hold a list" "$(val "SELECT COUNT(*) FROM lesson_log WHERE instruments LIKE '%,%'" sandbox)" "2"
+check "Damir: 3 rows, 2 phones" "$(val "SELECT COUNT(*), COUNT(DISTINCT teacher_phone) FROM lesson_log WHERE teacher = 'Damir Kovač'" sandbox)" "$(printf '3\t2')"
+check "Amar: 2 rows in the sheet" "$(val "SELECT COUNT(*) FROM lesson_log WHERE student = 'Amar Begić'" sandbox)" "2"
+check "Damir: 1 row in harmony" "$(val "SELECT COUNT(*) FROM teachers WHERE full_name = 'Damir Kovač'")" "1"
+check "lessons per student" "$(val 'SELECT CONCAT(s.first_name, " ", COUNT(l.id)) FROM students s LEFT JOIN lessons l ON l.student_id = s.id GROUP BY s.id, s.first_name ORDER BY s.id' | joined)" "Amar 3,Ena 2,Kenan 2,Lana 1,Mirza 1,Nina 1"
+
+echo "03 Data types"; reset
+val "CREATE TABLE type_test (age TINYINT UNSIGNED, code CHAR(5), day DATE, fee DECIMAL(5,2), zip INT, f FLOAT, d DECIMAL(4,1))" sandbox >/dev/null
+check "300 -> TINYINT UNSIGNED" "$(val 'INSERT INTO type_test (age) VALUES (300)' sandbox)" "ERROR 1264"
+check "SARAJEVO -> CHAR(5)" "$(val "INSERT INTO type_test (code) VALUES ('SARAJEVO')" sandbox)" "ERROR 1406"
+check "2026-02-30 -> DATE" "$(val "INSERT INTO type_test (day) VALUES ('2026-02-30')" sandbox)" "ERROR 1292"
+check "1234.5 -> DECIMAL(5,2)" "$(val 'INSERT INTO type_test (fee) VALUES (1234.5)' sandbox)" "ERROR 1264"
+check "999.999 -> DECIMAL(5,2)" "$(val 'INSERT INTO type_test (fee) VALUES (999.999)' sandbox)" "ERROR 1264"
+val "INSERT INTO type_test (fee) VALUES (123.456); INSERT INTO type_test (zip) VALUES ('07100'); INSERT INTO type_test (f, d) VALUES (0.1, 0.1), (0.1, 0.1), (0.1, 0.1)" sandbox >/dev/null
+check "123.456 stored as 123.46" "$(val 'SELECT fee FROM type_test WHERE fee IS NOT NULL' sandbox)" "123.46"
+check "07100 stored as 7100" "$(val 'SELECT zip FROM type_test WHERE zip IS NOT NULL' sandbox)" "7100"
+check "FLOAT and DECIMAL sums" "$(val 'SELECT SUM(f), SUM(d) FROM type_test' sandbox)" "$(printf '0.30000000447034836\t0.3')"
+check "= 0.1 finds 0 FLOAT, 3 DECIMAL rows" "$(val 'SELECT SUM(f = 0.1), SUM(d = 0.1) FROM type_test' sandbox)" "$(printf '0\t3')"
+check "TIME, booleans, DECIMAL rounding" "$(val "SELECT TIME('1045'), TIME('10:45'), 7 IS TRUE, 0 IS TRUE, CAST(2.25 AS DECIMAL(3,1))")" "$(printf '00:10:45\t10:45:00\t1\t0\t2.3')"
+val "CREATE TABLE ts (t TIMESTAMP NULL, dt DATETIME)" sandbox >/dev/null
+check "2038-01-20 -> TIMESTAMP" "$(val "INSERT INTO ts (t) VALUES ('2038-01-20 00:00:00')" sandbox)" "ERROR 1292"
+check "2038-01-20 -> DATETIME" "$(val "INSERT INTO ts (dt) VALUES ('2038-01-20 00:00:00'); SELECT dt FROM ts" sandbox)" "2038-01-20 00:00:00"
+check "text sorts 10,100,25,9" "$(val "CREATE TABLE codes (c VARCHAR(5)); INSERT INTO codes VALUES ('10'), ('9'), ('100'), ('25'); SELECT c FROM codes ORDER BY c" sandbox | joined)" "10,100,25,9"
+
+echo "04 Database design"; reset
+check "default collation order" "$(val 'SELECT GROUP_CONCAT(last_name ORDER BY last_name COLLATE utf8mb4_0900_ai_ci) FROM students')" "Begić,Ćosić,Cvijetić,Đurić,Džeko,Šarić"
+check "Bosnian collation order" "$(val 'SELECT GROUP_CONCAT(last_name ORDER BY last_name COLLATE utf8mb4_bs_0900_ai_ci) FROM students')" "Begić,Cvijetić,Ćosić,Džeko,Đurić,Šarić"
+check "binary order" "$(val 'SELECT GROUP_CONCAT(last_name ORDER BY last_name COLLATE utf8mb4_bin) FROM students')" "Begić,Cvijetić,Džeko,Ćosić,Đurić,Šarić"
+check "cosic = ĆOSIĆ under four collations" "$(val "SELECT 'cosic' = 'ĆOSIĆ' COLLATE utf8mb4_0900_ai_ci, 'cosic' = 'ĆOSIĆ' COLLATE utf8mb4_0900_as_ci, 'cosic' = 'ĆOSIĆ' COLLATE utf8mb4_bs_0900_ai_ci, 'cosic' = 'cosic' COLLATE utf8mb4_bin")" "$(printf '1\t0\t0\t1')"
+check "orphan lesson -> 1452" "$(val "INSERT INTO lessons (student_id, teacher_id, instrument_id, starts_at, minutes, price) VALUES (99, 1, 1, '2026-11-20 16:00:00', 45, 22.50)")" "ERROR 1452"
+check "delete Amar -> 1451" "$(val 'DELETE FROM students WHERE id = 1')" "ERROR 1451"
+val "CREATE TABLE rooms (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, name VARCHAR(30) NOT NULL) ENGINE=InnoDB" sandbox >/dev/null
+check "INT -> INT UNSIGNED -> 3780" "$(val 'CREATE TABLE bad_bookings (id INT PRIMARY KEY, room_id INT, CONSTRAINT bad_bookings_rooms_fk FOREIGN KEY (room_id) REFERENCES rooms (id)) ENGINE=InnoDB' sandbox)" "ERROR 3780"
+check "MyISAM accepts an orphan" "$(val 'CREATE TABLE notes_my (id INT PRIMARY KEY, room_id INT UNSIGNED, FOREIGN KEY (room_id) REFERENCES rooms (id)) ENGINE=MyISAM; INSERT INTO notes_my VALUES (1, 42); SELECT room_id FROM notes_my' sandbox)" "42"
+check "MyISAM kept no foreign key" "$(val "SELECT COUNT(*) FROM information_schema.referential_constraints WHERE constraint_schema='sandbox' AND table_name='notes_my'")" "0"
+check "emoji into utf8mb3 -> 1366" "$(val "CREATE TABLE old_notes (v VARCHAR(10)) CHARACTER SET utf8mb3; INSERT INTO old_notes VALUES (CONCAT('ok ', _utf8mb4 0xF09F8EB5))" sandbox)" "ERROR 1366"
+check "every table InnoDB + utf8mb4_0900_ai_ci" "$(val "SELECT DISTINCT CONCAT(engine, ' ', table_collation) FROM information_schema.tables WHERE table_schema='harmony'")" "InnoDB utf8mb4_0900_ai_ci"
+reset
+val "CREATE TABLE rooms (id SMALLINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, name VARCHAR(30) NOT NULL) ENGINE=InnoDB; CREATE TABLE room_bookings (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, room_id SMALLINT UNSIGNED NOT NULL, lesson_id INT UNSIGNED NOT NULL, CONSTRAINT room_bookings_rooms_fk FOREIGN KEY (room_id) REFERENCES rooms (id) ON DELETE CASCADE, CONSTRAINT room_bookings_lessons_fk FOREIGN KEY (lesson_id) REFERENCES harmony.lessons (id)) ENGINE=InnoDB; INSERT INTO rooms (name) VALUES ('Blue'), ('Red'); INSERT INTO room_bookings (room_id, lesson_id) VALUES (1, 1), (1, 3), (2, 2)" sandbox >/dev/null
+check "lab (a) booking for room 9 -> 1452" "$(val 'INSERT INTO room_bookings (room_id, lesson_id) VALUES (9, 1)' sandbox)" "ERROR 1452"
+check "lab (b) delete room 1 cascades, 1 left" "$(val 'DELETE FROM rooms WHERE id = 1; SELECT COUNT(*) FROM room_bookings' sandbox)" "1"
+check "lab (c) delete lesson 2 -> 1451" "$(val 'DELETE FROM lessons WHERE id = 2')" "ERROR 1451"
+
+echo "05 DDL"; reset
+val "CREATE TABLE rooms (id SMALLINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, name VARCHAR(30) NOT NULL) ENGINE=InnoDB; CREATE TABLE bookings (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, note VARCHAR(40)) ENGINE=InnoDB; ALTER TABLE bookings ADD room INT; ALTER TABLE bookings CHANGE room room_id SMALLINT UNSIGNED NULL; ALTER TABLE bookings ADD FOREIGN KEY (room_id) REFERENCES rooms (id)" sandbox >/dev/null
+check "unnamed FK is bookings_ibfk_1" "$(val "SELECT constraint_name FROM information_schema.referential_constraints WHERE constraint_schema='sandbox' AND table_name='bookings'")" "bookings_ibfk_1"
+check "index room_id stays after DROP FOREIGN KEY" "$(val "ALTER TABLE bookings DROP FOREIGN KEY bookings_ibfk_1; SELECT DISTINCT index_name FROM information_schema.statistics WHERE table_schema='sandbox' AND table_name='bookings' ORDER BY index_name" sandbox | joined)" "PRIMARY,room_id"
+check "named FK replaces it" "$(val "ALTER TABLE bookings DROP INDEX room_id; ALTER TABLE bookings ADD CONSTRAINT bookings_rooms_fk FOREIGN KEY (room_id) REFERENCES rooms (id); SELECT constraint_name FROM information_schema.referential_constraints WHERE constraint_schema='sandbox' AND table_name='bookings'" sandbox)" "bookings_rooms_fk"
+check "second MODIFY drops NOT NULL" "$(val "ALTER TABLE bookings MODIFY COLUMN note VARCHAR(80) NOT NULL; ALTER TABLE bookings MODIFY COLUMN note VARCHAR(100); SELECT CONCAT(column_type, ' ', is_nullable) FROM information_schema.columns WHERE table_schema='sandbox' AND table_name='bookings' AND column_name='note'" sandbox)" "varchar(100) YES"
+check "DROP referenced table -> 3730" "$(val 'DROP TABLE rooms' sandbox)" "ERROR 3730"
+check "TRUNCATE referenced table -> 1701" "$(val 'TRUNCATE TABLE rooms' sandbox)" "ERROR 1701"
+check "FK follows RENAME TABLE" "$(val "RENAME TABLE rooms TO practice_rooms; SELECT referenced_table_name FROM information_schema.referential_constraints WHERE constraint_schema='sandbox' AND table_name='bookings'" sandbox)" "practice_rooms"
+val "CREATE TABLE log (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, msg VARCHAR(20)); INSERT INTO log (msg) VALUES ('a'), ('b'), ('c')" sandbox >/dev/null
+check "DELETE + ROLLBACK keeps 3 rows" "$(val 'START TRANSACTION; DELETE FROM log; ROLLBACK; SELECT COUNT(*) FROM log' sandbox)" "3"
+check "id after DELETE is 4" "$(val "DELETE FROM log; INSERT INTO log (msg) VALUES ('d'); SELECT id FROM log" sandbox)" "4"
+check "id after TRUNCATE is 1" "$(val "TRUNCATE TABLE log; INSERT INTO log (msg) VALUES ('e'); SELECT id FROM log" sandbox)" "1"
+check "TRUNCATE + ROLLBACK leaves 0 rows" "$(val 'START TRANSACTION; TRUNCATE TABLE log; ROLLBACK; SELECT COUNT(*) FROM log' sandbox)" "0"
+check "DROP IF EXISTS gives Note 1051" "$(val 'DROP TABLE IF EXISTS nothing_here; SHOW WARNINGS' sandbox | cut -f1,2)" "$(printf 'Note\t1051')"
+check "DROP without IF EXISTS -> 1051" "$(val 'DROP TABLE nothing_here' sandbox)" "ERROR 1051"
+check "one-statement DROP leaves log" "$(val 'DROP TABLE practice_rooms, bookings; SHOW TABLES' sandbox)" "log"
+
+echo "06 DCL, constraints and indexes"; reset
+val "CREATE USER 'reception'@'%' IDENTIFIED BY 'lab-only-reception'; GRANT SELECT ON harmony.* TO 'reception'@'%'" >/dev/null
+check "grants: USAGE + SELECT" "$(val "SHOW GRANTS FOR 'reception'@'%'" | joined)" 'GRANT USAGE ON *.* TO `reception`@`%`,GRANT SELECT ON `harmony`.* TO `reception`@`%`'
+check "reception reads 6 students" "$(as_reception 'SELECT COUNT(*) FROM students')" "6"
+check "reception cannot UPDATE -> 1142" "$(as_reception "UPDATE lessons SET status = 'cancelled' WHERE id = 9")" "ERROR 1142"
+val "GRANT UPDATE (status) ON harmony.lessons TO 'reception'@'%'" >/dev/null
+check "status column allowed" "$(as_reception "UPDATE lessons SET status = 'cancelled' WHERE id = 9; SELECT status FROM lessons WHERE id = 9")" "cancelled"
+check "price column denied -> 1143" "$(as_reception 'UPDATE lessons SET price = 0 WHERE id = 9')" "ERROR 1143"
+val "REVOKE SELECT ON harmony.* FROM 'reception'@'%'" >/dev/null
+check "after REVOKE -> 1142" "$(as_reception 'SELECT COUNT(*) FROM students')" "ERROR 1142"
+reset
+val "ALTER TABLE lessons ADD CONSTRAINT lessons_minutes_chk CHECK (minutes BETWEEN 15 AND 120)" >/dev/null
+check "200 minutes -> 3819" "$(val "INSERT INTO lessons (student_id, teacher_id, instrument_id, starts_at, minutes, price) VALUES (2, 1, 1, '2026-11-20 16:00:00', 200, 50.00)")" "ERROR 3819"
+check "45 minutes accepted, status defaults to booked" "$(val "INSERT INTO lessons (student_id, teacher_id, instrument_id, starts_at, minutes, price) VALUES (2, 1, 1, '2026-11-20 16:00:00', 45, 22.50); SELECT status FROM lessons WHERE id = LAST_INSERT_ID()")" "booked"
+check "duplicate email -> 1062" "$(val "INSERT INTO students (first_name, last_name, email, birth_date, city) VALUES ('Test', 'Dup', 'amar@mail.test', '2010-01-01', 'Bihać')")" "ERROR 1062"
+check "next id after a 1062 is 8" "$(val "INSERT INTO students (first_name, last_name, email, birth_date, city) VALUES ('Tarik', 'Mehić', 'tarik@mail.test', '2013-05-05', 'Bihać'); SELECT LAST_INSERT_ID()")" "8"
+check "NULL last_name -> 1048" "$(val "INSERT INTO students (first_name, last_name, email, birth_date, city) VALUES ('Test', NULL, 'x@mail.test', '2010-01-01', 'Bihać')")" "ERROR 1048"
+check "missing last_name -> 1364" "$(val "INSERT INTO students (first_name, email, birth_date, city) VALUES ('Test', 'y@mail.test', '2010-01-01', 'Bihać')")" "ERROR 1364"
+check "a CHECK existing rows break -> 3819" "$(val "ALTER TABLE students ADD CONSTRAINT students_birth_chk CHECK (birth_date > '2027-01-01')")" "ERROR 3819"
+check "city DEFAULT fills in" "$(val "ALTER TABLE students ALTER city SET DEFAULT 'Sarajevo'; INSERT INTO students (first_name, last_name, email, birth_date) VALUES ('Ena', 'Mehić', 'ena2@mail.test', '2013-05-05'); SELECT city FROM students WHERE email = 'ena2@mail.test'")" "Sarajevo"
+reset
+check "next id after a 1048 is 7" "$(val "INSERT INTO students (first_name, last_name, email, birth_date, city) VALUES ('T', NULL, 'x@mail.test', '2010-01-01', 'B')" >/dev/null; val "INSERT INTO students (first_name, last_name, email, birth_date, city) VALUES ('Tarik', 'Mehić', 'tarik@mail.test', '2013-05-05', 'Bihać'); SELECT LAST_INSERT_ID()")" "7"
+reset
+check "indexes on lessons" "$(val "SELECT DISTINCT index_name FROM information_schema.statistics WHERE table_schema='harmony' AND table_name='lessons' ORDER BY index_name" | joined)" "lessons_instruments_fk,lessons_students_fk,lessons_teachers_fk,PRIMARY"
+plan() { val "EXPLAIN $1" | cut -f5,7,10 | tr '\t' ' '; }   # type key rows
+check "email: const via email" "$(plan "SELECT * FROM students WHERE email = 'ena@mail.test'")" "const email 1"
+check "city, no index: ALL" "$(plan "SELECT * FROM students WHERE city = 'Sarajevo'")" "ALL NULL 6"
+val "CREATE INDEX students_city_idx ON students (city); CREATE INDEX students_name_idx ON students (last_name, first_name)" >/dev/null
+check "city, indexed: ref" "$(plan "SELECT * FROM students WHERE city = 'Sarajevo'")" "ref students_city_idx 3"
+check "last_name uses the composite index" "$(plan "SELECT * FROM students WHERE last_name = 'Begić'")" "ref students_name_idx 1"
+check "first_name alone does not" "$(plan "SELECT * FROM students WHERE first_name = 'Amar'")" "ALL NULL 6"
+check "UPPER(city) does not" "$(plan "SELECT * FROM students WHERE UPPER(city) = 'SARAJEVO'")" "ALL NULL 6"
+val "CREATE FULLTEXT INDEX students_name_ft ON students (first_name, last_name)" >/dev/null
+check "FULLTEXT finds Amar" "$(val "SELECT CONCAT(first_name, ' ', last_name) FROM students WHERE MATCH (first_name, last_name) AGAINST ('Amar')")" "Amar Begić"
+check "MATCH uses the fulltext index" "$(plan "SELECT * FROM students WHERE MATCH (first_name, last_name) AGAINST ('Amar')")" "fulltext students_name_ft 1"
+
+echo "07 CRUD"; reset
+check "LAST_INSERT_ID for Tarik is 7" "$(val "INSERT INTO students (first_name, last_name, email, birth_date, city) VALUES ('Tarik', 'Mehić', 'tarik@mail.test', '2013-05-05', 'Bihać'); SELECT LAST_INSERT_ID()")" "7"
+check "two instruments, ROW_COUNT 2" "$(val "INSERT INTO instruments (name, family) VALUES ('Flute', 'winds'), ('Cello', 'strings'); SELECT ROW_COUNT()")" "2"
+check "expensive finished lessons" "$(val "SELECT CONCAT(id, ':', price) FROM lessons WHERE status = 'done' AND price > 20 ORDER BY price DESC, id" | joined)" "7:28.50,2:25.00,5:25.00,1:22.50"
+check "BETWEEN on DATETIME misses lesson 4" "$(val "SELECT id FROM lessons WHERE starts_at BETWEEN '2026-10-05' AND '2026-10-07' ORDER BY starts_at" | joined)" "1,2,3"
+check "DATE() BETWEEN finds it" "$(val "SELECT id FROM lessons WHERE DATE(starts_at) BETWEEN '2026-10-05' AND '2026-10-07' ORDER BY starts_at" | joined)" "1,2,3,4"
+check "Sarajevo by last name" "$(val "SELECT last_name FROM students WHERE city = 'Sarajevo' ORDER BY last_name" | joined)" "Begić,Ćosić,Cvijetić"
+check "LIKE C% (default collation)" "$(val "SELECT last_name FROM students WHERE last_name LIKE 'C%' ORDER BY id" | joined)" "Ćosić,Cvijetić"
+check "LIKE C% (binary)" "$(val "SELECT last_name FROM students WHERE last_name LIKE 'C%' COLLATE utf8mb4_bin" | joined)" "Cvijetić"
+check "IN (strings, keys)" "$(val "SELECT name FROM instruments WHERE family IN ('strings', 'keys') AND id <= 4 ORDER BY name" | joined)" "Guitar,Piano,Violin"
+check "status <> done" "$(val "SELECT COUNT(*) FROM lessons WHERE status <> 'done'")" "3"
+check "page 2 (LIMIT 2 OFFSET 2)" "$(val 'SELECT first_name FROM students ORDER BY id LIMIT 2 OFFSET 2' | joined)" "Kenan,Lana"
+check "= NULL vs IS NULL" "$(val "CREATE TABLE p (phone VARCHAR(20)); INSERT INTO p VALUES (NULL), ('061'); SELECT SUM(phone = NULL), SUM(phone IS NULL) FROM p" sandbox)" "$(printf 'NULL\t1')"
+check "3 lessons at 30.00 per hour" "$(val "SELECT ROUND(price / minutes * 60, 2) FROM lessons WHERE status = 'done' ORDER BY 1 DESC LIMIT 3" | joined)" "30.00,30.00,30.00"
+check "cancel lesson 10: 1 row" "$(val "UPDATE lessons SET status = 'cancelled' WHERE id = 10; SELECT ROW_COUNT()")" "1"
+check "raise booked: 1 row, lesson 9 = 24.75" "$(val "UPDATE lessons SET price = price * 1.10 WHERE status = 'booked'; SELECT CONCAT(ROW_COUNT()); SELECT price FROM lessons WHERE id = 9" | joined)" "1,24.75"
+check "safe updates -> 1175" "$(val 'SET sql_safe_updates = 1; UPDATE lessons SET price = 0')" "ERROR 1175"
+check "distinct cities" "$(val 'SELECT DISTINCT city FROM students ORDER BY city' | joined)" "Bihać,Mostar,Sarajevo,Tuzla,Zenica"
+check "delete Amar -> 1451" "$(val 'DELETE FROM students WHERE id = 1')" "ERROR 1451"
+check "delete Tarik: 1 row, 6 left" "$(val "DELETE FROM students WHERE email = 'tarik@mail.test'; SELECT ROW_COUNT(); SELECT COUNT(*) FROM students" | joined)" "1,6"
+reset
+check "functions and aliases" "$(val "SELECT CONCAT(CONCAT(first_name, ' ', last_name), ' ', UPPER(city), ' ', YEAR(birth_date)) FROM students ORDER BY birth_date LIMIT 3" | joined)" "Nina Đurić ZENICA 2007,Kenan Ćosić SARAJEVO 2008,Amar Begić SARAJEVO 2009"
+check "INSERT ... SELECT copies 3" "$(val "CREATE TABLE sandbox.newsletter (id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY, email VARCHAR(100) NOT NULL UNIQUE, city VARCHAR(50)); INSERT INTO sandbox.newsletter (email, city) SELECT email, city FROM students WHERE city = 'Sarajevo'; SELECT ROW_COUNT()")" "3"
+UPSERT="INSERT INTO teachers (full_name, email, hired_on, hourly_rate) VALUES ('Damir Kovač', 'damir@harmony.test', '2021-02-15', 27.00) AS new ON DUPLICATE KEY UPDATE hourly_rate = new.hourly_rate; SELECT ROW_COUNT()"
+check "upsert existing: ROW_COUNT 2, rate 27.00, 3 teachers" "$(val "$UPSERT; SELECT hourly_rate FROM teachers WHERE email = 'damir@harmony.test'; SELECT COUNT(*) FROM teachers" | joined)" "2,27.00,3"
+check "same upsert again: ROW_COUNT 0" "$(val "$UPSERT")" "0"
+check "new teacher: ROW_COUNT 1, id 6" "$(val "INSERT INTO teachers (full_name, email, hired_on, hourly_rate) VALUES ('Mia Lukić', 'mia@harmony.test', '2026-11-01', 26.00) AS new ON DUPLICATE KEY UPDATE hourly_rate = new.hourly_rate; SELECT ROW_COUNT(), LAST_INSERT_ID()" | tr '\t' ' ')" "1 6"
+check "second ena@mail.test -> 1062" "$(val "INSERT INTO students (first_name, last_name, email, birth_date, city) VALUES ('Ena', 'Copy', 'ena@mail.test', '2011-01-01', 'Mostar')")" "ERROR 1062"
+
+reset
+echo; echo "$pass passed, $fail failed"
+[ "$fail" -eq 0 ]

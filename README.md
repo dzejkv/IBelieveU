@@ -9,6 +9,7 @@ Each lesson has **Jenny**, a narrated instructor who explains every step while t
 |---|---|---|---|
 | Data Structures & Algorithms | 2 | [Linked Lists](dsa/02-linked-list/) | ✅ Available |
 | How Nummo Works (applied fintech) | 1–14 | [All 14 lessons](nummo/): a working payments app, from click to database | ✅ Available |
+| Intro to dB | 1–7 | [All 7 lessons](intro-db/): data, modeling, types, design, DDL, DCL/constraints/indexes, CRUD, on a real MySQL | ✅ Available |
 | Data Structures & Algorithms | 1, 3–14 | Stacks, sorting, trees, graphs… | Planned |
 | HTML & CSS · JavaScript · Systems Analysis & Design | | | Planned |
 

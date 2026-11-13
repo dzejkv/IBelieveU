@@ -18,6 +18,7 @@ Brand: I Believe U (always written exactly like this: no quotes, no abbreviation
 - `systems-analysis/` — Systems Analysis & Design
 - `brand/` — channel name, branding, video templates, upload plan
 - `nummo/` — How Nummo Works: a 14-lesson applied-fintech course using the student's payments app as the lab
+- `intro-db/` — Intro to dB: written weekly lessons with a MySQL-in-Docker lab (weeks 1–7 done)
 
 ## The loop (per lecture/topic)
 Each topic gets its own subfolder (e.g. `dsa/02-linked-list/`) with:
@@ -71,3 +72,11 @@ _Not started._
 - Two logins side by side: Amina at `localhost:8190`, Tarik at `127.0.0.1:8190` (token is in localStorage per address).
 **Next:** student reviews, then push/merge (ask first). Record the 14 videos from the scripts (then add a YouTube link per lesson). If nummo changes, re-run `check-labs.sh` and fix the lesson numbers it flags.
 
+## INTRO-DB
+**Course:** Intro to dB (the student's name for it; never the real course code or staff names, `tests/intro-db-course.test.mjs` fails on them). Weeks 1–7 (2026-11-13, branch `intro-db` from `origin/main`, not pushed): `intro-db/NN-topic/` with `lesson.js` + `index.html` (rendered by `assets/written-lesson.js`, the same renderer as Nummo) + `notes.md` cheat sheet. Catalogue entry in `assets/courses.js` (`lab: 'MySQL in Docker'`, no course home).
+- `written-lesson.js` was generalized only as needed: course title/unit from `courses.js`, and `appLink`, `behind.requests/code/db`, `module` and the recording checklist (`course.recording`) are optional. Nummo renders exactly as before.
+- Content is the site's own: one made-up database, Harmony (a music school), instead of the course's examples and lab sheets. Graded work is not reproduced.
+- Lab: `./intro-db/lab/lab.sh start|reset|sql|shell|reception|stop` runs MySQL 8.4 as container `introdb-lab` on 127.0.0.1:3320 (never the student's own MySQL on 3306 or the Nummo lab on 3318). `reset` reloads `lab/harmony.sql`, empties `sandbox` and drops the `reception` user. `./intro-db/lab/check-labs.sh` = 105 checks of every number the lessons show; all pass on MySQL 8.4.13.
+- Weeks 6–7 checked against the course slides' agendas (2026-11-13): added FULLTEXT indexes (Week 6) and functions/aliases, INSERT … SELECT and ON DUPLICATE KEY UPDATE (Week 7).
+- Site status (2026-11-13): the repo is **private**, so GitHub Pages is off and ibelieveu.live returns 404. Pages on a private repo needs GitHub Pro; otherwise make the repo public again and re-enable Pages.
+**Next:** student reviews, then push and merge (ask first). Weeks 8–14 (JOINs onward) as the course reaches them; video scripts later.
