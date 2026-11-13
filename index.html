@@ -213,14 +213,17 @@
       const passes = filter === 'all' || (filter === 'available' && available) || (filter === 'planned' && !available) || (filter === 'bookmarked' && marked);
       if (!matches || !passes) return '';
       shown++;
-      const planned = matchingWeeks.filter(w => !w.path).map(w => `Week ${w.week}: ${escapeHtml(w.title)}`);
+      // a course with its own home page lists only the lessons that match the search, not all of them
+      const listed = c.home ? lessons.filter(l => matchingWeeks.includes(l)) : lessons;
+      const planned = matchingWeeks.filter(w => !w.path).map(w => `${c.unit || 'Week'} ${w.week}: ${escapeHtml(w.title)}`);
       return `<article class="course ${available ? 'available' : 'planned'}">
         <div>${available ? '<span class="chip chip-ok">Available</span>' : '<span class="chip chip-plan">Planned</span>'}</div>
-        <h3>${escapeHtml(c.title)}</h3>
+        <h3>${c.home ? `<a href="${c.home}">${escapeHtml(c.title)}</a>` : escapeHtml(c.title)}</h3>
         <p>${escapeHtml(c.blurb)}</p>
-        ${lessons.length ? `<ul>${lessons.map(l => `<li><a href="${l.path}"><span>Week ${l.week} · ${escapeHtml(l.title)}</span><span>${bookmarks.has(l.id) ? '★ ' : ''}${progress.percent(l.id)}%</span></a></li>`).join('')}</ul>` : ''}
+        ${c.home ? `<p><a class="btn btn-sm btn-primary" href="${c.home}">Open course →</a></p>` : ''}
+        ${listed.length ? `<ul>${listed.map(l => `<li><a href="${l.path}"><span>${c.unit || 'Week'} ${l.week} · ${escapeHtml(l.title)}</span><span>${bookmarks.has(l.id) ? '★ ' : ''}${progress.percent(l.id)}%</span></a></li>`).join('')}</ul>` : ''}
         ${planned.length ? `<p style="font-size:13.5px">Coming later: ${planned.join(', ')}</p>` : ''}
-        <span class="weeks-count">${c.weeks.length ? `${lessons.length} of ${c.weeks.length} weeks available` : 'Lessons planned'}</span>
+        <span class="weeks-count">${c.weeks.length ? `${lessons.length} of ${c.weeks.length} ${(c.unit || 'Week').toLowerCase()}s available` : 'Lessons planned'}</span>
       </article>`;
     }).join('');
     document.getElementById('empty-result').hidden = shown > 0;

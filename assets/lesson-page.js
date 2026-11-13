@@ -30,12 +30,12 @@ export async function mountLesson(lesson, { root = '../../', folder = '' } = {})
 }
 
 // ---------- navigation ----------
-function renderSidebar(lesson, root) {
+export function renderSidebar(lesson, root) {
   const course = courses.find(c => c.id === lesson.course);
   const nav = $('#course-nav');
   const week = course.weeks.find(w => w.id === lesson.id)?.week;
-  nav.innerHTML = `<details class="weeks-menu"><summary class="nav-course">${escapeHtml(course.title)}<span class="here">Week ${week} of ${course.weeks.length}</span></summary><ol class="weeks">${course.weeks.map(w => {
-    const label = `<span class="wk">Week ${w.week}</span><span class="wt">${escapeHtml(w.title)}</span>`;
+  nav.innerHTML = `<details class="weeks-menu"><summary class="nav-course">${escapeHtml(course.title)}<span class="here">${course.unit || 'Week'} ${week} of ${course.weeks.length}</span></summary><ol class="weeks">${course.weeks.map(w => {
+    const label = `<span class="wk">${course.unit || 'Week'} ${w.week}</span><span class="wt">${escapeHtml(w.title)}</span>`;
     if (w.id === lesson.id) return `<li><a href="./" aria-current="page">${label}</a></li>`;
     if (w.path) return `<li><a href="${root}${w.path}">${label}</a></li>`;
     return `<li><span class="planned">${label}<span class="chip chip-plan">Planned</span></span></li>`;
@@ -44,19 +44,19 @@ function renderSidebar(lesson, root) {
   nav.querySelector('details').open = matchMedia('(min-width: 861px)').matches;
 }
 
-function renderPrevNext(lesson, root) {
+export function renderPrevNext(lesson, root) {
   const course = courses.find(c => c.id === lesson.course);
   const i = course.weeks.findIndex(w => w.id === lesson.id);
   const cell = (w, dir) => {
     if (!w) return '<span></span>';
-    const text = `<small>${dir === 'prev' ? '← Previous' : 'Next →'} · Week ${w.week}</small><span>${escapeHtml(w.title)}</span>`;
+    const text = `<small>${dir === 'prev' ? '← Previous' : 'Next →'} · ${course.unit || 'Week'} ${w.week}</small><span>${escapeHtml(w.title)}</span>`;
     return w.path ? `<a class="pn ${dir}" href="${root}${w.path}">${text}</a>`
       : `<span class="pn ${dir} disabled" aria-disabled="true">${text}<em>Coming soon</em></span>`;
   };
   $('#prev-next').innerHTML = cell(course.weeks[i - 1], 'prev') + cell(course.weeks[i + 1], 'next');
 }
 
-function initToc() {
+export function initToc() {
   const sections = [...document.querySelectorAll('[data-toc]')];
   const toc = $('#toc-list');
   toc.innerHTML = sections.map(s => `<li><a href="#${s.id}">${escapeHtml(s.dataset.toc)}</a></li>`).join('');
