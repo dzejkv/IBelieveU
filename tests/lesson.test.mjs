@@ -8,12 +8,13 @@ import analysisSearch from '../dsa/04-analysis-search/lesson.js';
 import elementarySorts from '../dsa/05-elementary-sorts/lesson.js';
 import mergeSort from '../dsa/06-merge-sort/lesson.js';
 import quickSort from '../dsa/07-quick-sort/lesson.js';
+import radixCounting from '../dsa/08-radix-counting/lesson.js';
 import { buildPlaylist, engineOf } from '../assets/jarvis.js';
 import { extractSnippet } from '../assets/source-snippets.js';
 import { courses, lessons } from '../assets/courses.js';
 
 let passed = 0;
-const all = [linkedList, stacksQueues, analysisSearch, elementarySorts, mergeSort, quickSort];
+const all = [linkedList, stacksQueues, analysisSearch, elementarySorts, mergeSort, quickSort, radixCounting];
 const folders = Object.fromEntries(all.map(l => [l.id, `dsa/${l.id.slice(4)}/`]));
 for (const lesson of all) {
 const name = lesson.id;

@@ -8,7 +8,7 @@ const test = (name, fn) => { fn(); passed++; console.log('ok -', name); };
 // a fixed pseudo-random generator, so a failure can be reproduced
 let seed = 12345;
 const rand = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
-const randomArray = () => Array.from({ length: rand(9) }, () => rand(20));
+const randomArray = () => Array.from({ length: rand(9) }, () => rand(10));  // keys 0..9, so counting sort can run too
 
 const everyStepValid = r => {
   assert.ok(r.steps.length > 0, `${r.op} has steps`);
@@ -158,6 +158,27 @@ test('quick sort: sorted input without a shuffle is the quadratic worst case; 3-
   assert.ok(run('quickSort', create({ values: sorted })).state.stats.compares >= n * (n - 1) / 2);
   const same = run('quickSort3', create({ values: Array(n).fill(4) })).state.stats.compares;
   assert.ok(same <= 2 * n, `${same} compares on ${n} equal keys`);
+});
+
+test('counting sort: no compares, stable, and refuses keys it cannot index', () => {
+  const r = run('countingSort', create({ values: ['2a', '0a', '3a', '1a', '2b', '0b', '1b'] }));
+  everyStepValid(r);
+  assert.deepEqual(toArray(r.state), ['0a', '0b', '1a', '1b', '2a', '2b', '3a']);
+  assert.equal(r.state.stats.compares, 0);
+  assert.equal(run('countingSort', create({ values: [12, 3] })).ok, false);
+  assert.equal(run('countingSort', create({ values: [-1, 3] })).ok, false);
+});
+
+test('LSD radix sort: one pass per digit, matches a numeric sort on 0..999', () => {
+  const r = run('radixSort', create({ values: [170, 45, 75, 90, 802, 24, 2, 66] }));
+  assert.deepEqual(toArray(r.state), [2, 24, 45, 66, 75, 90, 170, 802]);
+  assert.equal(r.state.stats.passes, 3);
+  assert.equal(r.state.stats.compares, 0);
+  for (let round = 0; round < 200; round++) {
+    const values = Array.from({ length: rand(9) }, () => rand(1000));
+    assert.deepEqual(toArray(run('radixSort', create({ values })).state), [...values].sort((x, y) => x - y));
+  }
+  assert.equal(run('radixSort', create({ values: [1000] })).ok, false);
 });
 
 test('growth picture: N = 8 gives 1, 3, 8, 24, 64; operations refuse it politely', () => {

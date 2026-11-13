@@ -454,7 +454,7 @@ export class BarsView {
     const { state, roles = {} } = step;
     const growth = state.kind === 'growth';
     const pitch = growth ? 96 : PITCH;
-    const extra = [state.aux && ['aux', state.aux, roles.auxPtr, roles.auxHot], state.count && ['count', state.count, roles.countPtr, roles.countHot]].filter(Boolean);
+    const extra = [state.aux && [state.auxLabel || 'aux', state.aux, roles.auxPtr, roles.auxHot], state.count && ['count', state.count, roles.countPtr, roles.countHot]].filter(Boolean);
     const left = extra.length ? GUTTER : 20;
     // a pointer may sit one past the end (i ran off), so leave room for its label
     const past = Math.max(-1, ...Object.values(roles.ptr || {}), ...Object.values(roles.auxPtr || {})) + 1;

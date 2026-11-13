@@ -7,6 +7,7 @@
 // A step is { state, line, text, roles }. Roles hold indexes into a:
 //   ptr: { name: index }  compare: [i, j]  swap: [i, j]  sorted: [indexes]  dim: [indexes]  found: index  write: index or [indexes]
 // Merge ops add state.aux (a second row); its roles are auxPtr: { name: index } and auxHot: [indexes].
+// Counting/radix sort add state.count (a third row, role countHot) and may rename the aux row (state.auxLabel).
 
 const clone = s => JSON.parse(JSON.stringify(s));
 export const key = v => (typeof v === 'number' ? v : parseInt(v, 10));
@@ -179,11 +180,30 @@ export const OPS = {
       '    sort(gt + 1, hi)',
     ],
   },
+  countingSort: {
+    title: 'Counting sort', args: [],
+    complexity: { time: 'O(N + R)', space: 'O(N + R)', why: 'Two passes over the N elements and one over the R possible keys. No compares at all. Needs aux (N) and count (R). Stable.' },
+    pseudocode: [
+      'for each x in a: count[key(x)]++   // 1. count each key',
+      'for k = 1 to R - 1: count[k] += count[k - 1]   // 2. how many keys ≤ k',
+      'for i = n - 1 down to 0:   // 3. place from the right',
+      '    aux[--count[key(a[i])]] = a[i]',
+      'copy aux back into a',
+    ],
+  },
+  radixSort: {
+    title: 'LSD radix sort', args: [],
+    complexity: { time: 'O(d · (N + R))', space: 'O(N + R)', why: 'd passes of counting sort, one per digit (R = 10 here). For keys with a fixed number of digits that is linear in N. No compares.' },
+    pseudocode: [
+      'for exp = 1; max / exp > 0; exp = exp × 10:',
+      '    counting sort a by the digit (x / exp) % 10   // stable!',
+    ],
+  },
 };
 
 function recorder(input, stats = { compares: 0, swaps: 0 }) {
   const state = clone(input);
-  delete state.aux;  // only the merge ops show an aux row; they add it back
+  delete state.aux; delete state.count; delete state.auxLabel;  // extra rows belong to the op that made them
   state.stats = stats;
   const steps = [];
   const record = (line, text, roles = {}) => steps.push({ state: clone(state), line, text, roles: clone(roles) });
@@ -523,7 +543,67 @@ function quickSort3(input) {
   return result('quickSort3', steps, state, true, `Sorted with ${state.stats.compares} comparisons and ${state.stats.swaps} swaps.`);
 }
 
-export const operations = { linearSearch, binarySearch, bubbleSort, selectionSort, insertionSort, shellSort, merge, mergeSort, mergeSortBU, partition, quickSort, partition3, quickSort3 };
+// ---------- counting sort and LSD radix sort ----------
+const smallKeys = (a, max) => a.every(v => Number.isInteger(key(v)) && key(v) >= 0 && key(v) <= max);
+
+function countingSort(input) {
+  const { state, steps, record } = recorder(input, { compares: 0, writes: 0 });
+  const a = state.a, n = a.length;
+  if (!smallKeys(a, 9)) {
+    record(0, 'Counting sort uses each key as an array index, so here the keys must be whole numbers from 0 to 9.');
+    return result('countingSort', steps, state, false, 'Counting sort needs keys from 0 to 9.');
+  }
+  const R = Math.max(1, ...a.map(v => key(v) + 1));
+  state.count = Array(R).fill(0);
+  state.aux = Array(n).fill(null);
+  for (const v of a) state.count[key(v)]++;
+  record(0, `Count each key. R = ${R} possible keys (0 to ${R - 1}): ${state.count.map((c, k) => `${c} × ${k}`).join(', ')}.`, { countHot: range(0, R - 1) });
+  for (let k = 1; k < R; k++) state.count[k] += state.count[k - 1];
+  record(1, `Add them up from the left. Now count[k] says how many keys are ≤ k, so key k ends just before index count[k].`, { countHot: range(0, R - 1) });
+  for (let i = n - 1; i >= 0; i--) {
+    const k = key(a[i]);
+    const at = --state.count[k];
+    state.aux[at] = a[i];
+    state.stats.writes++;
+    record(3, `a[${i}] = ${a[i]} has key ${k}. count[${k}] goes down to ${at}, so ${a[i]} goes to aux[${at}].`, { ptr: { i }, compare: [i], countHot: [k], auxHot: [at] });
+  }
+  for (let i = 0; i < n; i++) a[i] = state.aux[i];
+  state.stats.writes += n;
+  record(4, `Copy aux back into a. Sorted without a single compare${a.some(v => typeof v === 'string') ? ', and equal keys kept their order' : ''}.`, { sorted: range(0, n - 1) });
+  return result('countingSort', steps, state, true, `Sorted with 0 comparisons and ${state.stats.writes} writes.`);
+}
+
+function radixSort(input) {
+  const { state, steps, record } = recorder(input, { compares: 0, writes: 0, passes: 0 });
+  const a = state.a, n = a.length;
+  if (!smallKeys(a, 999)) {
+    record(0, 'This radix sort works digit by digit on whole numbers from 0 to 999.');
+    return result('radixSort', steps, state, false, 'Radix sort here needs whole numbers from 0 to 999.');
+  }
+  const max = Math.max(0, ...a.map(key));
+  const names = ['ones', 'tens', 'hundreds'];
+  record(0, `The largest key is ${max}, so ${String(max).length} pass${max >= 10 ? 'es' : ''}: one per digit, starting with the last digit.`);
+  for (let exp = 1, d = 0; Math.floor(max / exp) > 0 || (max === 0 && exp === 1); exp *= 10, d++) {
+    const digit = v => Math.floor(key(v) / exp) % 10;
+    state.auxLabel = 'digit';
+    state.aux = a.map(digit);
+    state.count = Array(10).fill(0);
+    a.forEach(v => state.count[digit(v)]++);
+    record(0, `Pass ${d + 1}: look at the ${names[d]} digit of each key. The count row shows how many of each digit.`, { auxHot: range(0, n - 1) });
+    const sorted = [...a].map((v, i) => [v, i]).sort((x, y) => digit(x[0]) - digit(y[0]) || x[1] - y[1]).map(x => x[0]);  // stable, as counting sort is
+    sorted.forEach((v, i) => { a[i] = v; });
+    state.aux = a.map(digit);
+    state.stats.writes += 2 * n;
+    state.stats.passes++;
+    record(1, `Counting sort by the ${names[d]} digit: ${a.join(', ')}. Equal digits kept their order from ${d ? 'the last pass' : 'the input'}.`, { auxHot: range(0, n - 1) });
+    if (max === 0) break;
+  }
+  delete state.aux; delete state.count; delete state.auxLabel;
+  record(0, 'Every digit has had its pass, so the keys are fully sorted.', { sorted: range(0, n - 1) });
+  return result('radixSort', steps, state, true, `Sorted in ${state.stats.passes} pass${state.stats.passes > 1 ? 'es' : ''} with 0 comparisons.`);
+}
+
+export const operations = { linearSearch, binarySearch, bubbleSort, selectionSort, insertionSort, shellSort, merge, mergeSort, mergeSortBU, partition, quickSort, partition3, quickSort3, countingSort, radixSort };
 
 export function run(op, state, args = []) {
   const fn = operations[op];

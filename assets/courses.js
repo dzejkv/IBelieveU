@@ -14,7 +14,7 @@ export const courses = [
       { week: 5, title: 'Elementary Sorts', path: 'dsa/05-elementary-sorts/', id: 'dsa-05-elementary-sorts', minutes: 15 },
       { week: 6, title: 'Merge Sort', path: 'dsa/06-merge-sort/', id: 'dsa-06-merge-sort', minutes: 14 },
       { week: 7, title: 'Quick Sort', path: 'dsa/07-quick-sort/', id: 'dsa-07-quick-sort', minutes: 15 },
-      { week: 8, title: 'Radix & Counting Sort' },
+      { week: 8, title: 'Radix & Counting Sort', path: 'dsa/08-radix-counting/', id: 'dsa-08-radix-counting', minutes: 13 },
       { week: 9, title: 'Trees & Binary Heap' },
       { week: 10, title: 'Binary Search Trees (Part I)' },
       { week: 11, title: 'Binary Search Trees (Part II) & Balanced Trees' },
