@@ -17,12 +17,13 @@ const everyStepValid = r => {
     assert.ok(typeof s.text === 'string' && s.text.length > 0);
     const n = s.state.a.length;
     const idx = [...Object.values(s.roles.ptr || {}), ...(s.roles.compare || []), ...(s.roles.swap || []),
-      ...(s.roles.sorted || []), ...(s.roles.dim || []), s.roles.found, s.roles.write].filter(i => i !== undefined);
+      ...(s.roles.sorted || []), ...(s.roles.dim || []), s.roles.found, ...[s.roles.write ?? []].flat(),
+      ...Object.values(s.roles.auxPtr || {}), ...(s.roles.auxHot || [])].filter(i => i !== undefined);
     for (const i of idx) assert.ok(i >= -1 && i <= n, `${r.op}: role index ${i} fits an array of ${n}`);
   }
 };
 
-const SORTS = Object.keys(OPS).filter(op => /Sort$/.test(op));
+const SORTS = Object.keys(OPS).filter(op => /Sort(BU)?$/.test(op));
 
 test('every sort op sorts random arrays exactly like Array.prototype.sort, and keeps every value', () => {
   for (const op of SORTS) for (let round = 0; round < 200; round++) {
@@ -103,6 +104,32 @@ test('Shell sort uses the 3h + 1 gaps: 4 then 1 for N = 8, 13, 4, 1 for N = 40',
     .filter(s => s.line === 1).map(s => (s.text.match(/h = (\d+)/) || [, '1'])[1]).map(Number);
   assert.deepEqual(gaps(8), [4, 1]);
   assert.deepEqual(gaps(40), [13, 4, 1]);
+});
+
+test('merge: merges two sorted halves, takes the left one on ties, refuses unsorted halves', () => {
+  const r = run('merge', create({ values: [2, 5, 7, 1, 3, 8] }), [0, 2, 5]);
+  everyStepValid(r);
+  assert.deepEqual(toArray(r.state), [1, 2, 3, 5, 7, 8]);
+  assert.equal(r.state.stats.compares, 5);
+  assert.deepEqual(toArray(run('merge', create({ values: ['3a', 5, '3b', 6] }), [0, 1, 3]).state), ['3a', '3b', 5, 6]);
+  assert.equal(run('merge', create({ values: [5, 2, 1, 3] }), [0, 1, 3]).ok, false);
+});
+
+test('merge sort (both kinds) is stable and makes between ½N lg N and N lg N compares', () => {
+  for (const op of ['mergeSort', 'mergeSortBU']) for (let round = 0; round < 100; round++) {
+    const values = Array.from({ length: 2 + rand(14) }, (_, i) => `${rand(4)}${'abcdefghijklmnop'[i]}`);
+    const r = run(op, create({ values }));
+    const out = toArray(r.state);
+    for (let i = 1; i < out.length; i++) if (key(out[i - 1]) === key(out[i])) assert.ok(out[i - 1] < out[i], `${op} stable: ${out}`);
+    const n = values.length, lg = Math.log2(n);
+    assert.ok(r.state.stats.compares >= Math.floor(n / 2 * Math.floor(lg)) && r.state.stats.compares <= n * Math.ceil(lg), `${op} n=${n}: ${r.state.stats.compares}`);
+  }
+});
+
+test('other ops drop the aux row that merge sort left behind', () => {
+  const after = run('mergeSort', create({ values: [3, 1, 2] })).state;
+  assert.ok(after.aux);
+  assert.equal(run('insertionSort', after).state.aux, undefined);
 });
 
 test('growth picture: N = 8 gives 1, 3, 8, 24, 64; operations refuse it politely', () => {

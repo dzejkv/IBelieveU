@@ -12,7 +12,7 @@ export const courses = [
       { week: 3, title: 'Stacks and Queues', path: 'dsa/03-stacks-queues/', id: 'dsa-03-stacks-queues', minutes: 15 },
       { week: 4, title: 'Analysis of Algorithms, Search & Bubble Sort', path: 'dsa/04-analysis-search/', id: 'dsa-04-analysis-search', minutes: 16 },
       { week: 5, title: 'Elementary Sorts', path: 'dsa/05-elementary-sorts/', id: 'dsa-05-elementary-sorts', minutes: 15 },
-      { week: 6, title: 'Merge Sort' },
+      { week: 6, title: 'Merge Sort', path: 'dsa/06-merge-sort/', id: 'dsa-06-merge-sort', minutes: 14 },
       { week: 7, title: 'Quick Sort' },
       { week: 8, title: 'Radix & Counting Sort' },
       { week: 9, title: 'Trees & Binary Heap' },

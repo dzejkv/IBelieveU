@@ -468,7 +468,7 @@ export class BarsView {
       const cls = [];
       if (has(roles.compare, i)) cls.push('is-compare');
       if (has(roles.swap, i)) cls.push('is-swap');
-      if (roles.write === i) cls.push('is-write');
+      if (roles.write === i || has(roles.write, i)) cls.push('is-write');
       if (has(roles.sorted, i)) cls.push('is-sorted');
       if (roles.found === i) cls.push('is-found');
       if (has(roles.dim, i)) cls.push('is-dim');

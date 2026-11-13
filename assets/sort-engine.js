@@ -5,7 +5,8 @@
 //   Values are numbers, or strings like '2a' / '2b' (key 2, tagged so stability is visible).
 //   kind 'growth' is a still picture of f(N) for the orders of growth: { kind, a: [counts], labels, n }.
 // A step is { state, line, text, roles }. Roles hold indexes into a:
-//   ptr: { name: index }  compare: [i, j]  swap: [i, j]  sorted: [indexes]  dim: [indexes]  found: index
+//   ptr: { name: index }  compare: [i, j]  swap: [i, j]  sorted: [indexes]  dim: [indexes]  found: index  write: index or [indexes]
+// Merge ops add state.aux (a second row); its roles are auxPtr: { name: index } and auxHot: [indexes].
 
 const clone = s => JSON.parse(JSON.stringify(s));
 export const key = v => (typeof v === 'number' ? v : parseInt(v, 10));
@@ -94,10 +95,45 @@ export const OPS = {
       '    h = h / 3',
     ],
   },
+  merge: {
+    title: 'Merge', args: ['lo', 'mid', 'hi'],
+    complexity: { time: 'O(N)', space: 'O(N)', why: 'Each of the N elements is copied to aux once and written back once, with at most N − 1 compares. The aux array is the extra memory.' },
+    pseudocode: [
+      'copy a[lo..hi] into aux[lo..hi]',
+      'i = lo, j = mid + 1',
+      'for k = lo to hi:',
+      '    if i > mid: a[k] = aux[j++]   // left used up',
+      '    else if j > hi: a[k] = aux[i++]   // right used up',
+      '    else if aux[j] < aux[i]: a[k] = aux[j++]',
+      '    else: a[k] = aux[i++]   // equal: left first',
+    ],
+  },
+  mergeSort: {
+    title: 'Merge sort (top-down)', args: [],
+    complexity: { time: 'O(N log N)', space: 'O(N)', why: 'log₂ N levels of halving, and every level merges N elements in total. Between ½N log N and N log N compares on any input. Stable, not in place.' },
+    pseudocode: [
+      'sort(lo, hi):',
+      '    if hi <= lo: return   // 0 or 1 element',
+      '    mid = lo + (hi - lo) / 2',
+      '    sort(lo, mid)',
+      '    sort(mid + 1, hi)',
+      '    merge(lo, mid, hi)',
+    ],
+  },
+  mergeSortBU: {
+    title: 'Merge sort (bottom-up)', args: [],
+    complexity: { time: 'O(N log N)', space: 'O(N)', why: 'Passes with width 1, 2, 4, 8…: about log₂ N passes, each merging all N elements. No recursion.' },
+    pseudocode: [
+      'for len = 1; len < n; len = 2 × len:',
+      '    for lo = 0; lo < n - len; lo = lo + 2 × len:',
+      '        merge(lo, lo + len - 1, min(lo + 2 × len - 1, n - 1))',
+    ],
+  },
 };
 
 function recorder(input, stats = { compares: 0, swaps: 0 }) {
   const state = clone(input);
+  delete state.aux;  // only the merge ops show an aux row; they add it back
   state.stats = stats;
   const steps = [];
   const record = (line, text, roles = {}) => steps.push({ state: clone(state), line, text, roles: clone(roles) });
@@ -257,7 +293,88 @@ function shellSort(input) {
 }
 const gapsBelow = h => { const out = []; while (h > 1) { h = Math.floor(h / 3); out.push(h); } return out; };
 
-export const operations = { linearSearch, binarySearch, bubbleSort, selectionSort, insertionSort, shellSort };
+// ---------- merge sort ----------
+// Merges a[lo..mid] and a[mid+1..hi] (both sorted) through aux. With each: one step per element written (for the
+// narrated merge); without it, merge runs silently and the caller records one step for the whole merge.
+function mergeInto(state, lo, mid, hi, each) {
+  const { a, aux } = state;
+  for (let k = lo; k <= hi; k++) aux[k] = a[k];
+  each?.(0, `Copy a[${lo}..${hi}] into aux. Left half: ${aux.slice(lo, mid + 1).join(', ')}. Right half: ${aux.slice(mid + 1, hi + 1).join(', ')}.`, { auxHot: range(lo, hi) });
+  let i = lo, j = mid + 1;
+  each?.(1, `i points at the start of the left half, j at the start of the right half.`, { ptr: { k: lo }, auxPtr: { i, j } });
+  for (let k = lo; k <= hi; k++) {
+    // i and j as they were when compared; a half that is used up loses its pointer
+    const roles = taken => ({ ptr: { k }, write: k, auxPtr: { ...(i <= mid && { i }), ...(j <= hi && { j }) }, auxHot: [taken] });
+    let line, text, r;
+    if (i > mid) { line = 3; r = roles(j); text = `The left half is used up, so take ${aux[j]} from the right.`; a[k] = aux[j++]; }
+    else if (j > hi) { line = 4; r = roles(i); text = `The right half is used up, so take ${aux[i]} from the left.`; a[k] = aux[i++]; }
+    else {
+      state.stats.compares++;
+      if (key(aux[j]) < key(aux[i])) { line = 5; r = roles(j); text = `${aux[j]} < ${aux[i]}: the right one is smaller. a[${k}] = ${aux[j]}.`; a[k] = aux[j++]; }
+      else { line = 6; r = roles(i); text = key(aux[i]) === key(aux[j]) ? `${aux[i]} and ${aux[j]} are equal: take the left one first, so the sort stays stable. a[${k}] = ${aux[i]}.`
+        : `${aux[i]} < ${aux[j]}: the left one is smaller. a[${k}] = ${aux[i]}.`; a[k] = aux[i++]; }
+    }
+    state.stats.writes++;
+    each?.(line, text, r);
+  }
+}
+
+function merge(input, lo = 0, mid, hi) {
+  const { state, steps, record } = recorder(input, { compares: 0, writes: 0 });
+  const n = state.a.length;
+  hi ??= n - 1;
+  mid ??= lo + Math.floor((hi - lo) / 2);
+  state.aux = Array(n).fill(null);
+  const outside = [...range(0, lo - 1), ...range(hi + 1, n - 1)];
+  if (!isSorted(state.a.slice(lo, mid + 1)) || !isSorted(state.a.slice(mid + 1, hi + 1))) {
+    record(0, 'Merge needs two sorted halves. One of these halves is not sorted, so the result would not be sorted either.');
+    return result('merge', steps, state, false, 'Both halves must be sorted before merging.');
+  }
+  mergeInto(state, lo, mid, hi, (line, text, roles) => record(line, text, { ...roles, dim: outside }));
+  record(2, `Done: a[${lo}..${hi}] is one sorted run of ${hi - lo + 1}.`, { sorted: range(lo, hi), dim: outside });
+  return result('merge', steps, state, true, `Merged with ${state.stats.compares} comparisons.`);
+}
+
+function mergeSort(input) {
+  const { state, steps, record } = recorder(input, { compares: 0, writes: 0 });
+  const n = state.a.length;
+  state.aux = Array(n).fill(null);
+  const outside = (lo, hi) => [...range(0, lo - 1), ...range(hi + 1, n - 1)];
+  const sort = (lo, hi) => {
+    if (hi <= lo) return;
+    const mid = lo + Math.floor((hi - lo) / 2);
+    record(2, `Split a[${lo}..${hi}] in half at mid = ${mid}: sort a[${lo}..${mid}], then a[${mid + 1}..${hi}].`, { ptr: { lo, mid, hi }, dim: outside(lo, hi) });
+    sort(lo, mid);
+    sort(mid + 1, hi);
+    const before = state.stats.compares;
+    mergeInto(state, lo, mid, hi);
+    const c = state.stats.compares - before;
+    record(5, `Merge a[${lo}..${mid}] and a[${mid + 1}..${hi}] into ${state.a.slice(lo, hi + 1).join(', ')} (${c} compare${c === 1 ? '' : 's'}).`,
+      { ptr: { lo, mid, hi }, write: range(lo, hi), dim: outside(lo, hi) });
+  };
+  if (n < 2) record(1, 'Zero or one element is already sorted.');
+  sort(0, n - 1);
+  if (n > 1) record(0, `Sorted, with ${state.stats.compares} compares.`, { sorted: range(0, n - 1) });
+  return result('mergeSort', steps, state, true, `Sorted with ${state.stats.compares} comparisons and ${state.stats.writes} writes.`);
+}
+
+function mergeSortBU(input) {
+  const { state, steps, record } = recorder(input, { compares: 0, writes: 0 });
+  const n = state.a.length;
+  state.aux = Array(n).fill(null);
+  for (let len = 1; len < n; len *= 2) {
+    record(0, `Pass with len = ${len}: merge neighbouring runs of ${len} into runs of ${2 * len}.`);
+    for (let lo = 0; lo < n - len; lo += 2 * len) {
+      const mid = lo + len - 1, hi = Math.min(lo + 2 * len - 1, n - 1);
+      mergeInto(state, lo, mid, hi);
+      record(2, `merge(${lo}, ${mid}, ${hi}) gives ${state.a.slice(lo, hi + 1).join(', ')}.`, { ptr: { lo, hi }, write: range(lo, hi) });
+    }
+  }
+  record(0, n < 2 ? 'Zero or one element is already sorted.' : `len reached ${2 ** Math.ceil(Math.log2(n))}, which is not less than n = ${n}. Sorted.`, { sorted: range(0, n - 1) });
+  return result('mergeSortBU', steps, state, true, `Sorted with ${state.stats.compares} comparisons and ${state.stats.writes} writes.`);
+}
+
+export const operations = { linearSearch, binarySearch, bubbleSort, selectionSort, insertionSort, shellSort, merge, mergeSort, mergeSortBU };
 
 export function run(op, state, args = []) {
   const fn = operations[op];
