@@ -9,7 +9,7 @@ export default {
 
 A **database** is an organised collection of related data, kept so that it can be turned into information. The software that stores it, checks it and answers questions about it is the **DBMS** (here MySQL). A **relational** database keeps everything in tables that refer to each other through shared values.
 
-The lab database, **Harmony**, is a small music school: \`teachers\`, \`instruments\`, \`students\` and \`lessons\`. Each lesson row only stores the *ids* of its student, teacher and instrument, so a student's email lives in exactly one place.`,
+The lab database, **Harmony**, is a small music school: \`teachers\`, \`instruments\`, \`students\` and \`lessons\`. Each lesson row only stores the ids of its student, teacher and instrument, so a student's email lives in exactly one place.`,
   terms: [
     { term: 'Data', def: 'Raw facts with no context, such as `22.50`, `Mostar` or `45`.' },
     { term: 'Information', def: 'Data put in context, so it answers a question.' },

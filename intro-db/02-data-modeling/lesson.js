@@ -9,7 +9,7 @@ export default {
 
 **Normalization** then checks the plan. One wide table that describes several things at once repeats facts, and repeated facts drift apart. In the lab's \`lesson_log\`, Damir's phone is written three times, and one copy is already different. The cure is always the same move: give each fact one home, and let other tables point at it by id.
 
-The three normal forms are three questions. **1NF**: is every cell one value? **2NF**: does every non-key column depend on the *whole* key? **3NF**: does any non-key column depend on another non-key column? Harmony itself is the 3NF answer to the sheet.`,
+The three normal forms are three questions. **1NF**: is every cell one value? **2NF**: does every non-key column depend on the **whole** key? **3NF**: does any non-key column depend on another non-key column? Harmony itself is the 3NF answer to the sheet.`,
   terms: [
     { term: 'Entity', def: 'A thing the business must remember (student, teacher, lesson). It becomes a table.' },
     { term: 'Cardinality', def: 'How many instances can relate on each side: one-to-one (1:1), one-to-many (1:N) or many-to-many (M:N), each with a minimum (0 or 1).' },
