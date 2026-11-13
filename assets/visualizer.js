@@ -410,8 +410,9 @@ const barsCss = `
 .b-row { position: absolute; left: 10px; color: var(--muted); font: 600 13px var(--mono); }
 .b-ptr { position: absolute; transform: translateX(-50%); font: 600 13px var(--mono); white-space: nowrap; color: var(--text); }
 .b-ptr::before { content: "▴ "; }
-.b-ptr.lo, .b-ptr.hi { color: var(--accent-2); }
-.b-ptr.mid, .b-ptr.j, .b-ptr.min { color: var(--accent); }
+.b-ptr.lo, .b-ptr.hi, .b-ptr.lt { color: var(--accent-2); }
+.b-ptr.mid, .b-ptr.j, .b-ptr.min, .b-ptr.gt { color: var(--accent); }
+.b-ptr.pivot, .b-ptr.p { color: var(--ok); }
 .b-info { position: absolute; left: 16px; color: var(--muted); font: 13px var(--mono); }
 .is-compare.bcell { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
 .is-compare.bar { background: var(--accent); }
@@ -455,7 +456,9 @@ export class BarsView {
     const pitch = growth ? 96 : PITCH;
     const extra = [state.aux && ['aux', state.aux, roles.auxPtr, roles.auxHot], state.count && ['count', state.count, roles.countPtr, roles.countHot]].filter(Boolean);
     const left = extra.length ? GUTTER : 20;
-    const cols = Math.max(state.a.length, ...extra.map(r => r[1].length), 1);
+    // a pointer may sit one past the end (i ran off), so leave room for its label
+    const past = Math.max(-1, ...Object.values(roles.ptr || {}), ...Object.values(roles.auxPtr || {})) + 1;
+    const cols = Math.max(state.a.length, past, ...extra.map(r => r[1].length), 1);
     const width = left + cols * pitch + 12;
     const x = i => left + i * pitch;
     const num = v => (typeof v === 'number' ? v : parseInt(v, 10));

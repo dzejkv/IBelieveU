@@ -132,6 +132,34 @@ test('other ops drop the aux row that merge sort left behind', () => {
   assert.equal(run('insertionSort', after).state.aux, undefined);
 });
 
+test('partition: the pivot ends final, nothing bigger on its left, nothing smaller on its right', () => {
+  for (let round = 0; round < 300; round++) {
+    const values = Array.from({ length: 1 + rand(10) }, () => rand(6));
+    const r = run('partition', create({ values }));
+    everyStepValid(r);
+    const a = r.state.a, p = r.steps.at(-1).roles.found ?? 0;  // one element: nothing to move
+    assert.equal(a[p], values[0]);
+    assert.ok(a.slice(0, p).every(x => x <= values[0]) && a.slice(p + 1).every(x => x >= values[0]), `${values} -> ${a}`);
+    assert.deepEqual([...a].sort((x, y) => x - y), [...values].sort((x, y) => x - y));
+  }
+});
+
+test('3-way partition: < pivot | = pivot | > pivot', () => {
+  for (let round = 0; round < 300; round++) {
+    const values = Array.from({ length: 1 + rand(10) }, () => rand(4));
+    const a = run('partition3', create({ values })).state.a, v = values[0];
+    const lt = a.indexOf(v), gt = a.lastIndexOf(v);
+    assert.ok(a.slice(0, lt).every(x => x < v) && a.slice(lt, gt + 1).every(x => x === v) && a.slice(gt + 1).every(x => x > v), `${values} -> ${a}`);
+  }
+});
+
+test('quick sort: sorted input without a shuffle is the quadratic worst case; 3-way is linear on equal keys', () => {
+  const n = 30, sorted = Array.from({ length: n }, (_, i) => i);
+  assert.ok(run('quickSort', create({ values: sorted })).state.stats.compares >= n * (n - 1) / 2);
+  const same = run('quickSort3', create({ values: Array(n).fill(4) })).state.stats.compares;
+  assert.ok(same <= 2 * n, `${same} compares on ${n} equal keys`);
+});
+
 test('growth picture: N = 8 gives 1, 3, 8, 24, 64; operations refuse it politely', () => {
   const g = create({ kind: 'growth', n: 8 });
   assert.deepEqual(g.a, [1, 3, 8, 24, 64]);

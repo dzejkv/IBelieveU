@@ -129,6 +129,56 @@ export const OPS = {
       '        merge(lo, lo + len - 1, min(lo + 2 × len - 1, n - 1))',
     ],
   },
+  partition: {
+    title: 'Partition', args: ['lo', 'hi'],
+    complexity: { time: 'O(N)', space: 'O(1)', why: 'i only moves right and j only moves left until they cross, so each element is looked at about once. No extra array: it works in place.' },
+    pseudocode: [
+      'pivot = a[lo]; i = lo + 1; j = hi',
+      'loop:',
+      '    while i <= hi and a[i] < pivot: i++',
+      '    while pivot < a[j]: j--',
+      '    if i >= j: break   // the pointers crossed',
+      '    swap(a[i], a[j]); i++; j--',
+      'swap(a[lo], a[j])   // pivot into its final place',
+      'return j',
+    ],
+  },
+  quickSort: {
+    title: 'Quick sort', args: [],
+    complexity: { time: 'O(N log N) average', space: 'O(log N)', why: 'About 1.39 N log N compares on average, and in place. The worst case is ~N²/2 (an already sorted array without the shuffle). Not stable.' },
+    pseudocode: [
+      'shuffle(a)   // protects against bad input',
+      'sort(lo, hi):',
+      '    if hi <= lo: return',
+      '    p = partition(lo, hi)   // a[p] is final',
+      '    sort(lo, p - 1)',
+      '    sort(p + 1, hi)',
+    ],
+  },
+  partition3: {
+    title: '3-way partition', args: ['lo', 'hi'],
+    complexity: { time: 'O(N)', space: 'O(1)', why: 'One pass with i. Everything equal to the pivot ends up in the middle, already final, so it is never looked at again.' },
+    pseudocode: [
+      'pivot = a[lo]; lt = lo; i = lo + 1; gt = hi',
+      'while i <= gt:',
+      '    if a[i] < pivot: swap(a[lt], a[i]); lt++; i++',
+      '    else if pivot < a[i]: swap(a[i], a[gt]); gt--',
+      '    else: i++   // equal: leave it in the middle',
+      'now a[lo..lt-1] < pivot = a[lt..gt] < a[gt+1..hi]',
+    ],
+  },
+  quickSort3: {
+    title: 'Quick sort (3-way)', args: [],
+    complexity: { time: 'O(N log N), O(N) if few keys', space: 'O(log N)', why: 'Like quick sort, but every run of keys equal to the pivot is finished in one pass. With only a few distinct keys it is linear.' },
+    pseudocode: [
+      'shuffle(a)',
+      'sort(lo, hi):',
+      '    if hi <= lo: return',
+      '    3-way partition a[lo..hi] into < pivot, = pivot, > pivot',
+      '    sort(lo, lt - 1)',
+      '    sort(gt + 1, hi)',
+    ],
+  },
 };
 
 function recorder(input, stats = { compares: 0, swaps: 0 }) {
@@ -374,7 +424,106 @@ function mergeSortBU(input) {
   return result('mergeSortBU', steps, state, true, `Sorted with ${state.stats.compares} comparisons and ${state.stats.writes} writes.`);
 }
 
-export const operations = { linearSearch, binarySearch, bubbleSort, selectionSort, insertionSort, shellSort, merge, mergeSort, mergeSortBU };
+// ---------- quick sort ----------
+// Partitions a[lo..hi] around pivot = a[lo]; returns the pivot's final index. With each: steps for the narrated
+// partition; without it, it runs silently (quick sort records one step per partition).
+function partitionInto(state, lo, hi, swap, each) {
+  const a = state.a, pivot = a[lo], cmp = (x, y) => { state.stats.compares++; return key(x) < key(y); };
+  let i = lo + 1, j = hi;
+  each?.(0, `The pivot is ${pivot}. i starts just after it, j at the end. Smaller values go left, bigger values right.`, { ptr: { pivot: lo, i, j } });
+  for (;;) {
+    while (i <= hi && cmp(a[i], pivot)) i++;
+    each?.(2, i > hi ? `i ran off the end: every value after the pivot is smaller than ${pivot}.` : `i stops at ${a[i]}: it is not smaller than ${pivot}, so it belongs on the right.`,
+      { ptr: { pivot: lo, i, j }, compare: i <= hi ? [i] : [] });
+    while (cmp(pivot, a[j])) j--;
+    each?.(3, j === lo ? 'j came all the way back to the pivot.' : `j stops at ${a[j]}: it is not bigger than ${pivot}, so it belongs on the left.`,
+      { ptr: { pivot: lo, i, j }, compare: [j] });
+    if (i >= j) { each?.(4, `i (${i}) and j (${j}) have crossed, so every value is on the correct side.`, { ptr: { pivot: lo, i, j } }); break; }
+    swap(i, j);
+    each?.(5, `Swap ${a[j]} and ${a[i]}, so each is on its correct side. Move both pointers on.`, { ptr: { pivot: lo, i, j }, swap: [i, j] });
+    i++; j--;
+  }
+  swap(lo, j);
+  each?.(6, `Swap the pivot ${pivot} into a[${j}]. Smaller values are on its left, bigger on its right.`, { ptr: { j }, swap: [lo, j], found: j });
+  return j;
+}
+
+function partition(input, lo = 0, hi) {
+  const { state, steps, record, swap } = recorder(input);
+  hi ??= state.a.length - 1;
+  if (hi <= lo) { record(7, 'One element or fewer: it is already in place.'); return result('partition', steps, state, true, 'Nothing to partition.'); }
+  const outside = [...range(0, lo - 1), ...range(hi + 1, state.a.length - 1)];
+  const p = partitionInto(state, lo, hi, swap, (line, text, roles) => record(line, text, { ...roles, dim: outside }));
+  record(7, `Return ${p}. a[${p}] = ${state.a[p]} is in its final sorted place and never moves again.`, { found: p, dim: outside });
+  return result('partition', steps, state, true, `Pivot ${state.a[p]} is final at index ${p}.`);
+}
+
+function quickSort(input) {
+  const { state, steps, record, swap } = recorder(input);
+  const n = state.a.length, final = new Set();
+  const outside = (lo, hi) => [...range(0, lo - 1), ...range(hi + 1, n - 1)];
+  record(0, 'The C++ shuffles the array first. The animation skips the shuffle, so every run shows the same steps.');
+  const sort = (lo, hi) => {
+    if (hi < lo) return;
+    if (hi === lo) { final.add(lo); return; }
+    const pivot = state.a[lo];
+    const p = partitionInto(state, lo, hi, swap);
+    final.add(p);
+    const left = p - lo, right = hi - p;
+    record(3, `Partition a[${lo}..${hi}] around ${pivot}: it lands at index ${p}, with ${left} smaller and ${right} bigger.`,
+      { ptr: { lo, p, hi }, found: p, sorted: [...final], dim: outside(lo, hi) });
+    sort(lo, p - 1);
+    sort(p + 1, hi);
+  };
+  sort(0, n - 1);
+  record(1, `Every element has been a pivot or is alone, so all are final. Sorted.`, { sorted: range(0, n - 1) });
+  return result('quickSort', steps, state, true, `Sorted with ${state.stats.compares} comparisons and ${state.stats.swaps} swaps.`);
+}
+
+function partition3Into(state, lo, hi, swap, each) {
+  const a = state.a, pivot = a[lo], cmp = (x, y) => { state.stats.compares++; return key(x) < key(y); };
+  let lt = lo, i = lo + 1, gt = hi;
+  each?.(0, `The pivot is ${pivot}. lt and i start at the front, gt at the end.`, { ptr: { lt, i, gt } });
+  while (i <= gt) {
+    if (cmp(a[i], pivot)) { swap(lt, i); each?.(2, `${a[lt]} < ${pivot}: swap it to the left part, next to the pivots.`, { ptr: { lt, i, gt }, swap: lt === i ? [] : [lt, i] }); lt++; i++; }
+    else if (cmp(pivot, a[i])) { swap(i, gt); each?.(3, `${a[gt]} > ${pivot}: swap it to the right end. i stays, to check what came back.`, { ptr: { lt, i, gt }, swap: [i, gt] }); gt--; }
+    else { each?.(4, `${a[i]} equals the pivot: leave it in the middle.`, { ptr: { lt, i, gt }, compare: [i] }); i++; }
+  }
+  each?.(5, `Done: a[${lt}..${gt}] all equal ${pivot} and are final.`, { ptr: { lt, gt }, sorted: range(lt, gt) });
+  return [lt, gt];
+}
+
+function partition3(input, lo = 0, hi) {
+  const { state, steps, record, swap } = recorder(input);
+  hi ??= state.a.length - 1;
+  if (hi <= lo) { record(5, 'One element or fewer: nothing to do.'); return result('partition3', steps, state, true, 'Nothing to partition.'); }
+  const outside = [...range(0, lo - 1), ...range(hi + 1, state.a.length - 1)];
+  const [lt, gt] = partition3Into(state, lo, hi, swap, (line, text, roles) => record(line, text, { ...roles, dim: outside }));
+  return result('partition3', steps, state, true, `${gt - lt + 1} element${gt > lt ? 's' : ''} equal to the pivot are final at ${lt}..${gt}.`);
+}
+
+function quickSort3(input) {
+  const { state, steps, record, swap } = recorder(input);
+  const n = state.a.length, final = new Set();
+  const outside = (lo, hi) => [...range(0, lo - 1), ...range(hi + 1, n - 1)];
+  record(0, 'The C++ shuffles first. The animation skips the shuffle, so the steps are repeatable.');
+  const sort = (lo, hi) => {
+    if (hi < lo) return;
+    if (hi === lo) { final.add(lo); return; }
+    const pivot = state.a[lo];
+    const [lt, gt] = partition3Into(state, lo, hi, swap);
+    range(lt, gt).forEach(k => final.add(k));
+    record(3, `3-way partition of a[${lo}..${hi}] around ${pivot}: ${gt - lt + 1} equal key${gt > lt ? 's' : ''} at ${lt}..${gt} are final.`,
+      { ptr: { lt, gt }, sorted: [...final], dim: outside(lo, hi) });
+    sort(lo, lt - 1);
+    sort(gt + 1, hi);
+  };
+  sort(0, n - 1);
+  record(1, 'All parts are done. Sorted.', { sorted: range(0, n - 1) });
+  return result('quickSort3', steps, state, true, `Sorted with ${state.stats.compares} comparisons and ${state.stats.swaps} swaps.`);
+}
+
+export const operations = { linearSearch, binarySearch, bubbleSort, selectionSort, insertionSort, shellSort, merge, mergeSort, mergeSortBU, partition, quickSort, partition3, quickSort3 };
 
 export function run(op, state, args = []) {
   const fn = operations[op];

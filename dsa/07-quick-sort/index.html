@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quick Sort · I Believe U</title>
+<meta name="description" content="Learn quick sort with Jenny: partitioning with a pivot, the average and worst case, why we shuffle, and 3-way partitioning, animated step by step with real C++ code.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/lesson.css">
+<script>try { const t = JSON.parse(localStorage.getItem('ibu.theme')); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
+</head>
+<body>
+<a class="sr-only no-print" href="#main">Skip to lesson</a>
+
+<header class="site-header no-print">
+  <div class="container">
+    <a class="brand" href="../../"><span class="brand-mark" aria-hidden="true">IBU</span>I Believe U</a>
+    <nav class="site-nav" aria-label="Site">
+      <a href="../../#courses" class="hide-sm">Courses</a>
+      <a href="#playground" class="hide-sm">Visualizer</a>
+      <a href="https://github.com/dzejkv/IBelieveU" class="hide-sm">GitHub</a>
+      <button class="btn btn-ghost icon-btn theme-toggle" type="button"><span class="moon" aria-hidden="true">☾</span><span class="sun" aria-hidden="true">☀</span></button>
+    </nav>
+  </div>
+</header>
+
+<div class="lesson-layout">
+  <aside class="course-nav no-print" aria-label="Course weeks">
+    <nav id="course-nav"></nav>
+  </aside>
+
+  <main id="main" class="lesson-main">
+    <header class="lesson-head no-print">
+      <div class="crumbs"><a href="../../#courses">Courses</a> / Data Structures &amp; Algorithms / Week 7</div>
+      <h1>Quick Sort</h1>
+      <div class="meta">
+        <span class="chip chip-ok">Available</span>
+        <span class="chip">Week 7</span>
+        <span class="chip">Intermediate</span>
+        <span class="chip">~15 min</span>
+        <span class="chip">C++</span>
+        <button class="btn btn-sm" type="button" data-bookmark="dsa-07-quick-sort" aria-pressed="false">★ <span class="label">Bookmark</span></button>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress" id="progress" role="progressbar" aria-label="Lesson progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress-bar"></div></div>
+        <span id="progress-text"></span>
+      </div>
+    </header>
+
+    <section id="objectives-section" class="no-print" data-toc="Objectives">
+      <p class="section-kicker">By the end you can</p>
+      <ul class="objectives" id="objectives"></ul>
+    </section>
+
+    <section id="classroom" class="no-print" data-toc="Learn with Jenny">
+      <p class="section-kicker">Guided lesson</p>
+      <h2>Learn with Jenny</h2>
+      <p class="muted">Jenny narrates every step while the array animates and the matching code lights up. Turn the voice off to read captions, or switch to self-paced to move one sentence at a time.</p>
+
+      <div class="classroom" id="jarvis">
+        <div class="jarvis-bar">
+          <div class="jarvis-id">
+            <div class="orb" data-jarvis="orb" data-state="idle" aria-hidden="true"><span class="ring"></span><span class="ring r2"></span><span class="core"></span></div>
+            <div>
+              <div class="jarvis-name">Jenny</div>
+              <div class="jarvis-status" data-jarvis="status" aria-live="polite">Ready when you are</div>
+            </div>
+          </div>
+          <div>
+            <div class="muted" style="font-size:13px"><span data-jarvis="counter"></span> · <strong data-jarvis="segment"></strong></div>
+            <p class="jarvis-caption" data-jarvis="caption" aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="classroom-body">
+          <div class="stage-col">
+            <div id="classroom-stage"></div>
+          </div>
+          <div class="side-col">
+            <div>
+              <p class="panel-title" id="classroom-op">No operation running</p>
+              <ol class="pseudo" id="classroom-pseudo"></ol>
+            </div>
+            <div class="code-block mini-code">
+              <div class="code-head"><span class="lang">C++</span><span class="file" id="classroom-code-label">QuickSort.h</span></div>
+              <pre><code class="language-cpp" id="classroom-code"></code></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button class="btn btn-sm icon-btn" type="button" data-jarvis="prev" aria-label="Previous sentence">◀</button>
+          <button class="btn btn-sm btn-primary" type="button" data-jarvis="play"><span class="ico" aria-hidden="true">▶</span><span class="label">Start lesson</span></button>
+          <button class="btn btn-sm icon-btn" type="button" data-jarvis="next" aria-label="Next sentence">▶</button>
+          <button class="btn btn-sm" type="button" data-jarvis="replay">↺ Replay step</button>
+          <button class="btn btn-sm" type="button" data-jarvis="skip">Skip step ⏭</button>
+          <span class="spacer"></span>
+          <label class="toggle">Speed
+            <select data-jarvis="rate" aria-label="Narration speed">
+              <option value="0.8">0.8×</option><option value="1" selected>1×</option><option value="1.2">1.2×</option><option value="1.5">1.5×</option>
+            </select>
+          </label>
+          <label class="toggle"><input type="checkbox" data-jarvis="voice" checked> Voice</label>
+          <label class="toggle"><input type="checkbox" data-jarvis="mode"> Self-paced</label>
+          <label class="toggle"><input type="checkbox" data-jarvis="difficulty"> Beginner</label>
+        </div>
+        <ol class="segments" data-jarvis="segments" aria-label="Lesson steps"></ol>
+      </div>
+    </section>
+
+    <section id="playground" class="no-print" data-toc="Playground">
+      <p class="section-kicker">Experiment</p>
+      <h2>Playground</h2>
+      <p class="muted">Pick an array. Partition shows one pass in detail; the sorts show one step per partition. Try quick sort on the sorted array to see the worst case, and 3-way quick sort on the duplicates.</p>
+      <div class="card">
+        <div class="pg-controls">
+          <label class="field">Array <select id="pg-kind">
+            <option value="0">Random (8)</option><option value="1">Sorted (8)</option><option value="2">Many duplicates (8)</option><option value="3">Reversed (8)</option>
+          </select></label>
+          <div class="pg-ops">
+            <button class="btn btn-sm" type="button" data-op="partition">Partition</button>
+            <button class="btn btn-sm" type="button" data-op="quickSort">Quick sort</button>
+            <button class="btn btn-sm" type="button" data-op="partition3">3-way partition</button>
+            <button class="btn btn-sm" type="button" data-op="quickSort3">3-way quick sort</button>
+            <button class="btn btn-sm" type="button" data-op="mergeSort">Merge sort</button>
+            <button class="btn btn-sm btn-ghost" type="button" id="pg-reset">Reset</button>
+          </div>
+        </div>
+        <div id="pg-stage"></div>
+        <div class="pg-grid">
+          <div>
+            <div class="player">
+              <button class="btn btn-sm icon-btn" type="button" id="pg-first" aria-label="First step">⏮</button>
+              <button class="btn btn-sm icon-btn" type="button" id="pg-prev" aria-label="Previous step">◀</button>
+              <button class="btn btn-sm btn-primary" type="button" id="pg-toggle">▶ Play</button>
+              <button class="btn btn-sm icon-btn" type="button" id="pg-next" aria-label="Next step">▶</button>
+              <label class="toggle">Speed <input id="pg-speed" type="range" min="0.5" max="2" step="0.25" value="1" aria-label="Animation speed"></label>
+              <output id="pg-speed-out">1×</output>
+              <span class="muted" id="pg-counter" style="font-size:13px"></span>
+            </div>
+            <p class="explain" id="pg-explain" aria-live="polite"></p>
+            <p class="status" id="pg-status" role="status"></p>
+          </div>
+          <div>
+            <p class="panel-title" id="pg-title"></p>
+            <ol class="pseudo" id="pg-pseudo"></ol>
+            <div class="complexity" style="margin-top:12px">
+              <div><small>Time</small><b id="pg-time"></b></div>
+              <div><small>Extra space</small><b id="pg-space"></b></div>
+            </div>
+            <p class="muted" id="pg-why" style="font-size:13.5px;margin-top:8px"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="predict" class="no-print" data-toc="Predict the next step">
+      <p class="section-kicker">Challenge</p>
+      <h2>Predict the next step</h2>
+      <div class="card predict-grid">
+        <div id="predict-stage"></div>
+        <div>
+          <p id="predict-question" style="font-weight:600"></p>
+          <div id="predict-options" class="grid" style="gap:8px"></div>
+          <p id="predict-feedback" class="status" aria-live="polite"></p>
+          <button class="btn btn-sm" type="button" id="predict-retry" hidden>Try again</button>
+          <ol class="pseudo" id="predict-pseudo" style="margin-top:12px"></ol>
+        </div>
+      </div>
+      <div class="callout mistake">
+        <strong>Common mistake: scanning past equal keys</strong>
+        <p>Writing <code>a[i] &lt;= pivot</code> in the left scan looks harmless, but on an array full of equal keys the pivot always lands at the edge and quick sort goes quadratic. Both scans must stop on keys equal to the pivot.</p>
+      </div>
+      <div class="callout mistake">
+        <strong>Common mistake: forgetting the bounds and the shuffle</strong>
+        <p>The left scan needs <code>i &lt;= hi</code>, or it runs off the end when the pivot is the largest value. And without the shuffle, sorted input makes every pivot the smallest value: ~N²/2 compares and a very deep recursion.</p>
+      </div>
+    </section>
+
+    <section id="compare" class="no-print" data-toc="Quick sort vs merge sort">
+      <p class="section-kicker">Complexity</p>
+      <h2>Quick sort vs merge sort</h2>
+      <div class="card" style="overflow-x:auto">
+        <table class="compare">
+          <thead><tr><th>Sort</th><th>Best</th><th>Average</th><th>Worst</th><th>Extra memory</th><th>Stable?</th></tr></thead>
+          <tbody>
+            <tr><td>Merge sort</td><td class="good">½N log N</td><td class="good">N log N</td><td class="good">N log N</td><td class="bad">N</td><td class="good">yes</td></tr>
+            <tr><td>Quick sort (shuffled)</td><td class="good">N log N</td><td class="good">1.39 N log N</td><td class="bad">N²/2 (vanishingly rare)</td><td class="good">log N (call stack)</td><td class="bad">no</td></tr>
+            <tr><td>3-way quick sort</td><td class="good">N (few keys)</td><td class="good">≤ 1.39 N log N</td><td class="bad">N²/2 (vanishingly rare)</td><td class="good">log N</td><td class="bad">no</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout key">
+        <strong>Key concept</strong>
+        <p>The <span class="term" tabindex="0" data-def="The value partition puts in its final place; here the first element, a[lo].">pivot</span> splits the array: <span class="term" tabindex="0" data-def="Rearrange a[lo..hi] so the pivot is final, with no bigger value on its left and no smaller one on its right.">partitioning</span> makes it final. The <span class="term" tabindex="0" data-def="Randomly reordering the input first, so that an unlucky order (like sorted input) is practically impossible.">shuffle</span> protects against the quadratic case, and <span class="term" tabindex="0" data-def="Split into less than, equal to, and greater than the pivot in one pass (Dijkstra).">3-way partitioning</span> finishes all keys equal to the pivot at once.</p>
+      </div>
+      <div class="callout tip">
+        <strong>Tip</strong>
+        <p>When tracing partition by hand, write i and j under the array and move them one at a time. Swap only when both have stopped and i is still left of j.</p>
+      </div>
+    </section>
+
+    <section id="code" class="no-print" data-toc="Source code">
+      <p class="section-kicker">Read and run</p>
+      <h2>The real code</h2>
+      <p class="muted">The same C++ the animations follow. Build it with <code>clang++ -std=c++20 test.cpp -o tests &amp;&amp; ./tests</code>, and run <code>demo.cpp</code> to race it against merge sort and see the worst case.</p>
+      <div class="code-block">
+        <div class="tabs" id="code-tabs" role="tablist" aria-label="Source files">
+          <button role="tab" type="button" data-file="QuickSort.h" aria-selected="true">QuickSort.h</button>
+          <button role="tab" type="button" data-file="test.cpp" aria-selected="false">test.cpp</button>
+          <button role="tab" type="button" data-file="demo.cpp" aria-selected="false">demo.cpp</button>
+        </div>
+        <div class="code-head"><span class="lang">C++</span><span class="file" id="code-file">QuickSort.h</span>
+          <a class="btn btn-sm btn-ghost" id="code-github" href="https://github.com/dzejkv/IBelieveU">GitHub ↗</a>
+          <button class="btn btn-sm" type="button" data-copy="code-view">Copy</button></div>
+        <pre><code class="language-cpp" id="code-view"></code></pre>
+      </div>
+    </section>
+
+    <section id="video" class="no-print" data-toc="Video">
+      <p class="section-kicker">Watch</p>
+      <h2>Video</h2>
+      <div class="video-grid">
+        <div class="player-box" id="player">Video coming soon. Jenny above covers the whole lesson in the meantime.</div>
+        <div>
+          <p class="panel-title">Chapters</p>
+          <ol class="chapters" id="chapters"></ol>
+          <p class="muted" id="chapterNote" style="font-size:13px"></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="notes-section" data-toc="Notes">
+      <div class="no-print">
+        <p class="section-kicker">Cheat sheet</p>
+        <h2>Notes</h2>
+        <div class="downloads" style="margin-bottom:16px">
+          <a class="btn btn-sm" href="notes.pdf" download>PDF</a>
+          <a class="btn btn-sm" href="notes.docx" download>Word</a>
+          <a class="btn btn-sm" href="notes.md" download>Markdown (import into Notion)</a>
+          <a class="btn btn-sm" id="notionLink" hidden>Open in Notion</a>
+        </div>
+      </div>
+      <article class="notes-article" id="notes" aria-live="polite">Loading notes…</article>
+    </section>
+
+    <section id="quiz" class="no-print" data-toc="Quiz">
+      <p class="section-kicker">Check yourself</p>
+      <h2>Mini quiz</h2>
+      <form id="quiz-form"></form>
+    </section>
+
+    <nav class="prev-next no-print" id="prev-next" aria-label="Lesson navigation"></nav>
+  </main>
+
+  <aside class="toc no-print" aria-label="On this page">
+    <p>On this page</p>
+    <ol id="toc-list"></ol>
+  </aside>
+</div>
+
+<footer class="site-footer no-print">
+  <div class="container">
+    <span>I Believe U · CS basics, made visual. The code is for learning, not for graded work.</span>
+    <span>Made by <a href="https://github.com/dzejkv">dzejkv</a></span>
+  </div>
+</footer>
+
+<!-- Notes + video: plain scripts, so the notes still render (and print to PDF/Word) even if the interactive parts fail. -->
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<script>
+// ---- Edit these per lesson ----
+const YOUTUBE_ID = '';  // the part after watch?v= in the YouTube link. Empty means "video coming soon".
+const NOTION_URL = '';  // public link of your published Notion page; empty hides the button
+// These times are PLANNED from video-script.md. Replace them with the real times after editing.
+const CHAPTERS_ARE_PLANNED = true;
+// No video script yet: add the chapters when the video is planned.
+const CHAPTERS = [
+];
+// -------------------------------
+const isPrint = new URLSearchParams(location.search).has('print');
+if (isPrint) document.body.classList.add('print');
+const toSeconds = t => t.split(':').reduce((a, p) => a * 60 + Number(p), 0);
+
+let ytPlayer = null;
+const chapterList = document.getElementById('chapters');
+CHAPTERS.forEach(c => {
+  const li = document.createElement('li');
+  li.innerHTML = `<button type="button" ${YOUTUBE_ID ? '' : 'disabled'}><time>${c.t}</time><span>${c.title}</span></button>`;
+  li.querySelector('button').addEventListener('click', () => { if (ytPlayer) { ytPlayer.seekTo(toSeconds(c.t), true); ytPlayer.playVideo(); } });
+  chapterList.appendChild(li);
+});
+document.getElementById('chapterNote').textContent = !CHAPTERS.length ? 'Chapters appear here once the video is recorded.' : (CHAPTERS_ARE_PLANNED ? 'Planned times. ' : '') +
+  (YOUTUBE_ID ? 'Click a chapter to jump there.' : 'Chapters become clickable once the video is uploaded.');
+if (YOUTUBE_ID && !isPrint) {
+  window.onYouTubeIframeAPIReady = () => {
+    ytPlayer = new YT.Player('player', { videoId: YOUTUBE_ID, playerVars: { rel: 0 } });
+    setInterval(() => {
+      if (!ytPlayer?.getCurrentTime) return;
+      const now = ytPlayer.getCurrentTime();
+      let cur = 0;
+      CHAPTERS.forEach((c, i) => { if (now >= toSeconds(c.t)) cur = i; });
+      chapterList.querySelectorAll('button').forEach((b, i) => b.classList.toggle('active', i === cur));
+    }, 500);
+  };
+  const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
+}
+if (NOTION_URL) { const a = document.getElementById('notionLink'); a.href = NOTION_URL; a.hidden = false; }
+
+fetch('notes.md')
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+  .then(md => {
+    document.getElementById('notes').innerHTML = marked.parse(md);
+    if (isPrint) {
+      document.querySelectorAll('details').forEach(d => d.open = true);  // answers visible in PDF/Word
+      document.querySelectorAll('.no-print').forEach(el => el.remove()); // removed, not hidden: the Word converter ignores CSS
+    }
+    document.body.dataset.ready = 'yes';
+  })
+  .catch(() => {
+    document.getElementById('notes').innerHTML = '<p>Notes could not load. Open this page through a web server (GitHub Pages, or <code>python3 -m http.server</code>), not by double-clicking it.</p>';
+  });
+</script>
+
+<!-- Syntax highlighting (manual mode: highlighted after the real files load) -->
+<script>window.Prism = { manual: true };</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-clike.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-c.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-cpp.min.js" defer></script>
+
+<script type="module">
+  import lesson from './lesson.js';
+  import { mountLesson } from '../../assets/lesson-page.js';
+  if (!new URLSearchParams(location.search).has('print')) mountLesson(lesson, { root: '../../', folder: 'dsa/07-quick-sort/' });
+</script>
+</body>
+</html>
