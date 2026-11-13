@@ -1,0 +1,9 @@
+{
+    "name": "ibelieveu/shelfie-lab",
+    "description": "The Shelfie library API used by the Backend Basics course.",
+    "type": "project",
+    "require": {
+        "php": ">=8.2",
+        "flightphp/core": "^3.0"
+    }
+}

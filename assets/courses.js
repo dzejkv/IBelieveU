@@ -29,6 +29,7 @@ export const courses = [
     code: 'Applied fintech',
     unit: 'Lesson',      // this course runs lesson by lesson, not by teaching week
     home: 'nummo/',     // the course home (lab setup, modules, progress); the homepage card links there
+    recording: 'nummo/recording-checklist.md',   // lessons link their video-script.md and this checklist
     blurb: 'Follow money through a real payments app, from the first click to the rows it stores in MySQL.',
     weeks: [
       ['01-opening-nummo', 'What happens when you open Nummo?', 6],
@@ -46,6 +47,24 @@ export const courses = [
       ['13-investigating-failures', 'How would a developer investigate a failed payment?', 7],
       ['14-where-nummo-ends', 'Where does Nummo end and real payment processing begin?', 10],
     ].map(([slug, title, minutes], i) => ({ week: i + 1, title, path: `nummo/${slug}/`, id: `nummo-${slug.slice(0, 2)}`, minutes })),
+  },
+  {
+    id: 'backend-basics',
+    title: 'Backend Basics',
+    lab: 'PHP + MySQL in Docker',
+    blurb: 'How a web backend works, layer by layer: PHP, a data access layer, services and a REST API, run for real in Docker.',
+    weeks: [
+      ['01-how-the-web-works', 'How the Web Works', 10],
+      ['02-php-three-tier', 'PHP and the Three-Tier Backend', 13],
+      ['03-dao-pdo', 'The Data Access Layer with PDO', 13],
+      ['04-services', 'Business Logic and Services', 12],
+      ['05-routes', 'Routes, JSON and Status Codes', 12],
+      [null, 'OpenAPI and External APIs'], [null, 'Authentication: Hashing and Tokens'], [null, 'Authorization and Logging'],
+      [null, 'API Testing'], [null, 'Connecting Frontend and Backend'], [null, 'Frontend MVC'],
+      [null, 'Validation and Security'], [null, 'Configuration, Migrations and Deployment'], [null, 'Advanced Web Protocols'],
+    ].map(([slug, title, minutes], i) => slug
+      ? { week: i + 1, title, path: `backend-basics/${slug}/`, id: `backend-basics-${slug.slice(0, 2)}`, minutes }
+      : { week: i + 1, title }),
   },
   { id: 'html-css', title: 'HTML & CSS', blurb: 'How web pages are structured and styled.', weeks: [] },
   { id: 'javascript', title: 'JavaScript', blurb: 'Making web pages interactive.', weeks: [] },

@@ -1,4 +1,4 @@
-// Renders a written, lab-based lesson (used by "How Nummo Works") from a lesson data file.
+// Renders a written, lab-based lesson ("How Nummo Works", "Intro to dB") from a lesson data file.
 // The page shell only has the header, the empty layout and the footer; everything in <main> comes from here.
 // Lesson text is authored in a tiny markup: `code`, **bold**, and a blank line for a new paragraph.
 import { courses } from './courses.js';
@@ -51,15 +51,17 @@ export function mountWrittenLesson(lesson, { root = '../../' } = {}) {
   const course = courses.find(c => c.id === lesson.course);
   const entry = course.weeks.find(w => w.id === lesson.id);
   remember(lesson.id);
-  document.title = `${entry.week}. ${entry.title} · How Nummo Works · I Believe U`;
+  document.title = `${entry.week}. ${entry.title} · ${course.title} · I Believe U`;
+  const unit = course.unit || 'Week';
 
   $('#main').insertAdjacentHTML('afterbegin', `
     <header class="lesson-head">
-      <div class="crumbs"><a href="${root}#courses">Courses</a> / <a href="${root}nummo/">How Nummo Works</a> / Module ${lesson.module} / Lesson ${entry.week}</div>
+      <div class="crumbs"><a href="${root}#courses">Courses</a> / ${course.home ? `<a href="${root}${course.home}">${escapeHtml(course.title)}</a>` : escapeHtml(course.title)} / ${lesson.module ? `Module ${lesson.module} / ` : ''}${unit} ${entry.week}</div>
       <h1>${escapeHtml(entry.title)}</h1>
       <div class="meta">
-        <span class="chip chip-ok">Available</span><span class="chip">Lesson ${entry.week}</span>
-        <span class="chip">~${entry.minutes} min</span><span class="chip">Lab: local app</span>
+        <span class="chip chip-ok">Available</span><span class="chip">${unit} ${entry.week}</span>
+        <span class="chip">~${entry.minutes} min</span><span class="chip">Lab: ${escapeHtml(course.lab || 'local app')}</span>
+        ${lesson.notes ? `<a class="btn btn-sm" href="${lesson.notes}">Cheat sheet</a>` : ''}
         <button class="btn btn-sm" type="button" data-bookmark="${lesson.id}" aria-pressed="false">★ <span class="label">Bookmark</span></button>
       </div>
       <div class="progress-wrap">
@@ -76,21 +78,21 @@ export function mountWrittenLesson(lesson, { root = '../../' } = {}) {
     ${section('walkthrough', 'Walkthrough', 'Walkthrough', `<p class="muted">${inline(lesson.walkthroughIntro || 'Follow along in the lab app. Each row says who acts, on which screen, and what you should see.')}</p>
       <ol class="wl-steps">${lesson.walkthrough.map(s => `<li><div class="who"><span class="chip">${escapeHtml(s.actor)}</span><span class="screen">${escapeHtml(s.screen)}</span></div>
         <p>${inline(s.action)}</p><p class="expect"><span>You see</span> ${inline(s.expected)}</p></li>`).join('')}</ol>
-      <p class="wl-actions">${appLink(lesson.appLink)} <button class="btn" type="button" data-part="walkthrough">Mark walkthrough done</button></p>`)}
+      <p class="wl-actions">${lesson.appLink ? appLink(lesson.appLink) : ''} <button class="btn" type="button" data-part="walkthrough">Mark walkthrough done</button></p>`)}
 
-    ${section('behind', 'Behind the screen', 'Behind the screen', `
-      <ul class="wl-routes">${lesson.behind.requests.map(r => `<li><span class="verb verb-${r.method.toLowerCase()}">${r.method}</span><code>${escapeHtml(r.route)}</code><span>${inline(r.note)}</span></li>`).join('')}</ul>
-      <h3>Code path</h3><ol class="wl-path">${lesson.behind.code.map(c => `<li><code>${escapeHtml(c.file)}</code> ${inline(c.what)}</li>`).join('')}</ol>
-      <h3>Database</h3><ul class="wl-db">${lesson.behind.db.map(d => `<li><span class="verb">${escapeHtml(d.op)}</span><code>${escapeHtml(d.table)}</code> ${inline(d.what)}</li>`).join('')}</ul>
+    ${lesson.behind ? section('behind', lesson.behind.title || 'Behind the screen', lesson.behind.title || 'Behind the screen', `
+      ${lesson.behind.requests ? `<ul class="wl-routes">${lesson.behind.requests.map(r => `<li><span class="verb verb-${r.method.toLowerCase()}">${r.method}</span><code>${escapeHtml(r.route)}</code><span>${inline(r.note)}</span></li>`).join('')}</ul>` : ''}
+      ${lesson.behind.code ? `<h3>Code path</h3><ol class="wl-path">${lesson.behind.code.map(c => `<li><code>${escapeHtml(c.file)}</code> ${inline(c.what)}</li>`).join('')}</ol>` : ''}
+      ${lesson.behind.db ? `<h3>Database</h3><ul class="wl-db">${lesson.behind.db.map(d => `<li><span class="verb">${escapeHtml(d.op)}</span><code>${escapeHtml(d.table)}</code> ${inline(d.what)}</li>`).join('')}</ul>` : ''}
       ${(lesson.behind.excerpts || []).map(e => code(e.label, e.text)).join('')}
-      ${(lesson.behind.tables || []).map(table).join('')}`)}
+      ${(lesson.behind.tables || []).map(table).join('')}`) : ''}
 
     ${section('lab', 'Lab', 'Lab', `<div class="wl-lab">
       <h3>Before you start</h3><ul>${lesson.lab.prerequisites.map(p => `<li>${inline(p)}</li>`).join('')}</ul>
       <h3>Starting data</h3>${table(lesson.lab.start)}
       <h3>Steps</h3><ol class="wl-steps compact">${lesson.lab.steps.map(s => `<li><div class="who"><span class="chip">${escapeHtml(s.actor)}</span></div><p>${inline(s.do)}</p>${s.predict ? `<p class="predict"><span>Predict first</span> ${inline(s.predict)}</p>` : ''}</li>`).join('')}</ol>
       <details><summary>Check your results</summary>${lesson.lab.expected.map(table).join('')}${lesson.lab.explain ? md(lesson.lab.explain) : ''}</details>
-      <p class="wl-actions">${(lesson.lab.links || [lesson.appLink]).map((l, i) => appLink(l, i ? 'btn' : 'btn btn-primary')).join(' ')} <button class="btn" type="button" data-part="lab">I ran this lab</button></p>
+      <p class="wl-actions">${(lesson.lab.links || (lesson.appLink ? [lesson.appLink] : [])).map((l, i) => appLink(l, i ? 'btn' : 'btn btn-primary')).join(' ')} <button class="btn" type="button" data-part="lab">I ran this lab</button></p>
     </div>`)}
 
     ${section('checks', 'Knowledge checks', 'Check your understanding', `<form id="quiz-form" class="wl-checks"></form>`)}
@@ -102,8 +104,8 @@ export function mountWrittenLesson(lesson, { root = '../../' } = {}) {
 
     <section id="video" data-toc="Video">
       <p class="section-kicker">Video</p>
-      <p>The video for this lesson is coming soon. Everything above works without it. Teachers can record it from the
-      <a href="video-script.md">instructor script</a> (narration, shots and the lab answer key), using the <a href="${root}nummo/recording-checklist.md">recording checklist</a>.</p>
+      <p>The video for this lesson is coming soon. Everything above works without it.${course.recording ? ` Teachers can record it from the
+      <a href="video-script.md">instructor script</a> (narration, shots and the lab answer key), using the <a href="${root}${course.recording}">recording checklist</a>.` : ''}</p>
     </section>`);
 
   renderSidebar(lesson, root);

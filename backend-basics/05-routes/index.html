@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5. Routes, JSON and Status Codes · Backend Basics · I Believe U</title>
+<meta name="description" content="Backend Basics, week 5: Routes, JSON and Status Codes. A walkthrough, a hands-on lab in Docker and knowledge checks.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/lesson.css">
+<script>try { const t = JSON.parse(localStorage.getItem('ibu.theme')); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
+</head>
+<body>
+<a class="sr-only" href="#main">Skip to lesson</a>
+<header class="site-header">
+  <div class="container">
+    <a class="brand" href="../../"><span class="brand-mark" aria-hidden="true">IBU</span>I Believe U</a>
+    <nav class="site-nav" aria-label="Site">
+      <a href="../../#courses" class="hide-sm">Courses</a>
+      <button class="btn btn-ghost icon-btn theme-toggle" type="button"><span class="moon" aria-hidden="true">☾</span><span class="sun" aria-hidden="true">☀</span></button>
+    </nav>
+  </div>
+</header>
+<div class="lesson-layout">
+  <aside class="course-nav" aria-label="Course lessons"><nav id="course-nav"></nav></aside>
+  <main id="main" class="lesson-main">
+    <noscript><p>This lesson needs JavaScript to show its content.</p></noscript>
+    <nav class="prev-next" id="prev-next" aria-label="Lesson navigation"></nav>
+  </main>
+  <aside class="toc" aria-label="On this page"><p>On this page</p><ol id="toc-list"></ol></aside>
+</div>
+<footer class="site-footer">
+  <div class="container">
+    <span>I Believe U · Backend Basics. Shelfie and everyone in it are made up.</span>
+    <span>Made by <a href="https://github.com/dzejkv">dzejkv</a></span>
+  </div>
+</footer>
+<script type="module">
+  import lesson from './lesson.js';
+  import { mountWrittenLesson } from '../../assets/written-lesson.js';
+  mountWrittenLesson(lesson);
+</script>
+</body>
+</html>
