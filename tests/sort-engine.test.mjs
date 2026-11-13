@@ -80,6 +80,31 @@ test('bubble sort is stable: tagged equal keys keep their order', () => {
   assert.deepEqual(toArray(r.state), [0, 1, '2a', '2b', '2c']);
 });
 
+test('stability: insertion sort keeps tagged equal keys in order; selection and Shell sort can swap them', () => {
+  for (let round = 0; round < 100; round++) {
+    const values = Array.from({ length: rand(9) }, (_, i) => `${rand(3)}${'abcdefghi'[i]}`);
+    const out = toArray(run('insertionSort', create({ values })).state);
+    for (let i = 1; i < out.length; i++) if (key(out[i - 1]) === key(out[i])) assert.ok(out[i - 1] < out[i], `stable: ${out}`);
+  }
+  assert.deepEqual(toArray(run('selectionSort', create({ values: ['3a', 1, '3b', 2] })).state), [1, 2, '3b', '3a']);
+});
+
+test('selection sort: always n(n-1)/2 compares (not adaptive); insertion sort: swaps = inversions', () => {
+  assert.equal(run('selectionSort', create({ values: [1, 2, 3, 4, 5] })).state.stats.compares, 10);
+  const inversions = v => v.reduce((t, x, i) => t + v.slice(i + 1).filter(y => y < x).length, 0);
+  for (let round = 0; round < 100; round++) {
+    const values = randomArray();
+    assert.equal(run('insertionSort', create({ values })).state.stats.swaps, inversions(values));
+  }
+});
+
+test('Shell sort uses the 3h + 1 gaps: 4 then 1 for N = 8, 13, 4, 1 for N = 40', () => {
+  const gaps = n => run('shellSort', create({ values: Array.from({ length: n }, (_, i) => n - i) })).steps
+    .filter(s => s.line === 1).map(s => (s.text.match(/h = (\d+)/) || [, '1'])[1]).map(Number);
+  assert.deepEqual(gaps(8), [4, 1]);
+  assert.deepEqual(gaps(40), [13, 4, 1]);
+});
+
 test('growth picture: N = 8 gives 1, 3, 8, 24, 64; operations refuse it politely', () => {
   const g = create({ kind: 'growth', n: 8 });
   assert.deepEqual(g.a, [1, 3, 8, 24, 64]);

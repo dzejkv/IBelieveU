@@ -60,6 +60,40 @@ export const OPS = {
       '    if not swapped: stop   // already sorted',
     ],
   },
+  selectionSort: {
+    title: 'Selection sort', args: [],
+    complexity: { time: 'O(N²)', space: 'O(1)', why: 'Always ~N²/2 comparisons, even on sorted input (not adaptive). But only N - 1 swaps: the fewest data moves of any sort here. Not stable.' },
+    pseudocode: [
+      'for i = 0 to n - 2:',
+      '    min = i',
+      '    for j = i + 1 to n - 1:',
+      '        if a[j] < a[min]: min = j',
+      '    swap(a[i], a[min])   // a[i] is final',
+    ],
+  },
+  insertionSort: {
+    title: 'Insertion sort', args: [],
+    complexity: { time: 'O(N²)', space: 'O(1)', why: 'Worst case (reversed) ~N²/2 compares and swaps; one swap per inversion. Nearly sorted input is fast: O(N) when already sorted. Stable.' },
+    pseudocode: [
+      'for i = 1 to n - 1:',
+      '    j = i',
+      '    while j > 0 and a[j] < a[j - 1]:',
+      '        swap(a[j], a[j - 1]); j = j - 1',
+    ],
+  },
+  shellSort: {
+    title: 'Shell sort', args: [],
+    complexity: { time: 'about O(N^1.5)', space: 'O(1)', why: 'With the 3h + 1 gaps the worst case is O(N^1.5). Big gaps move elements far in one swap, so the final h = 1 pass has little left to do. Not stable.' },
+    pseudocode: [
+      'h = 1; while h < n / 3: h = 3h + 1   // 1, 4, 13, 40...',
+      'while h >= 1:',
+      '    for i = h to n - 1:   // insertion sort, gap h',
+      '        j = i',
+      '        while j >= h and a[j] < a[j - h]:',
+      '            swap(a[j], a[j - h]); j = j - h',
+      '    h = h / 3',
+    ],
+  },
 };
 
 function recorder(input, stats = { compares: 0, swaps: 0 }) {
@@ -151,7 +185,79 @@ function bubbleSort(input) {
   return done();
 }
 
-export const operations = { linearSearch, binarySearch, bubbleSort };
+// ---------- selection sort ----------
+// One step per new minimum (not per comparison), so the narration stays short; the compares counter still counts every one.
+function selectionSort(input) {
+  const { state, steps, record, less, swap } = recorder(input);
+  const a = state.a, n = a.length;
+  for (let i = 0; i < n - 1; i++) {
+    let min = i;
+    const sorted = range(0, i - 1);
+    record(1, `Find the smallest of a[${i}..${n - 1}]. Start with min = ${i} (${a[i]}).`, { ptr: { i, min }, sorted });
+    for (let j = i + 1; j < n; j++) {
+      if (less(a[j], a[min])) {
+        min = j;
+        record(3, `a[${j}] = ${a[j]} is smaller. min = ${j}.`, { ptr: { i, j, min }, compare: [j], sorted });
+      }
+    }
+    const before = a[i];
+    swap(i, min);
+    record(4, min === i ? `${a[i]} was already the smallest. It stays at index ${i} and is final.`
+      : `Scanned to the end. Swap the minimum ${a[i]} into index ${i} (${before} goes to index ${min}).`,
+    { ptr: { i, min }, swap: min === i ? [] : [i, min], sorted: range(0, i) });
+  }
+  record(0, n < 2 ? 'Zero or one element is already sorted.' : 'Only one element is left, so it must be the largest. Sorted.', { sorted: range(0, n - 1) });
+  return result('selectionSort', steps, state, true, `Sorted with ${state.stats.compares} comparisons and ${state.stats.swaps} swaps.`);
+}
+
+// ---------- insertion sort ----------
+function insertionSort(input) {
+  const { state, steps, record, less, swap } = recorder(input);
+  const a = state.a, n = a.length;
+  for (let i = 1; i < n; i++) {
+    record(1, `Take ${a[i]} (index ${i}). Everything to its left is sorted so far.`, { ptr: { i, j: i }, sorted: range(0, i - 1) });
+    let j = i;
+    while (j > 0 && less(a[j], a[j - 1])) {
+      swap(j, j - 1);
+      j--;
+      record(3, `${a[j]} < ${a[j + 1]}: swap them. j = ${j}.`, { ptr: { i, j }, swap: [j, j + 1], sorted: range(0, i) });
+    }
+    record(2, j === 0 ? `${a[0]} reached the front. It is in place among the first ${i + 1}.`
+      : `${a[j - 1]} ≤ ${a[j]}, so stop. ${a[j]} is in place among the first ${i + 1}.`,
+    { ptr: { i, j }, compare: j > 0 ? [j - 1, j] : [], sorted: range(0, i) });
+  }
+  if (n < 2) record(0, 'Zero or one element is already sorted.', { sorted: range(0, n - 1) });
+  return result('insertionSort', steps, state, true, `Sorted with ${state.stats.compares} comparisons and ${state.stats.swaps} swaps.`);
+}
+
+// ---------- Shell sort ----------
+// For h > 1 every comparison is a step (that is the new idea); the final h = 1 pass records only swaps and stops.
+function shellSort(input) {
+  const { state, steps, record, less, swap } = recorder(input);
+  const a = state.a, n = a.length;
+  let h = 1;
+  while (h < Math.floor(n / 3)) h = 3 * h + 1;
+  record(0, h > 1 ? `n = ${n}, so the gaps are ${[h, ...gapsBelow(h)].join(', ')}. Start with h = ${h}.` : `n = ${n} is small, so h is just 1: plain insertion sort.`);
+  while (h >= 1) {
+    record(1, h > 1 ? `h-sort with h = ${h}: insertion sort on elements ${h} apart.` : 'Last pass, h = 1: an ordinary insertion sort, on an almost sorted array.');
+    for (let i = h; i < n; i++) {
+      let j = i;
+      while (j >= h && less(a[j], a[j - h])) {
+        swap(j, j - h);
+        record(5, h > 1 ? `${a[j]} > ${a[j - h]}, ${h} apart: swap them. One swap moves an element a long way.` : `${a[j - 1]} < ${a[j]}: swap them.`, { ptr: { i, j: j - h }, swap: [j - h, j] });
+        j -= h;
+      }
+      if (h > 1 && j >= h) record(4, `${a[j - h]} ≤ ${a[j]} (${h} apart): in order.`, { ptr: { i, j }, compare: [j - h, j] });
+    }
+    record(6, h > 1 ? `The array is now ${h}-sorted: every element is ≤ the one ${h} to its right. h = ${h} / 3 = ${Math.floor(h / 3)}.`
+      : 'h = 1 / 3 = 0, so we are done. Sorted.', h > 1 ? {} : { sorted: range(0, n - 1) });
+    h = Math.floor(h / 3);
+  }
+  return result('shellSort', steps, state, true, `Sorted with ${state.stats.compares} comparisons and ${state.stats.swaps} swaps.`);
+}
+const gapsBelow = h => { const out = []; while (h > 1) { h = Math.floor(h / 3); out.push(h); } return out; };
+
+export const operations = { linearSearch, binarySearch, bubbleSort, selectionSort, insertionSort, shellSort };
 
 export function run(op, state, args = []) {
   const fn = operations[op];
