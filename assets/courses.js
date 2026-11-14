@@ -7,7 +7,7 @@ export const courses = [
     code: 'FENMS 0121',
     blurb: 'Lists, stacks, sorting, trees and graphs, built in C++ and animated step by step.',
     weeks: [
-      { week: 1, title: 'Introduction' },
+      { week: 1, title: 'Introduction', path: 'dsa/01-introduction/', id: 'dsa-01-introduction', minutes: 10 },
       { week: 2, title: 'Linked Lists', path: 'dsa/02-linked-list/', id: 'dsa-02-linked-list', minutes: 12 },
       { week: 3, title: 'Stacks and Queues', path: 'dsa/03-stacks-queues/', id: 'dsa-03-stacks-queues', minutes: 15 },
       { week: 4, title: 'Analysis of Algorithms, Search & Bubble Sort', path: 'dsa/04-analysis-search/', id: 'dsa-04-analysis-search', minutes: 16 },

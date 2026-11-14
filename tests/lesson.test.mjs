@@ -2,6 +2,7 @@
 // Checks every narrated lesson against its real code and its engine, so a broken lesson can't ship.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import introduction from '../dsa/01-introduction/lesson.js';
 import linkedList from '../dsa/02-linked-list/lesson.js';
 import stacksQueues from '../dsa/03-stacks-queues/lesson.js';
 import analysisSearch from '../dsa/04-analysis-search/lesson.js';
@@ -18,7 +19,7 @@ let passed = 0;
 const webBasics = await Promise.all(lessons.filter(l => l.course.id === 'web-basics').map(async l => (await import(`../${l.path}lesson.js`)).default));
 // Systems Analysis & Design weeks show Jenny on the written lesson page itself (index.html) and keep their quiz in `checks`
 const sad = await Promise.all(lessons.filter(l => l.course.id === 'systems-analysis').map(async l => (await import(`../${l.path}lesson.js`)).default));
-const all = [linkedList, stacksQueues, analysisSearch, elementarySorts, mergeSort, quickSort, radixCounting, ...webBasics, ...sad];
+const all = [introduction, linkedList, stacksQueues, analysisSearch, elementarySorts, mergeSort, quickSort, radixCounting, ...webBasics, ...sad];
 const folders = Object.fromEntries(all.map(l => [l.id, l.course === 'dsa' ? `dsa/${l.id.slice(4)}/` : lessons.find(w => w.id === l.id).path]));
 const pageOf = lesson => (lesson.course === 'web-basics' ? 'visual.html' : 'index.html');
 for (const lesson of all) {
