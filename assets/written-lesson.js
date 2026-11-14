@@ -10,7 +10,10 @@ import { escapeHtml } from './visualizer.js';
 // its token in localStorage, which browsers keep per address.
 export const LAB = { amina: 'http://localhost:8190', tarik: 'http://127.0.0.1:8190' };
 const PARTS = ['walkthrough', 'lab', 'checks'];   // what "complete" means for one lesson
-const partsOf = lesson => (lesson.segments ? ['jenny', ...PARTS] : PARTS);   // an animated lesson also counts Jenny
+// A course with inlineVisuals (Intro to dB) shows Jenny on the lesson page itself and counts her as a part;
+// other courses with segments (Web Basics) link to a separate visual.html instead.
+const inlineJenny = lesson => !!(lesson.segments && courses.find(c => c.id === lesson.course)?.inlineVisuals);
+const partsOf = lesson => (inlineJenny(lesson) ? ['jenny', ...PARTS] : PARTS);
 const LAST_KEY = 'ibu.nummo.last';
 
 const $ = sel => document.querySelector(sel);
@@ -62,6 +65,7 @@ export function mountWrittenLesson(lesson, { root = '../../' } = {}) {
       <div class="meta">
         <span class="chip chip-ok">Available</span><span class="chip">${unit} ${entry.week}</span>
         <span class="chip">~${entry.minutes} min</span><span class="chip">Lab: ${escapeHtml(course.lab || 'local app')}</span>
+        ${lesson.segments && !inlineJenny(lesson) ? '<a class="btn btn-sm btn-primary" href="visual.html">▶ Animated lesson with Jenny</a>' : ''}
         ${lesson.notes ? `<a class="btn btn-sm" href="${lesson.notes}">Cheat sheet</a>` : ''}
         <button class="btn btn-sm" type="button" data-bookmark="${lesson.id}" aria-pressed="false">★ <span class="label">Bookmark</span></button>
       </div>
@@ -76,7 +80,7 @@ export function mountWrittenLesson(lesson, { root = '../../' } = {}) {
       ${lesson.terms?.length ? `<dl class="wl-terms">${lesson.terms.map(t => `<div><dt>${escapeHtml(t.term)}</dt><dd>${inline(t.def)}</dd></div>`).join('')}</dl>` : ''}
       ${(lesson.diagrams || []).map(diagram).join('')}`)}
 
-    ${lesson.segments ? visualSections(lesson) : ''}
+    ${inlineJenny(lesson) ? visualSections(lesson) : ''}
 
     ${section('walkthrough', 'Walkthrough', 'Walkthrough', `<p class="muted">${inline(lesson.walkthroughIntro || 'Follow along in the lab app. Each row says who acts, on which screen, and what you should see.')}</p>
       <ol class="wl-steps">${lesson.walkthrough.map(s => `<li><div class="who"><span class="chip">${escapeHtml(s.actor)}</span><span class="screen">${escapeHtml(s.screen)}</span></div>
@@ -117,7 +121,7 @@ export function mountWrittenLesson(lesson, { root = '../../' } = {}) {
   initBookmarkButtons();
   initCopyButtons();
   mountChecks(lesson);
-  if (lesson.segments) {
+  if (inlineJenny(lesson)) {
     mountClassroom(lesson, {}, { onSegmentDone: (seg, n) => { if (n.item.segIndex === lesson.segments.length - 1) markPart(lesson, 'jenny'); } });
     if (lesson.playground) mountPlayground(lesson);
     if (lesson.predict) mountPredict(lesson);

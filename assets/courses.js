@@ -70,6 +70,7 @@ export const courses = [
     id: 'intro-db',
     title: 'Intro to dB',
     lab: 'MySQL in Docker',
+    inlineVisuals: true,   // Jenny, playground and predict sit on the lesson page (assets/written-lesson.js)
     blurb: 'What a database is, how to design one, and the SQL to build, protect and query it, tried on a real MySQL.',
     weeks: [
       ['01-data-and-databases', 'Understanding Data and Databases', 9],
@@ -85,7 +86,24 @@ export const courses = [
       ? { week: i + 1, title, path: `intro-db/${slug}/`, id: `intro-db-${slug.slice(0, 2)}`, minutes }
       : { week: i + 1, title }),
   },
-  { id: 'html-css', title: 'HTML & CSS', blurb: 'How web pages are structured and styled.', weeks: [] },
+  {
+    id: 'web-basics',
+    title: 'Web Basics',
+    lab: 'Apache in Docker + your browser',
+    blurb: 'How a page reaches your browser and how it is built: servers and git, HTML, forms, HTML5, CSS and Bootstrap, animated step by step.',
+    weeks: [
+      ['01-web-and-tools', 'The Web and Your Tools', 12],
+      ['02-html-basics', 'HTML Basics', 13],
+      ['03-forms', 'HTML Forms', 13],
+      ['04-html5', 'HTML5 Advanced Features', 13],
+      ['05-css-sass', 'CSS and Sass', 14],
+      ['06-bootstrap', 'CSS Libraries I: Bootstrap', 12],
+      [null, 'CSS Libraries II'], [null, 'JavaScript Fundamentals'], [null, 'Advanced JavaScript Data Types'], [null, 'Asynchronous JavaScript'],
+      [null, 'Client-Side Routing'], [null, 'Single-Page Web Apps'], [null, 'TypeScript'], [null, 'Modern JavaScript Frameworks'],
+    ].map(([slug, title, minutes], i) => slug
+      ? { week: i + 1, title, path: `web-basics/${slug}/`, id: `web-basics-${slug.slice(0, 2)}`, minutes }
+      : { week: i + 1, title }),
+  },
   { id: 'javascript', title: 'JavaScript', blurb: 'Making web pages interactive.', weeks: [] },
   { id: 'systems-analysis', title: 'Systems Analysis & Design', blurb: 'Requirements, use cases, DFDs, ERDs and BPMN.', weeks: [] },
 ];

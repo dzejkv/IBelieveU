@@ -11,8 +11,9 @@ Each lesson has **Jenny**, a narrated instructor who explains every step while t
 | How Nummo Works (applied fintech) | 1–14 | [All 14 lessons](nummo/): a working payments app, from click to database | ✅ Available |
 | Backend Basics | 1–5 | [Weeks 1–5](backend-basics/01-how-the-web-works/): HTTP, PHP and the three layers, PDO, services and a REST API, on a PHP + MySQL lab in Docker | ✅ Available |
 | Intro to dB | 1–7 | [All 7 lessons](intro-db/): data, modeling, types, design, DDL, DCL/constraints/indexes, CRUD, on a real MySQL | ✅ Available |
+| Web Basics | 1–6 | [All 6 weeks](web-basics/): servers and git, HTML, forms, HTML5, CSS and Bootstrap, each with a Jenny animation checked against real Chrome, on an Apache lab in Docker | ✅ Available |
 | Data Structures & Algorithms | 1, 3–14 | Stacks, sorting, trees, graphs… | Planned |
-| HTML & CSS · JavaScript · Systems Analysis & Design | | | Planned |
+| JavaScript · Systems Analysis & Design | | | Planned |
 
 ## Run it locally
 No build step and no installs: it's plain HTML, CSS and JavaScript.
@@ -37,6 +38,8 @@ assets/
   lesson.css                lesson layout: sidebar, classroom, playground, quiz
   linked-list-engine.js     the algorithms: each operation returns the exact steps to show (no drawing)
   stack-queue-engine.js     the same for stacks and queues (linked, resizing array, circular buffer)
+  web-basics-engine.js      the same for the web: server requests, git, HTML parsing, forms, storage, the cascade, flexbox, the Bootstrap grid
+  web-view.js               draws web-basics-engine states (tree, table or layout); StageView picks it when state.view is set
   visualizer.js             draws engine steps (linked or array view); step player with speed control
   jarvis.js                 voice layer + narrator that keeps speech and animation in sync
   lesson-page.js            wires a lesson page together (call mountLesson(lessonData))
@@ -52,6 +55,8 @@ dsa/02-linked-list/
 dsa/03-stacks-queues/       same shape: Stack.h, ArrayStack.h, Queue.h, CircularQueue.h, lesson.js, index.html, notes
 nummo/                     How Nummo Works: course home, 14 lesson folders (lesson.js, index.html, video-script.md),
                             recording-checklist.md, and lab/ (lab.sh runs the app in Docker, check-labs.sh checks every lab)
+web-basics/                 Web Basics: per week lesson.js (written lesson + Jenny segments), index.html (written), visual.html (Jenny),
+                            notes.md; lab/ (lab.sh runs Apache, check-labs.sh replays every result in real Chrome, git and curl)
 tests/                      engine, lesson and course tests (plain node:assert)
 ```
 

@@ -14,8 +14,11 @@ import { extractSnippet } from '../assets/source-snippets.js';
 import { courses, lessons } from '../assets/courses.js';
 
 let passed = 0;
-const all = [linkedList, stacksQueues, analysisSearch, elementarySorts, mergeSort, quickSort, radixCounting];
-const folders = Object.fromEntries(all.map(l => [l.id, `dsa/${l.id.slice(4)}/`]));
+// Web Basics weeks keep the Jenny page in visual.html (index.html is the written lesson)
+const webBasics = await Promise.all(lessons.filter(l => l.course.id === 'web-basics').map(async l => (await import(`../${l.path}lesson.js`)).default));
+const all = [linkedList, stacksQueues, analysisSearch, elementarySorts, mergeSort, quickSort, radixCounting, ...webBasics];
+const folders = Object.fromEntries(all.map(l => [l.id, l.course === 'dsa' ? `dsa/${l.id.slice(4)}/` : lessons.find(w => w.id === l.id).path]));
+const pageOf = lesson => (lesson.course === 'web-basics' ? 'visual.html' : 'index.html');
 for (const lesson of all) {
 const name = lesson.id;
 const test = (title, fn) => { fn(); passed++; console.log('ok -', `${name}: ${title}`); };
@@ -73,7 +76,7 @@ test('this lesson is in the catalogue at its own folder', () => {
 });
 
 test('playground structures start valid, and every op button on the page exists in the engine', () => {
-  const page = read('index.html');
+  const page = read(pageOf(lesson));
   for (const k of lesson.playground?.kinds || []) createList(k.setup);
   for (const [, op] of page.matchAll(/data-op="(\w+)"/g)) {
     const ok = lesson.playground ? lesson.playground.kinds.some(k => { try { run(op, createList(k.setup), [1]); return true; } catch { return false; } })

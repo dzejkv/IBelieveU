@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Style lab · Crumb</title>
+    <link rel="stylesheet" href="css/style-lab.css">
+</head>
+<body>
+    <!-- The cascade: three headings, same rules, different winners -->
+    <section class="menu">
+        <h2 id="today" class="special">Today's special</h2>
+        <h2 class="special" id="menu-special">Menu special</h2>
+    </section>
+    <h2 class="special" id="plain-special">Plain special</h2>
+
+    <!-- The box model: both say width: 300px -->
+    <div class="box box-content" id="content-box">content-box</div>
+    <div class="box box-border" id="border-box">border-box</div>
+
+    <!-- Flexbox: one row per justify-content value -->
+    <div class="row" id="flex-start" style="justify-content: flex-start"><div>Rye</div><div>Spelt</div><div>Sourdough</div></div>
+    <div class="row" id="center" style="justify-content: center"><div>Rye</div><div>Spelt</div><div>Sourdough</div></div>
+    <div class="row" id="flex-end" style="justify-content: flex-end"><div>Rye</div><div>Spelt</div><div>Sourdough</div></div>
+    <div class="row" id="space-between" style="justify-content: space-between"><div>Rye</div><div>Spelt</div><div>Sourdough</div></div>
+    <div class="row" id="space-around" style="justify-content: space-around"><div>Rye</div><div>Spelt</div><div>Sourdough</div></div>
+    <div class="row" id="space-evenly" style="justify-content: space-evenly"><div>Rye</div><div>Spelt</div><div>Sourdough</div></div>
+</body>
+</html>
