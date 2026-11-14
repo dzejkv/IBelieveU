@@ -1,0 +1,520 @@
+// The tables engine for "Intro to dB": a small in-memory model of MySQL tables. Each operation returns
+// the exact steps to show ({ state, roles, text, line }) and never touches the screen, like the DSA engines.
+// It is not a SQL interpreter: it knows a fixed set of operations, described as data, and each one
+// reproduces what the real lab (intro-db/lab, MySQL 8.4) answers. tests/table-engine.test.mjs checks that.
+//
+// State: { kind: 'db', scenario, tables: [{ name, cols: [{ name, type, pk, ai, unique, notNull, default, fk }],
+//          rows: [{ col: value }], nextId, show }], output, index }
+// Roles: { rows: { table: { rowIndex: 'scan'|'match'|'skip'|'new'|'reject'|'deleted'|'conflict'|'parent'|'list' } },
+//          cols: { table: [col] }, hideHeaders: table, error: 'ERROR nnnn: …', read: n, index: {}, out: {} }
+
+const clone = x => structuredClone(x);
+const MAX_ROWS = 12;
+
+export function create(setup = {}) {
+  return {
+    kind: 'db', scenario: setup.kind || 'db',
+    tables: clone(setup.tables || []).map(t => ({ nextId: Math.max(0, ...t.rows.map(r => r.id || 0)) + 1, ...t })),
+    output: null, index: null,
+  };
+}
+
+// The playground caps growth inside the engine (MAX_ROWS), so nothing here counts as a list length.
+export const toArray = () => [];
+
+// ---------- values: folding, collations, types ----------
+// utf8mb4_0900_ai_ci ignores case and accents. Đ does not decompose in Unicode, so it is mapped by hand.
+export const fold = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+
+const BS = ['a', 'b', 'c', 'č', 'ć', 'd', 'dž', 'đ', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'lj', 'm', 'n', 'nj', 'o', 'p', 'r', 's', 'š', 't', 'u', 'v', 'z', 'ž'];
+const bsKey = s => {
+  const t = String(s).toLowerCase(), key = [];
+  for (let i = 0; i < t.length;) {
+    const two = t.slice(i, i + 2);
+    if (two.length === 2 && BS.includes(two)) { key.push(BS.indexOf(two)); i += 2; continue; }
+    const k = BS.indexOf(t[i]);
+    key.push(k >= 0 ? k : 100 + t.charCodeAt(i));
+    i++;
+  }
+  return key;
+};
+const cmpArrays = (a, b) => { for (let i = 0; i < Math.max(a.length, b.length); i++) { const d = (a[i] ?? -1) - (b[i] ?? -1); if (d) return d; } return 0; };
+const cmpText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+export const COLLATIONS = {
+  utf8mb4_0900_ai_ci: { compare: (a, b) => cmpText(fold(a), fold(b)), rule: 'ignores accents and case: Ć sorts as C, Đ as D' },
+  utf8mb4_bs_0900_ai_ci: { compare: (a, b) => cmpArrays(bsKey(a), bsKey(b)), rule: 'follows the Bosnian alphabet: C, Č, Ć, D, Dž, Đ … L, Lj … S, Š' },
+  utf8mb4_bin: { compare: cmpText, rule: 'compares the bytes, so every accented letter comes after all plain ones' },
+};
+
+const INT_RANGES = { tinyint: [-128, 127, 255], smallint: [-32768, 32767, 65535], int: [-2147483648, 2147483647, 4294967295] };
+const validDate = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s); if (!m) return false; const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])); return d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3]; };
+
+// Checks one value against a column type like strict-mode MySQL. Returns { value } or { error, message, why }.
+export function castValue(col, raw) {
+  if (raw === null || raw === undefined) return { value: null };
+  const t = col.type;
+  let m;
+  if ((m = /^(tinyint|smallint|int)( unsigned)?$/.exec(t))) {
+    const n = Number(raw);
+    const [lo, hi, uhi] = INT_RANGES[m[1]];
+    const [min, max] = m[2] ? [0, uhi] : [lo, hi];
+    if (!Number.isFinite(n) || n < min || n > max) return { error: 1264, message: `Out of range value for column '${col.name}'`, why: `${t.toUpperCase()} holds ${min} to ${max}` };
+    return { value: Math.round(n) };
+  }
+  if ((m = /^decimal\((\d+),(\d+)\)$/.exec(t))) {
+    const [p, s] = [+m[1], +m[2]];
+    const n = Number(raw);
+    const rounded = Math.sign(n) * Math.round(Math.abs(n) * 10 ** s + 1e-9) / 10 ** s;   // half away from zero
+    const before = String(Math.trunc(Math.abs(rounded))).replace(/^0$/, '').length;
+    if (before > p - s) return { error: 1264, message: `Out of range value for column '${col.name}'`, why: `it rounds to ${rounded.toFixed(s)}, which needs ${before} digits before the point, and ${t.toUpperCase()} allows ${p - s}` };
+    return { value: rounded.toFixed(s) };
+  }
+  if ((m = /^(var)?char\((\d+)\)$/.exec(t))) {
+    const s = String(raw);
+    if ([...s].length > +m[2]) return { error: 1406, message: `Data too long for column '${col.name}'`, why: `${[...s].length} characters, and ${t.toUpperCase()} allows ${m[2]}` };
+    return { value: s };
+  }
+  if (t === 'date') return validDate(String(raw)) ? { value: String(raw) } : { error: 1292, message: `Incorrect date value: '${raw}'`, why: 'that day is not on the calendar' };
+  if (t === 'datetime' || t === 'timestamp') {
+    const [d, time = '00:00:00'] = String(raw).split(' ');
+    if (!validDate(d)) return { error: 1292, message: `Incorrect datetime value: '${raw}'`, why: 'that day is not on the calendar' };
+    const v = `${d} ${time}`;
+    if (t === 'timestamp' && (v > '2038-01-19 03:14:07' || v < '1970-01-01 00:00:01')) return { error: 1292, message: `Incorrect datetime value: '${raw}'`, why: 'TIMESTAMP ends on 2038-01-19' };
+    return { value: v };
+  }
+  if ((m = /^enum\((.*)\)$/.exec(t))) {
+    const allowed = m[1].split(',').map(x => x.trim().replace(/^'|'$/g, ''));
+    return allowed.includes(raw) ? { value: raw } : { error: 1265, message: `Data truncated for column '${col.name}'`, why: `'${raw}' is not in the list` };
+  }
+  return { value: raw };
+}
+
+// ---------- helpers ----------
+const tableOf = (state, name) => { const t = state.tables.find(t => t.name === name); if (!t) throw new Error(`no table ${name}`); return t; };
+const q = v => (v === null || v === undefined ? 'NULL' : typeof v === 'number' ? String(v) : `'${v}'`);
+const label = row => (row.id !== undefined ? `Row ${row.id}` : 'This row');
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const condSql = c => {
+  const col = c.fn ? `${c.fn.toUpperCase()}(${c.col})` : c.col;
+  if (c.cmp === 'between') return `${col} BETWEEN ${q(c.from)} AND ${q(c.to)}`;
+  if (c.cmp === 'in') return `${col} IN (${c.values.map(q).join(', ')})`;
+  if (c.cmp === 'like') return `${col} LIKE ${q(c.pattern)}${c.collation ? ` COLLATE ${c.collation}` : ''}`;
+  if (c.cmp === 'isnull') return `${col} IS NULL`;
+  if (c.cmp === '=null') return `${col} = NULL`;
+  return `${col} ${c.cmp} ${q(c.value)}`;
+};
+export const whereSql = conds => (conds?.length ? `WHERE ${conds.map(condSql).join(' AND ')}` : '');
+
+const isDay = v => /^\d{4}-\d{2}-\d{2}$/.test(v);
+const likeRe = (p, bin) => new RegExp(`^${(bin ? p : fold(p)).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*').replace(/_/g, '.')}$`);
+const eq = (a, b) => (typeof a === 'string' && typeof b === 'string' ? fold(a) === fold(b) : Number(a) === Number(b));
+
+// Tests one condition on one row, and says in words what it saw.
+function test(t, row, c) {
+  const col = t.cols.find(x => x.name === c.col);
+  let v = row[c.col];
+  if (c.fn === 'date' && v) v = String(v).slice(0, 10);
+  const show = `${c.fn ? `${c.fn.toUpperCase()}(${c.col})` : c.col} is ${q(v)}`;
+  switch (c.cmp) {
+    case '=': return { ok: eq(v, c.value), why: show };
+    case '<>': return { ok: v !== null && !eq(v, c.value), why: show };
+    case '>': return { ok: Number(v) > Number(c.value), why: show };
+    case '<': return { ok: Number(v) < Number(c.value), why: show };
+    case 'between': {
+      const asDt = x => (!c.fn && col?.type === 'datetime' && isDay(x) ? `${x} 00:00:00` : x);
+      const ok = v !== null && (typeof v === 'string' ? v >= asDt(c.from) && v <= asDt(c.to) : v >= c.from && v <= c.to);
+      const note = !c.fn && col?.type === 'datetime' && isDay(c.to) ? `, and the upper bound means ${asDt(c.to)}` : '';
+      return { ok, why: show + note };
+    }
+    case 'in': return { ok: c.values.some(x => eq(v, x)), why: show };
+    case 'like': {
+      const bin = c.collation === 'utf8mb4_bin';
+      return { ok: likeRe(c.pattern, bin).test(bin ? String(v) : fold(v)), why: show + (bin ? ' (compared byte by byte)' : ' (accents ignored)') };
+    }
+    case 'isnull': return { ok: v === null, why: show };
+    case '=null': return { ok: false, why: `${show}, and NULL = anything is unknown, never true` };
+    default: throw new Error(`unknown comparison ${c.cmp}`);
+  }
+}
+const matches = (t, row, conds = []) => {
+  const results = conds.map(c => test(t, row, c));
+  return { ok: results.every(r => r.ok), why: results.map(r => r.why).join(', ') };
+};
+
+// A run collects steps; every step snapshots the state, so the player can move back and forth freely.
+function recorder(state, op, title, pseudocode) {
+  const r = {
+    op, title, heading: title, pseudocode, state, steps: [], ok: true, message: '',
+    complexity: { time: '–', space: '–', why: '' },
+    step(text, line, roles = {}) { r.steps.push({ state: clone(state), roles: clone(roles), text, line }); },
+    fail(text, line, roles, code, message) {
+      r.ok = false;
+      r.error = code;
+      r.message = `ERROR ${code}: ${message}`;
+      r.step(`${text} MySQL answers ERROR ${code}: ${message}.`, line, { ...roles, error: r.message });
+      return r;
+    },
+  };
+  return r;
+}
+
+// ---------- operations ----------
+const OPS = {
+  // A still picture with one sentence, used by segments that only talk.
+  show(state, { text = 'The tables as they are.' }) {
+    const r = recorder(state, 'show', 'The tables', []);
+    r.step(text, -1);
+    return r;
+  },
+
+  // Week 1: the same row first as bare data, then with its column names (information).
+  context(state, { table, row = 0 }) {
+    const t = tableOf(state, table);
+    const values = (t.show || t.cols.map(c => c.name)).map(c => t.rows[row][c]);
+    const r = recorder(state, 'context', 'Data, then information', [`SELECT * FROM ${table}`, `WHERE id = ${t.rows[row].id};`]);
+    const hl = { rows: { [table]: { [row]: 'match' } } };
+    r.step(`One row, column names hidden: ${values.join(' | ')}. On their own these are just values: data.`, 1, { ...hl, hideHeaders: table });
+    r.step('Now show the column names. The same values answer a question: who, when, how long, how much. That is information.', 0, hl);
+    r.complexity = { time: '1 row read', space: '1 row', why: 'Context turns data into information.' };
+    return r;
+  },
+
+  // Weeks 1 and 2: follow a foreign key from a child row to the one parent row it points at.
+  follow(state, { table, id, col }) {
+    const t = tableOf(state, table);
+    const fk = t.cols.find(c => c.name === col).fk;
+    const ci = t.rows.findIndex(x => x.id === id);
+    const value = t.rows[ci][col];
+    const pi = tableOf(state, fk.table).rows.findIndex(x => x[fk.col] === value);
+    const r = recorder(state, 'follow', `Follow ${table}.${col}`, [`SELECT * FROM ${table} WHERE id = ${id};`, `SELECT * FROM ${fk.table} WHERE ${fk.col} = ${value};`]);
+    r.step(`${label(t.rows[ci])} of ${table} stores ${col} = ${value}: not a name, just the key of a ${fk.table} row.`, 0, { rows: { [table]: { [ci]: 'match' } }, cols: { [table]: [col] } });
+    r.step(`Look up ${fk.col} = ${value} in ${fk.table}: that row holds the details, stored once.`, 1, { rows: { [table]: { [ci]: 'match' }, [fk.table]: { [pi]: 'parent' } }, cols: { [table]: [col], [fk.table]: [fk.col] } });
+    r.complexity = { time: '2 rows read', space: '1 row', why: 'A foreign key points at exactly one parent row.' };
+    return r;
+  },
+
+  // Weeks 1, 6, 7: read rows one by one and keep those that pass WHERE.
+  where(state, { table, conds = [], select, order, limit, offset = 0 }) {
+    const t = tableOf(state, table);
+    const cols = select || t.show || t.cols.map(c => c.name);
+    const sql = [`SELECT ${select ? select.join(', ') : '*'} FROM ${table}`, whereSql(conds) || '-- no WHERE: every row'];
+    if (order) sql.push(`ORDER BY ${order.col}${order.desc ? ' DESC' : ''}${order.then ? `, ${order.then}` : ''}`);
+    if (limit) sql.push(`LIMIT ${limit}${offset ? ` OFFSET ${offset}` : ''}`);
+    sql[sql.length - 1] += ';';
+    const r = recorder(state, 'where', whereSql(conds) || 'Every row', sql);
+    const marks = {}, hits = [];
+    r.step(`There is no index to use, so MySQL reads ${table} from the first row to the last.`, 0, {});
+    t.rows.forEach((row, i) => {
+      const m = matches(t, row, conds);
+      marks[i] = 'scan';
+      r.step(`${label(row)}: ${m.why || 'no condition'}.${m.ok ? ' It passes.' : ' Skip it.'}`, 1, { rows: { [table]: { ...marks } }, read: i + 1 });
+      marks[i] = m.ok ? 'match' : 'skip';
+      if (m.ok) hits.push(row);
+    });
+    let out = hits;
+    if (order) {
+      const cmp = (a, b, col, desc) => { const x = a[col], y = b[col]; const d = typeof x === 'number' || (/^-?\d+(\.\d+)?$/.test(x) && /^-?\d+(\.\d+)?$/.test(y)) ? Number(x) - Number(y) : COLLATIONS.utf8mb4_0900_ai_ci.compare(x, y); return desc ? -d : d; };
+      out = [...hits].sort((a, b) => cmp(a, b, order.col, order.desc) || (order.then ? cmp(a, b, order.then, false) : 0));
+    }
+    if (limit) out = out.slice(offset, offset + limit);
+    state.output = { title: 'Result', cols, rows: out.map(row => Object.fromEntries(cols.map(c => [c, row[c]]))) };
+    r.step(`${hits.length} of ${t.rows.length} rows pass${order ? `, sorted by ${order.col}` : ''}${limit ? `; LIMIT keeps ${out.length}` : ''}. MySQL read all ${t.rows.length} rows to find them.`, sql.length - 1, { rows: { [table]: { ...marks } }, read: t.rows.length });
+    r.result = out;
+    r.complexity = { time: `${t.rows.length} rows read`, space: `${plural(out.length, 'row')} returned`, why: 'Without an index, WHERE looks at every row.' };
+    r.message = `${plural(out.length, 'row')} returned, ${t.rows.length} read.`;
+    return r;
+  },
+
+  // Week 6: the same search through an index: a sorted copy of one column, each entry pointing at its row.
+  indexLookup(state, { table, col, value, name }) {
+    const t = tableOf(state, table);
+    const entries = t.rows.map((row, i) => ({ v: row[col], row: i })).sort((a, b) => COLLATIONS.utf8mb4_0900_ai_ci.compare(a.v, b.v) || a.row - b.row);
+    state.index = { name, table, col, entries: entries.map(e => ({ v: e.v, id: t.rows[e.row].id })) };
+    const r = recorder(state, 'indexLookup', `Index lookup on ${col}`, [`CREATE INDEX ${name} ON ${table} (${col});`, `SELECT * FROM ${table} WHERE ${col} = ${q(value)};`]);
+    r.step(`The index ${name} keeps every ${col} sorted, each entry pointing at its row.`, 0, {});
+    const first = entries.findIndex(e => eq(e.v, value));
+    const hits = entries.filter(e => eq(e.v, value));
+    r.step(`Because it is sorted, MySQL jumps straight to the first ${q(value)} instead of starting at row 1.`, 1, { index: { [first]: 'match' } });
+    const marks = {}, ix = {};
+    hits.forEach((e, k) => {
+      ix[first + k] = 'match';
+      marks[e.row] = 'match';
+      r.step(`Entry ${k + 1}: follow its pointer to ${label(t.rows[e.row]).toLowerCase()}.`, 1, { index: { ...ix }, rows: { [table]: { ...marks } }, read: k + 1 });
+    });
+    const after = first + hits.length;
+    if (after < entries.length) ix[after] = 'skip';
+    r.step(`${after < entries.length ? `The next entry is ${q(entries[after].v)}, so the matches are over.` : 'That is the end of the index.'} ${hits.length} rows read instead of ${t.rows.length}.`, 1, { index: { ...ix }, rows: { [table]: { ...marks } }, read: hits.length });
+    r.read = hits.length;
+    r.complexity = { time: `${hits.length} rows read`, space: `${plural(hits.length, 'row')} returned`, why: 'EXPLAIN shows type = ref: the index found the rows.' };
+    r.message = `${hits.length} rows read through the index (EXPLAIN type = ref).`;
+    return r;
+  },
+
+  // Weeks 3, 4, 6, 7: insert one row and check it the way InnoDB does: types, NOT NULL and CHECK first,
+  // then the AUTO_INCREMENT id is handed out, then UNIQUE and foreign keys. A row refused after that
+  // point has used up its id (observed: a duplicate email skips id 7; a NULL last name does not).
+  insert(state, { table, row: given, checks = [], upsert }) {
+    const t = tableOf(state, table);
+    const named = Object.keys(given);
+    const r = recorder(state, 'insert', `INSERT INTO ${table}`, [`INSERT INTO ${table} (${named.join(', ')})`, `VALUES (${named.map(k => q(given[k])).join(', ')})${upsert ? ' AS new' : ';'}`, ...(upsert ? [`ON DUPLICATE KEY UPDATE ${upsert.map(c => `${c} = new.${c}`).join(', ')};`] : [])]);
+    const row = {};
+    const hot = cols => ({ cols: { [table]: cols } });
+    for (const col of t.cols) {
+      if (col.ai && given[col.name] === undefined) continue;
+      if (!(col.name in given)) {
+        if (col.default !== undefined) { row[col.name] = col.default; continue; }
+        if (col.notNull) return r.fail(`No value for ${col.name}, and it has no DEFAULT.`, 0, hot([col.name]), 1364, `Field '${col.name}' doesn't have a default value`);
+        row[col.name] = null;
+        continue;
+      }
+      if (given[col.name] === null && col.notNull) return r.fail(`${col.name} is NULL, but the column is NOT NULL.`, 1, hot([col.name]), 1048, `Column '${col.name}' cannot be null`);
+      const c = castValue(col, given[col.name]);
+      if (c.error) return r.fail(`${q(given[col.name])} does not fit ${col.name} ${col.type.toUpperCase()}: ${c.why}.`, 1, hot([col.name]), c.error, c.message);
+      if (String(c.value) !== String(given[col.name])) r.step(`${q(given[col.name])} fits ${col.name} ${col.type.toUpperCase()}, but is stored as ${q(c.value)}. No error.`, 1, hot([col.name]));
+      row[col.name] = c.value;
+    }
+    for (const ch of checks) {
+      const v = row[ch.col];
+      if (!(v >= ch.min && v <= ch.max)) return r.fail(`${ch.col} = ${v} breaks ${ch.name}: ${ch.col} BETWEEN ${ch.min} AND ${ch.max}.`, 1, hot([ch.col]), 3819, `Check constraint '${ch.name}' is violated`);
+    }
+    const ai = t.cols.find(c => c.ai);
+    if (ai && row[ai.name] === undefined) {
+      row[ai.name] = t.nextId++;
+      r.step(`Types, NOT NULL and CHECK pass. AUTO_INCREMENT hands out id ${row[ai.name]} now, before the keys are checked.`, 1, hot([ai.name]));
+    }
+    for (const col of t.cols.filter(c => c.unique)) {
+      const dup = t.rows.findIndex(x => eq(x[col.name], row[col.name]));
+      if (dup < 0) continue;
+      if (upsert) {
+        const changed = upsert.filter(c => String(t.rows[dup][c]) !== String(row[c]));
+        changed.forEach(c => { t.rows[dup][c] = row[c]; });
+        r.rowCount = changed.length ? 2 : 0;
+        r.step(changed.length ? `${col.name} ${q(row[col.name])} already exists, so that row is updated instead: ${changed.map(c => `${c} = ${q(row[c])}`).join(', ')}. ROW_COUNT() = 2.` : `${col.name} ${q(row[col.name])} already exists and nothing would change. ROW_COUNT() = 0.`, 2, { rows: { [table]: { [dup]: changed.length ? 'new' : 'match' } }, cols: { [table]: changed } });
+        r.message = changed.length ? 'Updated the existing row (ROW_COUNT 2).' : 'Nothing changed (ROW_COUNT 0).';
+        r.complexity = { time: '1 row', space: '–', why: `Id ${row[ai.name]} was used up anyway.` };
+        return r;
+      }
+      return r.fail(`${col.name} ${q(row[col.name])} is already in ${label(t.rows[dup]).toLowerCase()}, and ${col.name} is UNIQUE.${ai ? ` Id ${row[ai.name]} stays used up.` : ''}`, 1, { rows: { [table]: { [dup]: 'reject' } }, cols: { [table]: [col.name] } }, 1062, `Duplicate entry '${row[col.name]}' for key '${table}.${col.name}'`);
+    }
+    for (const col of t.cols.filter(c => c.fk)) {
+      const p = state.tables.find(x => x.name === col.fk.table);
+      if (row[col.name] === null || !p) continue;
+      const pi = p.rows.findIndex(x => x[col.fk.col] === row[col.name]);
+      if (pi < 0) return r.fail(`${col.name} = ${row[col.name]}, but ${p.name} has no ${col.fk.col} = ${row[col.name]}.`, 1, { cols: { [table]: [col.name], [p.name]: [col.fk.col] } }, 1452, `Cannot add or update a child row: a foreign key constraint fails (${col.fk.name})`);
+      r.step(`${col.name} = ${row[col.name]} exists in ${p.name}, so ${col.fk.name} is satisfied.`, 1, { rows: { [p.name]: { [pi]: 'parent' } }, cols: { [table]: [col.name] } });
+    }
+    if (t.rows.length >= MAX_ROWS) return r.fail('This table is full for the playground.', 0, {}, 0, 'Reset to try again');
+    t.rows.push(row);
+    r.rowCount = 1;
+    r.insertId = ai ? row[ai.name] : undefined;
+    r.step(`Stored as a new row${ai ? ` with id ${row[ai.name]}` : ''}. ROW_COUNT() = 1.`, upsert ? 2 : 1, { rows: { [table]: { [t.rows.length - 1]: 'new' } } });
+    r.message = `Inserted${ai ? ` with id ${row[ai.name]}` : ''}.`;
+    r.complexity = { time: '1 row', space: '1 row added', why: 'Every rule passed.' };
+    return r;
+  },
+
+  // Weeks 4 and 7: delete matching rows; each child foreign key decides: RESTRICT refuses, CASCADE follows.
+  delete(state, { table, conds = [] }) {
+    const t = tableOf(state, table);
+    const r = recorder(state, 'delete', `DELETE FROM ${table}`, [`DELETE FROM ${table}`, `${whereSql(conds) || '-- no WHERE: every row'};`]);
+    const victims = t.rows.filter(row => matches(t, row, conds).ok);
+    const marks = Object.fromEntries(t.rows.map((row, i) => [i, victims.includes(row) ? 'reject' : null]).filter(([, v]) => v));
+    r.step(`${plural(victims.length, 'row')} match${victims.length === 1 ? 'es' : ''} the WHERE.`, 1, { rows: { [table]: { ...marks } } });
+    const cascades = [];
+    for (const c of state.tables) for (const col of c.cols.filter(x => x.fk?.table === table)) {
+      const keys = victims.map(row => row[col.fk.col]);
+      const hit = c.rows.map((row, i) => [row, i]).filter(([row]) => keys.includes(row[col.name]));
+      if (!hit.length) continue;
+      const kid = (cls) => Object.fromEntries(hit.map(([, i]) => [i, cls]));
+      if ((col.fk.onDelete || 'restrict') === 'restrict') return r.fail(`${plural(hit.length, `${c.name} row`)} still point here through ${col.fk.name}, which uses RESTRICT. Nothing is deleted.`, 1, { rows: { [table]: { ...marks }, [c.name]: kid('reject') }, cols: { [c.name]: [col.name] } }, 1451, `Cannot delete or update a parent row: a foreign key constraint fails (${col.fk.name})`);
+      r.step(`${col.fk.name} uses CASCADE, so the ${plural(hit.length, `${c.name} row`)} pointing here go too.`, 1, { rows: { [table]: { ...marks }, [c.name]: kid('deleted') }, cols: { [c.name]: [col.name] } });
+      cascades.push([c, hit.map(([row]) => row)]);
+    }
+    for (const [c, rows] of cascades) c.rows = c.rows.filter(row => !rows.includes(row));
+    t.rows = t.rows.filter(row => !victims.includes(row));
+    r.rowCount = victims.length;
+    r.step(`Deleted ${plural(victims.length, 'row')} from ${table}${cascades.length ? ` and ${cascades.reduce((n, [, rows]) => n + rows.length, 0)} from ${cascades.map(([c]) => c.name).join(', ')}` : ''}. ROW_COUNT() = ${victims.length}.`, 1, {});
+    r.message = `Deleted ${plural(victims.length, 'row')}.`;
+    r.complexity = { time: '–', space: `${plural(victims.length, 'row')} removed`, why: 'RESTRICT protects records; CASCADE removes rows that mean nothing alone.' };
+    return r;
+  },
+
+  // Week 7: update matching rows; with safe updates on, a WHERE without a key column is refused.
+  update(state, { table, set, conds = [], safe = false }) {
+    const t = tableOf(state, table);
+    const setSql = Object.entries(set).map(([c, v]) => `${c} = ${v && v.mul ? `${c} * ${v.mul}` : q(v)}`).join(', ');
+    const r = recorder(state, 'update', `UPDATE ${table}`, [...(safe ? ['SET sql_safe_updates = 1;'] : []), `UPDATE ${table} SET ${setSql}`, `${whereSql(conds) || '-- no WHERE: every row'};`]);
+    const L = safe ? 1 : 0;
+    if (safe && !conds.some(c => c.col === 'id')) return r.fail('Safe updates are on, and this WHERE uses no key column.', L + 1, {}, 1175, 'You are using safe update mode and you tried to update a table without a WHERE that uses a KEY column');
+    const marks = {};
+    let n = 0;
+    t.rows.forEach((row, i) => {
+      const m = matches(t, row, conds);
+      if (!m.ok) { marks[i] = 'skip'; return; }
+      for (const [c, v] of Object.entries(set)) row[c] = castValue(t.cols.find(x => x.name === c), v && v.mul ? Number(row[c]) * v.mul : v).value;
+      marks[i] = 'new';
+      n++;
+      r.step(`${label(row)} matches (${m.why || 'no WHERE'}): ${Object.keys(set).map(c => `${c} is now ${q(row[c])}`).join(', ')}.`, L + 1, { rows: { [table]: { ...marks } }, cols: { [table]: Object.keys(set) } });
+    });
+    r.rowCount = n;
+    r.step(`ROW_COUNT() = ${n}: ${n === t.rows.length ? 'every row changed' : `${n} of ${t.rows.length} rows changed`}.`, L + 1, { rows: { [table]: { ...marks } }, cols: { [table]: Object.keys(set) } });
+    r.message = `${plural(n, 'row')} changed.`;
+    r.complexity = { time: `${t.rows.length} rows read`, space: `${plural(n, 'row')} changed`, why: 'Run the same WHERE as a SELECT first.' };
+    return r;
+  },
+
+  // Week 5: empty a table with DELETE or TRUNCATE (optionally inside a transaction that is rolled back),
+  // then insert one row to see where AUTO_INCREMENT continues.
+  empty(state, { table, how, rollback = false, thenInsert }) {
+    const t = tableOf(state, table);
+    const sql = [...(rollback ? ['START TRANSACTION;'] : []), how === 'truncate' ? `TRUNCATE TABLE ${table};` : `DELETE FROM ${table};`, ...(rollback ? ['ROLLBACK;'] : []), ...(thenInsert ? [`INSERT INTO ${table} (${Object.keys(thenInsert).join(', ')}) VALUES (${Object.values(thenInsert).map(q).join(', ')});`] : [])];
+    const r = recorder(state, 'empty', how === 'truncate' ? 'TRUNCATE TABLE' : 'DELETE every row', sql);
+    let L = 0;
+    const saved = clone(t);
+    if (rollback) r.step('START TRANSACTION: from here on, changes can be undone with ROLLBACK.', L++, {});
+    if (how === 'truncate') {
+      t.rows = [];
+      t.nextId = 1;
+      r.step('TRUNCATE is DDL: it empties the table in one go, resets AUTO_INCREMENT to 1, and commits on the spot.', L, {});
+    } else {
+      const marks = {};
+      saved.rows.forEach((row, i) => { marks[i] = 'deleted'; r.step(`DELETE removes ${label(row).toLowerCase()}, one row at a time.`, L, { rows: { [table]: { ...marks } } }); });
+      t.rows = [];
+      r.step(`The table is empty, but the counter keeps going: the next id is still ${t.nextId}.`, L, {});
+    }
+    L++;
+    if (rollback && how === 'truncate') r.step('ROLLBACK has nothing to undo: TRUNCATE already committed. The rows are gone for good.', L++, {});
+    if (rollback && how !== 'truncate') { Object.assign(t, clone(saved)); r.step(`ROLLBACK undoes the DELETE: all ${t.rows.length} rows are back.`, L++, { rows: { [table]: Object.fromEntries(t.rows.map((_, i) => [i, 'new'])) } }); }
+    if (thenInsert) {
+      const row = { id: t.nextId++, ...thenInsert };
+      t.rows.push(row);
+      r.insertId = row.id;
+      r.step(`The new row gets id ${row.id}.`, L, { rows: { [table]: { [t.rows.length - 1]: 'new' } } });
+    }
+    r.rowsLeft = t.rows.length;
+    r.message = thenInsert ? `New id: ${r.insertId}.` : `${plural(t.rows.length, 'row')} left.`;
+    r.complexity = { time: how === 'truncate' ? 'all at once' : 'row by row', space: `${plural(t.rows.length, 'row')} left`, why: how === 'truncate' ? 'DDL: no ROLLBACK, counter reset.' : 'DML: can be rolled back, counter continues.' };
+    return r;
+  },
+
+  // Week 4: ORDER BY under one collation, placing one name at a time into the sorted result.
+  sort(state, { table, col, collation }) {
+    const t = tableOf(state, table);
+    const c = COLLATIONS[collation];
+    const r = recorder(state, 'sort', `COLLATE ${collation}`, [`SELECT ${col} FROM ${table}`, `ORDER BY ${col} COLLATE ${collation};`]);
+    r.step(`This collation ${c.rule}.`, 1, { cols: { [table]: [col] } });
+    const sorted = [];
+    t.rows.forEach((row, i) => {
+      const at = sorted.findIndex(x => c.compare(row[col], x[col]) < 0);
+      const pos = at < 0 ? sorted.length : at;
+      sorted.splice(pos, 0, row);
+      state.output = { title: `Sorted (${collation})`, cols: [col], rows: sorted.map(x => ({ [col]: x[col] })) };
+      r.step(`${row[col]} goes ${at < 0 ? 'last so far' : `before ${sorted[pos + 1][col]}`}.`, 1, { rows: { [table]: { [i]: 'match' } }, out: { [pos]: 'new' } });
+    });
+    r.order = sorted.map(x => x[col]);
+    r.step(`Result: ${r.order.join(', ')}.`, 1, {});
+    r.message = r.order.join(', ');
+    r.complexity = { time: `${t.rows.length} rows`, space: `${t.rows.length} rows`, why: c.rule };
+    return r;
+  },
+
+  // Week 2, 1NF: a cell holding a list becomes one row per value.
+  explode(state, { table, col, sep = ', ' }) {
+    const t = tableOf(state, table);
+    const r = recorder(state, 'explode', `1NF: split the ${col} lists`, ['-- 1NF: is every cell one value?', `-- split the ${col} lists into rows`]);
+    const lists = Object.fromEntries(t.rows.map((row, i) => [i, String(row[col]).includes(sep.trim())]).filter(([, v]) => v).map(([i]) => [i, 'list']));
+    r.step(`${plural(Object.keys(lists).length, 'cell')} in ${col} hold a list. The database sees each as one string, so it cannot count them.`, 0, { rows: { [table]: lists }, cols: { [table]: [col] } });
+    const out = [], marks = {};
+    t.rows.forEach(row => String(row[col]).split(sep).forEach((v, k) => { out.push({ ...row, [col]: v.trim() }); if (k) marks[out.length - 1] = 'new'; }));
+    t.rows = out;
+    r.step(`Each value gets its own row: ${out.length} rows now. Every cell is atomic, but the other columns repeat even more.`, 1, { rows: { [table]: marks } });
+    r.rowsAfter = out.length;
+    r.complexity = { time: '–', space: `${out.length} rows`, why: '1NF fixes the shape, not the repetition.' };
+    return r;
+  },
+
+  // Week 2, 2NF/3NF: columns that depend on another column move to their own table, one row per key.
+  // Two different values for the same key are an update anomaly, and the step shows them in red.
+  split(state, { table, key, cols, into, fkCol }) {
+    const t = tableOf(state, table);
+    const r = recorder(state, 'split', `${key} → ${cols.join(', ')}`, [`-- ${key} → ${cols.join(', ')}`, `CREATE TABLE ${into} (id, ${[key, ...cols].join(', ')});`, `-- ${table} keeps only ${fkCol}`]);
+    r.step(`${cols.join(' and ')} describe${cols.length === 1 ? 's' : ''} the ${key}, not this row: ${key} → ${cols.join(', ')}.`, 0, { cols: { [table]: [key, ...cols] } });
+    const parent = [], conflicts = {};
+    t.rows.forEach((row, i) => {
+      const found = parent.find(p => p[key] === row[key]);
+      if (!found) parent.push({ id: parent.length + 1, [key]: row[key], ...Object.fromEntries(cols.map(c => [c, row[c]])) });
+      else if (cols.some(c => found[c] !== row[c])) conflicts[i] = 'conflict';
+    });
+    if (Object.keys(conflicts).length) r.step(`Trouble: the same ${key} has a different ${cols.join('/')} in the red row. That is the update anomaly: one copy was changed, the others were not.`, 0, { rows: { [table]: conflicts }, cols: { [table]: cols } });
+    state.tables.push({ name: into, cols: [{ name: 'id', type: 'int unsigned', ai: true }, ...[key, ...cols].map(name => ({ name, type: 'varchar(60)' }))], rows: parent, nextId: parent.length + 1 });
+    r.step(`${into} gets one row per ${key}: ${plural(parent.length, 'row')}, each fact stored once.`, 1, { rows: { [into]: Object.fromEntries(parent.map((_, i) => [i, 'new'])) } });
+    t.rows = t.rows.map(row => { const rest = { ...row }; const k = rest[key]; [key, ...cols].forEach(c => delete rest[c]); return { ...rest, [fkCol]: parent.find(p => p[key] === k).id }; });
+    t.cols = [...t.cols.filter(c => c.name !== key && !cols.includes(c.name)), { name: fkCol, type: 'int unsigned', fk: { table: into, col: 'id', name: `${table}_${into}_fk` } }];
+    if (t.show) t.show = [...t.show.filter(c => c !== key && !cols.includes(c)), fkCol];
+    r.step(`${table} keeps only ${fkCol}, a foreign key to ${into}.`, 2, { cols: { [table]: [fkCol] } });
+    r.conflicts = Object.keys(conflicts).length;
+    r.newRows = parent.length;
+    r.complexity = { time: '–', space: `${plural(parent.length, 'row')} in ${into}`, why: 'Each fact gets one home.' };
+    return r;
+  },
+
+  // Week 6: may this account run this statement? Rights are checked per table, then per column.
+  grant(state, { user, grants, action }) {
+    const name = `grants for ${user}`;
+    state.tables = [{ name, cols: [{ name: 'privilege', type: 'varchar(40)' }, { name: 'on', type: 'varchar(40)' }], rows: grants.map(g => ({ privilege: g.cols ? `${g.priv} (${g.cols.join(', ')})` : g.priv, on: g.on })) }, ...state.tables.filter(t => t.name !== name)];
+    const g = state.tables[0];
+    const tbl = action.table.split('.').pop();
+    const sql = action.priv === 'SELECT' ? `SELECT COUNT(*) FROM ${tbl};` : `UPDATE ${tbl} SET ${action.col} = ${q(action.value)} WHERE id = ${action.id};`;
+    const r = recorder(state, 'grant', `${action.priv} as ${user}`, [`-- logged in as '${user}'`, sql]);
+    r.step(`${user} asks for ${action.priv}${action.col ? ` on the column ${action.col}` : ''} of ${tbl}. MySQL checks the grants first.`, 1, {});
+    const db = action.table.split('.')[0];
+    const covers = x => x.priv === action.priv && (x.on === `${db}.*` || x.on === action.table);
+    const whole = grants.findIndex(x => covers(x) && !x.cols);
+    const col = grants.findIndex(x => covers(x) && x.cols?.includes(action.col));
+    const other = grants.findIndex(x => covers(x) && x.cols);
+    if (whole >= 0 || col >= 0) {
+      const i = whole >= 0 ? whole : col;
+      r.step(`Allowed by GRANT ${g.rows[i].privilege} ON ${g.rows[i].on}.`, 1, { rows: { [name]: { [i]: 'match' } } });
+      r.message = 'Allowed.';
+      r.complexity = { time: '–', space: '–', why: 'Least privilege: only what the job needs.' };
+      return r;
+    }
+    if (other >= 0) return r.fail(`${user} may only change ${grants[other].cols.join(', ')}, not ${action.col}.`, 1, { rows: { [name]: { [other]: 'reject' } } }, 1143, `${action.priv} command denied to user '${user}' for column '${action.col}'`);
+    return r.fail(`No grant covers ${action.priv} on ${tbl}.`, 1, { rows: { [name]: Object.fromEntries(g.rows.map((_, i) => [i, 'skip'])) } }, 1142, `${action.priv} command denied to user '${user}' for table '${tbl}'`);
+  },
+
+  // Week 3: add up a FLOAT column and a DECIMAL column holding the same values.
+  sum(state, { table, cols }) {
+    const t = tableOf(state, table);
+    const r = recorder(state, 'sum', `SUM(${cols.join('), SUM(')})`, [`SELECT ${cols.map(c => `SUM(${c})`).join(', ')}`, `FROM ${table};`]);
+    const totals = {};
+    for (const c of cols) {
+      const col = t.cols.find(x => x.name === c);
+      if (col.type === 'float') {
+        totals[c] = String(t.rows.reduce((s, row) => s + Math.fround(Number(row[c])), 0));
+        r.step(`${c} is FLOAT: each 0.1 is stored as the nearest binary fraction, ${Math.fround(0.1)}. Their sum is ${totals[c]}.`, 0, { cols: { [table]: [c] } });
+      } else {
+        const s = +col.type.match(/,(\d+)\)/)[1];
+        totals[c] = String(t.rows.reduce((sum, row) => sum + Math.round(Number(row[c]) * 10 ** s), 0) / 10 ** s);
+        r.step(`${c} is ${col.type.toUpperCase()}: stored digit by digit, so the sum is exactly ${totals[c]}.`, 0, { cols: { [table]: [c] } });
+      }
+    }
+    state.output = { title: 'Result', cols: cols.map(c => `SUM(${c})`), rows: [Object.fromEntries(cols.map(c => [`SUM(${c})`, totals[c]]))] };
+    r.step('Money, and anything you compare with =, belongs in DECIMAL.', 1, {});
+    r.totals = totals;
+    r.complexity = { time: `${t.rows.length} rows`, space: '1 row', why: 'FLOAT is approximate; DECIMAL is exact.' };
+    return r;
+  },
+};
+
+export const operations = Object.keys(OPS);
+
+// Lessons pass one object of arguments. The playground passes plain numbers, which lessons map with `playground.ops`.
+export function run(op, state, args = []) {
+  const fn = OPS[op];
+  if (!fn) throw new Error(`unknown operation ${op}`);
+  const next = clone(state);
+  next.output = null;
+  next.index = null;
+  return fn(next, args[0] && typeof args[0] === 'object' ? args[0] : {});
+}

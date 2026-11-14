@@ -39,6 +39,27 @@ await test('every lesson has objective, question, terms, walkthrough, lab, 3 che
   }
 });
 
+await test('every lesson is animated: segments run, the predict pause exists, playground buttons and ops match', () => {
+  for (const { w, l } of lessons) {
+    assert.ok(l.segments.length >= 4, `${w.path} segments`);
+    for (const seg of l.segments) {
+      assert.ok(seg.id && seg.title && seg.say.length && seg.setup, `${w.path} ${seg.id}`);
+      if (seg.run) assert.ok(l.engine.run(seg.run.op, l.engine.create(seg.setup), seg.run.args).steps.length, `${w.path} ${seg.id} runs`);
+    }
+    assert.ok(new Set(l.segments.map(s => s.id)).size === l.segments.length, `${w.path} unique segment ids`);
+    const p = l.predict, r = l.engine.run(p.run.op, l.engine.create(p.setup), p.run.args);
+    const pause = r.steps.findIndex(s => s.line === p.pauseAtLine);
+    assert.ok(pause >= 0 && pause < r.steps.length - 1, `${w.path} predict pauses before the end`);
+    assert.ok(p.answer >= 0 && p.answer < p.options.length && p.why, `${w.path} predict answer`);
+    for (const k of l.playground.kinds) assert.ok(l.engine.run(k.start, l.engine.create(k.setup)).steps.length, `${w.path} playground start`);
+    for (const b of l.playground.buttons) {
+      const setup = l.playground.kinds.find(k => !b.kinds || b.kinds.split(' ').includes(k.setup.kind)).setup;
+      const args = (b.args || '').split(' ').filter(Boolean).map(a => l.playground.fields.find(f => f.name === a).value);
+      assert.ok(l.engine.run(b.op, l.engine.create(setup), args).steps.length, `${w.path} button ${b.op}`);
+    }
+  }
+});
+
 await test('tables are rectangular (every row has one cell per column)', () => {
   for (const { w, l } of lessons) {
     const tables = [l.lab.start, ...l.lab.expected, ...(l.behind?.tables || [])];

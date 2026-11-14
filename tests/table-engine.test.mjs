@@ -1,0 +1,160 @@
+// Run with: node tests/table-engine.test.mjs
+// The tables engine must answer exactly like the real lab (MySQL 8.4, intro-db/lab/check-labs.sh),
+// and its copy of Harmony must match harmony.sql row for row.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { create, run, castValue } from '../assets/table-engine.js';
+import { harmony, sandbox, ROWS, COLUMNS } from '../intro-db/lab/harmony.js';
+
+let passed = 0;
+const test = (name, fn) => { fn(); passed++; console.log('ok -', name); };
+const db = (...tables) => create({ tables });
+const ids = r => r.result.map(x => x.id);
+
+test('harmony.js matches the INSERTs in harmony.sql', () => {
+  const sql = readFileSync(new URL('../intro-db/lab/harmony.sql', import.meta.url), 'utf8');
+  for (const [table, rows] of Object.entries(ROWS)) {
+    const block = sql.match(new RegExp(`INSERT INTO ${table} \\(([^)]*)\\) VALUES([\\s\\S]*?);`));
+    const cols = block[1].split(',').map(s => s.trim());
+    const tuples = [...block[2].matchAll(/\(([^()]*)\)/g)].map(m => m[1].match(/'[^']*'|[^,\s]+/g).map(v => v.replace(/^'|'$/g, '')));
+    assert.equal(tuples.length, rows.length, table);
+    tuples.forEach((t, i) => cols.forEach((c, k) => assert.equal(String(rows[i][c]), t[k], `${table} row ${i + 1} ${c}`)));
+    assert.deepEqual(COLUMNS[table].map(c => c.name).filter(n => n !== 'id'), cols, `${table} columns`);
+  }
+});
+
+test('collations sort the surnames like MySQL', () => {
+  const s = db(harmony('students'));
+  assert.deepEqual(run('sort', s, [{ table: 'students', col: 'last_name', collation: 'utf8mb4_0900_ai_ci' }]).order, ['Begić', 'Ćosić', 'Cvijetić', 'Đurić', 'Džeko', 'Šarić']);
+  assert.deepEqual(run('sort', s, [{ table: 'students', col: 'last_name', collation: 'utf8mb4_bs_0900_ai_ci' }]).order, ['Begić', 'Cvijetić', 'Ćosić', 'Džeko', 'Đurić', 'Šarić']);
+  assert.deepEqual(run('sort', s, [{ table: 'students', col: 'last_name', collation: 'utf8mb4_bin' }]).order, ['Begić', 'Cvijetić', 'Džeko', 'Ćosić', 'Đurić', 'Šarić']);
+});
+
+test('WHERE, ORDER BY and LIMIT return the lab rows', () => {
+  const s = db(harmony('students'), harmony('lessons'));
+  assert.deepEqual(ids(run('where', s, [{ table: 'students', conds: [{ col: 'city', cmp: '=', value: 'Sarajevo' }] }])), [1, 3, 5]);
+  assert.deepEqual(ids(run('where', s, [{ table: 'lessons', conds: [{ col: 'status', cmp: '=', value: 'done' }, { col: 'price', cmp: '>', value: 20 }], order: { col: 'price', desc: true, then: 'id' } }])), [7, 2, 5, 1]);
+  assert.deepEqual(ids(run('where', s, [{ table: 'lessons', conds: [{ col: 'starts_at', cmp: 'between', from: '2026-10-05', to: '2026-10-07' }] }])), [1, 2, 3]);
+  assert.deepEqual(ids(run('where', s, [{ table: 'lessons', conds: [{ col: 'starts_at', fn: 'date', cmp: 'between', from: '2026-10-05', to: '2026-10-07' }] }])), [1, 2, 3, 4]);
+  assert.deepEqual(ids(run('where', s, [{ table: 'students', conds: [{ col: 'last_name', cmp: 'like', pattern: 'C%' }] }])), [3, 5]);
+  assert.deepEqual(ids(run('where', s, [{ table: 'students', conds: [{ col: 'last_name', cmp: 'like', pattern: 'C%', collation: 'utf8mb4_bin' }] }])), [5]);
+  assert.equal(run('where', s, [{ table: 'lessons', conds: [{ col: 'status', cmp: '<>', value: 'done' }] }]).result.length, 3);
+  assert.equal(run('where', s, [{ table: 'students', conds: [{ col: 'city', cmp: '=null' }] }]).result.length, 0);
+  assert.deepEqual(ids(run('where', s, [{ table: 'students', order: { col: 'id' }, limit: 2, offset: 2 }])), [3, 4]);
+});
+
+test('an index reads 3 rows where a full scan reads 6', () => {
+  const s = db(harmony('students'));
+  assert.equal(run('where', s, [{ table: 'students', conds: [{ col: 'city', cmp: '=', value: 'Sarajevo' }] }]).steps.at(-1).roles.read, 6);
+  assert.equal(run('indexLookup', s, [{ table: 'students', col: 'city', value: 'Sarajevo', name: 'students_city_idx' }]).read, 3);
+});
+
+test('types refuse or change values like strict-mode MySQL', () => {
+  const c = (type, v) => castValue({ name: 'x', type }, v);
+  assert.equal(c('tinyint unsigned', 300).error, 1264);
+  assert.equal(c('char(5)', 'SARAJEVO').error, 1406);
+  assert.equal(c('date', '2026-02-30').error, 1292);
+  assert.equal(c('decimal(5,2)', 1234.5).error, 1264);
+  assert.equal(c('decimal(5,2)', 999.999).error, 1264);
+  assert.equal(c('decimal(5,2)', 123.456).value, '123.46');
+  assert.equal(c('decimal(3,1)', 2.25).value, '2.3');
+  assert.equal(c('int', '07100').value, 7100);
+  assert.equal(c('timestamp', '2038-01-20 00:00:00').error, 1292);
+  assert.equal(c('datetime', '2038-01-20 00:00:00').value, '2038-01-20 00:00:00');
+  const f = db(sandbox('nums', [{ name: 'f', type: 'float' }, { name: 'd', type: 'decimal(4,1)' }], [{ f: 0.1, d: '0.1' }, { f: 0.1, d: '0.1' }, { f: 0.1, d: '0.1' }]));
+  assert.deepEqual(run('sum', f, [{ table: 'nums', cols: ['f', 'd'] }]).totals, { f: '0.30000000447034836', d: '0.3' });
+});
+
+test('constraints refuse rows with the lab error codes, and ids are used up like InnoDB', () => {
+  const s = db(harmony('students'), harmony('lessons'), harmony('teachers'), harmony('instruments'));
+  const amar = { first_name: 'T', last_name: 'Dup', email: 'amar@mail.test', birth_date: '2010-01-01', city: 'Bihać' };
+  const tarik = { first_name: 'Tarik', last_name: 'Mehić', email: 'tarik@mail.test', birth_date: '2013-05-05', city: 'Bihać' };
+  const dup = run('insert', s, [{ table: 'students', row: amar }]);
+  assert.equal(dup.error, 1062);
+  assert.equal(run('insert', dup.state, [{ table: 'students', row: tarik }]).insertId, 8);
+  const nul = run('insert', s, [{ table: 'students', row: { ...tarik, last_name: null } }]);
+  assert.equal(nul.error, 1048);
+  assert.equal(run('insert', nul.state, [{ table: 'students', row: tarik }]).insertId, 7);
+  const { last_name, ...noLast } = tarik;
+  assert.equal(run('insert', s, [{ table: 'students', row: noLast }]).error, 1364);
+  const lesson = { student_id: 2, teacher_id: 1, instrument_id: 1, starts_at: '2026-11-20 16:00:00', minutes: 200, price: 50 };
+  const chk = [{ col: 'minutes', min: 15, max: 120, name: 'lessons_minutes_chk' }];
+  const bad = run('insert', s, [{ table: 'lessons', row: lesson, checks: chk }]);
+  assert.equal(bad.error, 3819);
+  const ok = run('insert', bad.state, [{ table: 'lessons', row: { ...lesson, minutes: 45, price: 22.5 }, checks: chk }]);
+  assert.equal(ok.insertId, 11);
+  assert.equal(ok.state.tables.find(t => t.name === 'lessons').rows.at(-1).status, 'booked');
+  assert.equal(run('insert', s, [{ table: 'lessons', row: { ...lesson, student_id: 99, minutes: 45 } }]).error, 1452);
+});
+
+test('RESTRICT refuses, CASCADE follows', () => {
+  const s = db(harmony('students'), harmony('lessons'));
+  assert.equal(run('delete', s, [{ table: 'students', conds: [{ col: 'id', cmp: '=', value: 1 }] }]).error, 1451);
+  const rooms = db(
+    sandbox('rooms', [{ name: 'id', type: 'smallint unsigned', ai: true }, { name: 'name', type: 'varchar(30)' }], [{ id: 1, name: 'Blue' }, { id: 2, name: 'Red' }]),
+    sandbox('room_bookings', [{ name: 'id', type: 'int unsigned', ai: true }, { name: 'room_id', type: 'smallint unsigned', fk: { table: 'rooms', col: 'id', name: 'room_bookings_rooms_fk', onDelete: 'cascade' } }, { name: 'lesson_id', type: 'int unsigned' }],
+      [{ id: 1, room_id: 1, lesson_id: 1 }, { id: 2, room_id: 1, lesson_id: 3 }, { id: 3, room_id: 2, lesson_id: 2 }]));
+  assert.equal(run('delete', rooms, [{ table: 'rooms', conds: [{ col: 'id', cmp: '=', value: 1 }] }]).state.tables[1].rows.length, 1);
+  assert.equal(run('insert', rooms, [{ table: 'room_bookings', row: { room_id: 9, lesson_id: 1 } }]).error, 1452);
+});
+
+test('DELETE vs TRUNCATE: counters and ROLLBACK', () => {
+  const log = () => db(sandbox('log', [{ name: 'id', type: 'int unsigned', ai: true }, { name: 'msg', type: 'varchar(20)' }], [{ id: 1, msg: 'a' }, { id: 2, msg: 'b' }, { id: 3, msg: 'c' }]));
+  assert.equal(run('empty', log(), [{ table: 'log', how: 'delete', thenInsert: { msg: 'd' } }]).insertId, 4);
+  assert.equal(run('empty', log(), [{ table: 'log', how: 'truncate', thenInsert: { msg: 'e' } }]).insertId, 1);
+  assert.equal(run('empty', log(), [{ table: 'log', how: 'delete', rollback: true }]).rowsLeft, 3);
+  assert.equal(run('empty', log(), [{ table: 'log', how: 'truncate', rollback: true }]).rowsLeft, 0);
+});
+
+test('grants: table, column and revoked rights', () => {
+  const s = db(harmony('lessons'));
+  const sel = { priv: 'SELECT', on: 'harmony.*' };
+  const statusOnly = { priv: 'UPDATE', on: 'harmony.lessons', cols: ['status'] };
+  const upd = (col, value) => ({ priv: 'UPDATE', table: 'harmony.lessons', col, value, id: 9 });
+  assert.equal(run('grant', s, [{ user: 'reception', grants: [sel], action: { priv: 'SELECT', table: 'harmony.students' } }]).ok, true);
+  assert.equal(run('grant', s, [{ user: 'reception', grants: [sel], action: upd('status', 'cancelled') }]).error, 1142);
+  assert.equal(run('grant', s, [{ user: 'reception', grants: [sel, statusOnly], action: upd('status', 'cancelled') }]).ok, true);
+  assert.equal(run('grant', s, [{ user: 'reception', grants: [sel, statusOnly], action: upd('price', 0) }]).error, 1143);
+  assert.equal(run('grant', s, [{ user: 'reception', grants: [statusOnly], action: { priv: 'SELECT', table: 'harmony.students' } }]).error, 1142);
+});
+
+test('upserts: ROW_COUNT 2, then 0, and the new teacher gets id 6', () => {
+  const s = db(harmony('teachers'));
+  const damir = { full_name: 'Damir Kovač', email: 'damir@harmony.test', hired_on: '2021-02-15', hourly_rate: 27 };
+  const a = run('insert', s, [{ table: 'teachers', row: damir, upsert: ['hourly_rate'] }]);
+  assert.equal(a.rowCount, 2);
+  assert.equal(a.state.tables[0].rows[1].hourly_rate, '27.00');
+  const b = run('insert', a.state, [{ table: 'teachers', row: damir, upsert: ['hourly_rate'] }]);
+  assert.equal(b.rowCount, 0);
+  assert.equal(run('insert', b.state, [{ table: 'teachers', row: { full_name: 'Mia Lukić', email: 'mia@harmony.test', hired_on: '2026-11-01', hourly_rate: 26 }, upsert: ['hourly_rate'] }]).insertId, 6);
+});
+
+test('UPDATE and safe updates', () => {
+  const s = db(harmony('lessons'));
+  const a = run('update', s, [{ table: 'lessons', set: { status: 'cancelled' }, conds: [{ col: 'id', cmp: '=', value: 10 }] }]);
+  assert.equal(a.rowCount, 1);
+  const b = run('update', a.state, [{ table: 'lessons', set: { price: { mul: 1.1 } }, conds: [{ col: 'status', cmp: '=', value: 'booked' }] }]);
+  assert.equal(b.rowCount, 1);
+  assert.equal(b.state.tables[0].rows[8].price, '24.75');
+  assert.equal(run('update', s, [{ table: 'lessons', set: { price: 0 }, safe: true }]).error, 1175);
+});
+
+test('normalizing the lesson log: lists split, one phone conflict found', () => {
+  const log = sandbox('lesson_log', ['log_id', 'student', 'teacher', 'teacher_phone', 'instruments'].map(name => ({ name, type: 'varchar(60)' })), [
+    ['1', 'Amar Begić', 'Lejla Hodžić', '061 100 200', 'Piano'], ['2', 'Ena Šarić', 'Damir Kovač', '062 300 400', 'Guitar, Theory'],
+    ['3', 'Kenan Ćosić', 'Lejla Hodžić', '061 100 200', 'Piano'], ['4', 'Lana Džeko', 'Damir Kovač', '062 300 400', 'Drums'],
+    ['5', 'Mirza Cvijetić', 'Damir Kovač', '062 300 499', 'Guitar, Theory'], ['6', 'Amar Begić', 'Sara Čolić', '063 500 600', 'Violin'],
+  ].map(v => ({ log_id: v[0], student: v[1], teacher: v[2], teacher_phone: v[3], instruments: v[4] })));
+  assert.equal(run('explode', db(log), [{ table: 'lesson_log', col: 'instruments' }]).rowsAfter, 8);
+  const s = run('split', db(log), [{ table: 'lesson_log', key: 'teacher', cols: ['teacher_phone'], into: 'teachers', fkCol: 'teacher_id' }]);
+  assert.equal(s.conflicts, 1);
+  assert.equal(s.newRows, 3);
+});
+
+test('every step is a snapshot and has text', () => {
+  const r = run('where', db(harmony('students')), [{ table: 'students', conds: [{ col: 'city', cmp: '=', value: 'Sarajevo' }] }]);
+  assert.ok(r.steps.every(s => s.text && s.state.kind === 'db'));
+  assert.notEqual(r.steps[0].state, r.steps[1].state);
+});
+
+console.log(`\n${passed} tests passed`);

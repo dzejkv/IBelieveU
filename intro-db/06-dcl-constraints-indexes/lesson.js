@@ -1,8 +1,10 @@
 // Week 6 of "Intro to dB". Every result here was observed in the lab (intro-db/lab/check-labs.sh, section 06).
 import { PREREQS } from '../lab/prereqs.js';
+import { visuals } from '../lab/visuals.js';
 
 export default {
   id: 'intro-db-06', course: 'intro-db', notes: 'notes.md',
+  ...visuals['intro-db-06'],   // Jenny, the playground and the predict challenge
   objective: 'Give an account exactly the rights it needs, add the constraints that make bad rows impossible, and use `EXPLAIN` to see whether an index is used.',
   question: 'The receptionist should mark lessons as cancelled but never change a price. How do you make MySQL itself enforce that?',
   explanation: `Three tools this week, all about keeping the data right without trusting people to be careful.

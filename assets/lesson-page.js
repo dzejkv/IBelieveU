@@ -84,7 +84,8 @@ function updateProgress(lesson) {
 }
 
 // ---------- Jenny classroom ----------
-function mountClassroom(lesson, sources) {
+// Also used by written lessons (assets/written-lesson.js): they have no code panel and count Jenny as one part.
+export function mountClassroom(lesson, sources = {}, { onSegmentDone } = {}) {
   const view = new StageView($('#classroom-stage'), { label: 'Lesson visualization' });
   const pseudo = $('#classroom-pseudo');
   const opTitle = $('#classroom-op');
@@ -98,7 +99,7 @@ function mountClassroom(lesson, sources) {
       const { show } = item;
       view.render(show.step);
       if (show.op) {
-        opTitle.textContent = `${show.op.title} · ${show.op.complexity.time} time`;
+        opTitle.textContent = show.op.heading || `${show.op.title} · ${show.op.complexity.time} time`;
         renderPseudocode(pseudo, show.op.pseudocode, show.line);
       } else {
         opTitle.textContent = 'No operation running';
@@ -106,7 +107,7 @@ function mountClassroom(lesson, sources) {
       }
       const fn = n.segment.code?.fn;
       const file = n.segment.code?.file || lesson.sourceFile;
-      if (`${file}#${fn}` !== shownFn) {
+      if (codeEl && `${file}#${fn}` !== shownFn) {
         shownFn = `${file}#${fn}`;
         const snip = fn && sources[file] ? extractSnippet(sources[file], fn) : null;
         codeEl.textContent = snip ? snip.text : '// This step has no code of its own.';
@@ -115,15 +116,15 @@ function mountClassroom(lesson, sources) {
       }
     },
     onUpdate: n => update(n),
-    onSegmentDone(seg) {
+    onSegmentDone: onSegmentDone || (seg => {
       progress.markDone(lesson.id, seg.id, lesson.segments.length);
       updateProgress(lesson);
-    },
+    }),
   });
   const update = mountJarvis($('#jarvis'), narrator);
 
   // start where the student left off: the first segment they haven't finished
-  const done = progress.get(lesson.id).done;
+  const done = onSegmentDone ? [] : progress.get(lesson.id).done;
   const firstOpen = lesson.segments.findIndex(s => !done.includes(s.id));
   narrator.index = Math.max(0, narrator.segmentStart(firstOpen < 0 ? 0 : firstOpen));
   narrator.show();
@@ -135,7 +136,7 @@ function mountClassroom(lesson, sources) {
 // and buttons with data-kinds show only for matching structures. data-args lists the inputs an op reads.
 const MAX_NODES = 7;
 const LIST_PLAYGROUND = { kinds: [{ label: 'linked list', setup: [3, 7, 1], start: 'traverse', resetText: 'Reset to 3 → 7 → 1.' }] };
-function mountPlayground(lesson) {
+export function mountPlayground(lesson) {
   const { create, run, toArray } = engineOf(lesson);
   const kinds = (lesson.playground || LIST_PLAYGROUND).kinds;
   let cfg = kinds[0];
@@ -201,7 +202,7 @@ function mountPlayground(lesson) {
 }
 
 // ---------- predict the next step ----------
-function mountPredict(lesson) {
+export function mountPredict(lesson) {
   const p = lesson.predict;
   const { create, run } = engineOf(lesson);
   const r = run(p.run.op, create(p.setup), p.run.args);

@@ -2,7 +2,7 @@
 // The page shell only has the header, the empty layout and the footer; everything in <main> comes from here.
 // Lesson text is authored in a tiny markup: `code`, **bold**, and a blank line for a new paragraph.
 import { courses } from './courses.js';
-import { renderSidebar, renderPrevNext, initToc } from './lesson-page.js';
+import { renderSidebar, renderPrevNext, initToc, mountClassroom, mountPlayground, mountPredict } from './lesson-page.js';
 import { initTheme, initBookmarkButtons, initCopyButtons, progress } from './site.js';
 import { escapeHtml } from './visualizer.js';
 
@@ -10,6 +10,7 @@ import { escapeHtml } from './visualizer.js';
 // its token in localStorage, which browsers keep per address.
 export const LAB = { amina: 'http://localhost:8190', tarik: 'http://127.0.0.1:8190' };
 const PARTS = ['walkthrough', 'lab', 'checks'];   // what "complete" means for one lesson
+const partsOf = lesson => (lesson.segments ? ['jenny', ...PARTS] : PARTS);   // an animated lesson also counts Jenny
 const LAST_KEY = 'ibu.nummo.last';
 
 const $ = sel => document.querySelector(sel);
@@ -75,6 +76,8 @@ export function mountWrittenLesson(lesson, { root = '../../' } = {}) {
       ${lesson.terms?.length ? `<dl class="wl-terms">${lesson.terms.map(t => `<div><dt>${escapeHtml(t.term)}</dt><dd>${inline(t.def)}</dd></div>`).join('')}</dl>` : ''}
       ${(lesson.diagrams || []).map(diagram).join('')}`)}
 
+    ${lesson.segments ? visualSections(lesson) : ''}
+
     ${section('walkthrough', 'Walkthrough', 'Walkthrough', `<p class="muted">${inline(lesson.walkthroughIntro || 'Follow along in the lab app. Each row says who acts, on which screen, and what you should see.')}</p>
       <ol class="wl-steps">${lesson.walkthrough.map(s => `<li><div class="who"><span class="chip">${escapeHtml(s.actor)}</span><span class="screen">${escapeHtml(s.screen)}</span></div>
         <p>${inline(s.action)}</p><p class="expect"><span>You see</span> ${inline(s.expected)}</p></li>`).join('')}</ol>
@@ -114,22 +117,28 @@ export function mountWrittenLesson(lesson, { root = '../../' } = {}) {
   initBookmarkButtons();
   initCopyButtons();
   mountChecks(lesson);
+  if (lesson.segments) {
+    mountClassroom(lesson, {}, { onSegmentDone: (seg, n) => { if (n.item.segIndex === lesson.segments.length - 1) markPart(lesson, 'jenny'); } });
+    if (lesson.playground) mountPlayground(lesson);
+    if (lesson.predict) mountPredict(lesson);
+  }
   document.querySelectorAll('[data-part]').forEach(btn => btn.addEventListener('click', () => markPart(lesson, btn.dataset.part)));
   updateProgress(lesson);
 }
 
 function markPart(lesson, part) {
-  progress.markDone(lesson.id, part, PARTS.length);
+  progress.markDone(lesson.id, part, partsOf(lesson).length);
   updateProgress(lesson);
 }
 
 function updateProgress(lesson) {
-  const done = progress.get(lesson.id).done.filter(p => PARTS.includes(p));
-  const pct = Math.round((done.length / PARTS.length) * 100);
+  const parts = partsOf(lesson);
+  const done = progress.get(lesson.id).done.filter(p => parts.includes(p));
+  const pct = Math.round((done.length / parts.length) * 100);
   $('#progress-bar').style.width = `${pct}%`;
   $('.progress').setAttribute('aria-valuenow', pct);
   const quiz = progress.get(lesson.id).quiz;
-  $('#progress-text').textContent = `${pct === 100 ? 'Lesson complete' : `${done.length} of ${PARTS.length} parts done`}${quiz ? ` · checks ${quiz.score}/${quiz.of}` : ''} · saved on this device only`;
+  $('#progress-text').textContent = `${pct === 100 ? 'Lesson complete' : `${done.length} of ${parts.length} parts done`}${quiz ? ` · checks ${quiz.score}/${quiz.of}` : ''} · saved on this device only`;
   document.querySelectorAll('[data-part]').forEach(btn => {
     const isDone = done.includes(btn.dataset.part);
     btn.disabled = isDone;
@@ -160,7 +169,97 @@ function mountChecks(lesson) {
     });
     $('#quiz-score').textContent = `You scored ${score} of ${lesson.checks.length}.`;
     progress.setQuiz(lesson.id, score, lesson.checks.length);
-    if (form.querySelectorAll('input:checked').length === lesson.checks.length) progress.markDone(lesson.id, 'checks', PARTS.length);
+    if (form.querySelectorAll('input:checked').length === lesson.checks.length) progress.markDone(lesson.id, 'checks', partsOf(lesson).length);
     updateProgress(lesson);
   });
+}
+
+// The animated part of a lesson (Intro to dB): Jenny's classroom, a playground and a predict challenge,
+// with the same element ids as the DSA pages, so assets/lesson-page.js can mount them unchanged.
+function visualSections(lesson) {
+  const pg = lesson.playground;
+  return `
+    <section id="classroom" class="no-print" data-toc="Learn with Jenny">
+      <p class="section-kicker">Guided lesson</p>
+      <h2>Learn with Jenny</h2>
+      <p class="muted">Jenny narrates every step while the tables animate and the SQL being run lights up. Turn the voice off to read captions, or switch to self-paced to move one sentence at a time.</p>
+      <div class="classroom" id="jarvis">
+        <div class="jarvis-bar">
+          <div class="jarvis-id">
+            <div class="orb" data-jarvis="orb" data-state="idle" aria-hidden="true"><span class="ring"></span><span class="ring r2"></span><span class="core"></span></div>
+            <div><div class="jarvis-name">Jenny</div><div class="jarvis-status" data-jarvis="status" aria-live="polite">Ready when you are</div></div>
+          </div>
+          <div>
+            <div class="muted" style="font-size:13px"><span data-jarvis="counter"></span> · <strong data-jarvis="segment"></strong></div>
+            <p class="jarvis-caption" data-jarvis="caption" aria-live="polite"></p>
+          </div>
+        </div>
+        <div class="classroom-body">
+          <div class="stage-col"><div id="classroom-stage"></div></div>
+          <div class="side-col"><div><p class="panel-title" id="classroom-op">No statement running</p><ol class="pseudo" id="classroom-pseudo"></ol></div></div>
+        </div>
+        <div class="controls">
+          <button class="btn btn-sm icon-btn" type="button" data-jarvis="prev" aria-label="Previous sentence">◀</button>
+          <button class="btn btn-sm btn-primary" type="button" data-jarvis="play"><span class="ico" aria-hidden="true">▶</span><span class="label">Start lesson</span></button>
+          <button class="btn btn-sm icon-btn" type="button" data-jarvis="next" aria-label="Next sentence">▶</button>
+          <button class="btn btn-sm" type="button" data-jarvis="replay">↺ Replay step</button>
+          <button class="btn btn-sm" type="button" data-jarvis="skip">Skip step ⏭</button>
+          <span class="spacer"></span>
+          <label class="toggle">Speed <select data-jarvis="rate" aria-label="Narration speed"><option value="0.8">0.8×</option><option value="1" selected>1×</option><option value="1.2">1.2×</option><option value="1.5">1.5×</option></select></label>
+          <label class="toggle"><input type="checkbox" data-jarvis="voice" checked> Voice</label>
+          <label class="toggle"><input type="checkbox" data-jarvis="mode"> Self-paced</label>
+          <label class="toggle"><input type="checkbox" data-jarvis="difficulty"> Beginner</label>
+        </div>
+        <ol class="segments" data-jarvis="segments" aria-label="Lesson steps"></ol>
+      </div>
+    </section>
+    ${pg ? `<section id="playground" class="no-print" data-toc="Playground">
+      <p class="section-kicker">Experiment</p>
+      <h2>Playground</h2>
+      <p class="muted">${inline(pg.intro || 'Run the statements yourself and step through what MySQL does.')}</p>
+      <div class="card">
+        <div class="pg-controls">
+          ${pg.kinds.length > 1 ? `<label class="field">Tables <select id="pg-kind">${pg.kinds.map((k, i) => `<option value="${i}">${escapeHtml(k.label)}</option>`).join('')}</select></label>` : ''}
+          ${(pg.fields || []).map(f => `<label class="field">${escapeHtml(f.label)} <input id="pg-${f.name}" type="number" value="${f.value}" min="-99" max="999"></label>`).join('')}
+          <div class="pg-ops">${pg.buttons.map(b => `<button class="btn btn-sm" type="button" data-op="${b.op}"${b.args ? ` data-args="${b.args}"` : ''}${b.kinds ? ` data-kinds="${b.kinds}"` : ''}>${escapeHtml(b.label)}</button>`).join('')}
+            <button class="btn btn-sm btn-ghost" type="button" id="pg-reset">Reset</button></div>
+        </div>
+        <div id="pg-stage"></div>
+        <div class="pg-grid">
+          <div>
+            <div class="player">
+              <button class="btn btn-sm icon-btn" type="button" id="pg-first" aria-label="First step">⏮</button>
+              <button class="btn btn-sm icon-btn" type="button" id="pg-prev" aria-label="Previous step">◀</button>
+              <button class="btn btn-sm btn-primary" type="button" id="pg-toggle">▶ Play</button>
+              <button class="btn btn-sm icon-btn" type="button" id="pg-next" aria-label="Next step">▶</button>
+              <label class="toggle">Speed <input id="pg-speed" type="range" min="0.5" max="2" step="0.25" value="1" aria-label="Animation speed"></label>
+              <output id="pg-speed-out">1×</output>
+              <span class="muted" id="pg-counter" style="font-size:13px"></span>
+            </div>
+            <p class="explain" id="pg-explain" aria-live="polite"></p>
+            <p class="status" id="pg-status" role="status"></p>
+          </div>
+          <div>
+            <p class="panel-title" id="pg-title"></p>
+            <ol class="pseudo" id="pg-pseudo"></ol>
+            <div class="complexity" style="margin-top:12px"><div><small>Work</small><b id="pg-time"></b></div><div><small>Result</small><b id="pg-space"></b></div></div>
+            <p class="muted" id="pg-why" style="font-size:13.5px;margin-top:8px"></p>
+          </div>
+        </div>
+      </div>
+    </section>` : ''}
+    ${lesson.predict ? `<section id="predict" class="no-print" data-toc="Predict the next step">
+      <p class="section-kicker">Challenge</p>
+      <h2>Predict the next step</h2>
+      <div class="card predict-grid">
+        <div id="predict-stage"></div>
+        <div>
+          <p id="predict-question" style="font-weight:600"></p>
+          <div id="predict-options" class="grid" style="gap:8px"></div>
+          <p id="predict-feedback" class="status" aria-live="polite"></p>
+          <button class="btn btn-sm" type="button" id="predict-retry" hidden>Try again</button>
+          <ol class="pseudo" id="predict-pseudo" style="margin-top:12px"></ol>
+        </div>
+      </div>
+    </section>` : ''}`;
 }

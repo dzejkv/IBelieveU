@@ -1,0 +1,348 @@
+// The animated part of every Intro to dB week: Jenny's segments, the playground and the predict challenge.
+// Each lesson.js spreads its entry (`...visuals['intro-db-NN']`). Every run uses assets/table-engine.js,
+// whose answers tests/table-engine.test.mjs checks against the real lab.
+import { harmony, sandbox, lessonEngine } from './harmony.js';
+
+const STUDENTS = ['id', 'first_name', 'last_name', 'city'];
+const LESSONS = ['id', 'student_id', 'starts_at', 'minutes', 'price', 'status'];
+const setup = (kind, ...tables) => ({ kind, tables });
+const say = text => ['show', { text }];
+const inRange = (v, lo, hi, then, what) => (v >= lo && v <= hi ? then() : say(`Pick ${what} from ${lo} to ${hi}.`));
+const city = value => [{ col: 'city', cmp: '=', value }];
+const byId = value => [{ col: 'id', cmp: '=', value }];
+
+// ---------- Week 1 ----------
+const w1 = setup('harmony', harmony('students', STUDENTS), harmony('lessons', LESSONS));
+const week1 = {
+  engine: lessonEngine({
+    look: () => say('Two Harmony tables. Follow a key or ask a question.'),
+    followStudent: v => inRange(v, 1, 10, () => ['follow', { table: 'lessons', id: v, col: 'student_id' }], 'a lesson id'),
+    sarajevo: () => ['where', { table: 'students', conds: city('Sarajevo') }],
+    context: v => inRange(v, 1, 10, () => ['context', { table: 'lessons', row: v - 1 }], 'a lesson id'),
+  }),
+  segments: [
+    { id: 'tables', title: 'Tables, rows and columns', setup: w1,
+      say: ["Hi, I'm Jenny. This is Harmony, a small music school, stored in a MySQL database.", 'Each table holds one kind of thing: here, students and lessons.', 'Every row is one record, and every column is one field with one type.'],
+      beginner: ['Think of a sheet in a spreadsheet: columns across the top, one person or lesson per row.'] },
+    { id: 'context', title: 'Data or information?', setup: w1,
+      say: ['Here is a single lesson row. Watch what changes when the column names appear.'],
+      run: { op: 'context', args: [{ table: 'lessons', row: 0 }] },
+      after: ['Same values, now with context. That turns data into information.'] },
+    { id: 'keys', title: 'Keys connect tables', setup: w1,
+      say: ["The lessons table doesn't store Amar's name. It stores his id."],
+      run: { op: 'follow', args: [{ table: 'lessons', id: 1, col: 'student_id' }] },
+      after: ["That id is a foreign key. Amar's details live in one row, so changing them is one update."] },
+    { id: 'query', title: 'Asking a question', setup: w1,
+      say: ['A question to a database is a query. Which students live in Sarajevo?'],
+      run: { op: 'where', args: [{ table: 'students', conds: city('Sarajevo') }] },
+      after: ['Three students. Answering many questions like this is how information becomes knowledge.'] },
+  ],
+  playground: {
+    intro: 'Follow any lesson\'s student_id to its student, show a row as data and then as information, or run the Sarajevo query.',
+    kinds: [{ label: 'Harmony', setup: w1, start: 'look', resetText: 'Back to the baseline tables.' }],
+    fields: [{ name: 'value', label: 'Lesson id', value: 1 }],
+    buttons: [{ op: 'followStudent', label: 'Follow student_id', args: 'value' }, { op: 'context', label: 'Data → information', args: 'value' }, { op: 'sarajevo', label: 'Students in Sarajevo' }],
+  },
+  predict: {
+    setup: w1, run: { op: 'where', args: [{ table: 'students', conds: city('Sarajevo') }] }, pauseAtLine: 1,
+    question: 'MySQL is checking row 1. Row 2 (Ena) lives in Mostar. What happens to it?',
+    options: ['It is returned', 'It is skipped', 'MySQL stops reading'], answer: 1,
+    why: 'WHERE keeps only rows whose city is Sarajevo. MySQL still reads Ena\'s row, then skips it, and goes on to row 3.',
+  },
+};
+
+// ---------- Week 2 ----------
+const logCols = ['log_id', 'student', 'student_city', 'teacher', 'teacher_phone', 'instruments'].map(name => ({ name, type: 'varchar(60)' }));
+const logRows = [
+  ['1', 'Amar Begić', 'Sarajevo', 'Lejla Hodžić', '061 100 200', 'Piano'], ['2', 'Ena Šarić', 'Mostar', 'Damir Kovač', '062 300 400', 'Guitar, Theory'],
+  ['3', 'Kenan Ćosić', 'Sarajevo', 'Lejla Hodžić', '061 100 200', 'Piano'], ['4', 'Lana Džeko', 'Tuzla', 'Damir Kovač', '062 300 400', 'Drums'],
+  ['5', 'Mirza Cvijetić', 'Sarajevo', 'Damir Kovač', '062 300 499', 'Guitar, Theory'], ['6', 'Amar Begić', 'Sarajevo', 'Sara Čolić', '063 500 600', 'Violin'],
+].map(v => Object.fromEntries(logCols.map((c, i) => [c.name, v[i]])));
+const w2 = setup('sheet', sandbox('lesson_log', logCols, logRows));
+const splitTeacher = { table: 'lesson_log', key: 'teacher', cols: ['teacher_phone'], into: 'teachers', fkCol: 'teacher_id' };
+const splitStudent = { table: 'lesson_log', key: 'student', cols: ['student_city'], into: 'students', fkCol: 'student_id' };
+const week2 = {
+  engine: lessonEngine({
+    look: () => say('The lesson log, kept in one sheet. Normalize it one step at a time.'),
+    nf1: () => ['explode', { table: 'lesson_log', col: 'instruments' }],
+    teachers: () => ['split', splitTeacher],
+    students: () => ['split', splitStudent],
+  }),
+  segments: [
+    { id: 'sheet', title: 'One messy sheet', setup: w2,
+      say: ['A receptionist kept every lesson in one sheet. It is quick to fill in, and it causes trouble.', 'Look closely: some cells hold two instruments, and every teacher\'s phone is typed again on each row.'] },
+    { id: 'nf1', title: '1NF: one value per cell', setup: w2,
+      say: ['First normal form asks one question: is every cell a single value?'],
+      run: { op: 'explode', args: [{ table: 'lesson_log', col: 'instruments' }] },
+      after: ['Now every cell is atomic. But notice: the teacher and phone repeat even more than before.'] },
+    { id: 'teachers', title: 'A teacher has one phone', setup: w2,
+      say: ['The phone belongs to the teacher, not to the lesson. So it should live with the teacher.'],
+      run: { op: 'split', args: [splitTeacher] },
+      after: ['Damir now has exactly one row. The second phone number was an update anomaly waiting to happen.'],
+      beginner: ['A dependency like teacher → phone means: know the teacher, and you know the phone.'] },
+    { id: 'students', title: 'A student has one city', setup: w2,
+      say: ['The same move for students: the city depends on the student.'],
+      run: { op: 'split', args: [splitStudent] },
+      after: ['That is third normal form: every fact has one home, and the log keeps only ids. Harmony is built exactly like this.'] },
+  ],
+  playground: {
+    intro: 'Apply the steps in any order and watch the tables appear. Reset to start again from the sheet.',
+    kinds: [{ label: 'Lesson log', setup: w2, start: 'look', resetText: 'Back to the one-sheet log.' }],
+    buttons: [{ op: 'nf1', label: '1NF: split lists' }, { op: 'teachers', label: 'Move phones to teachers' }, { op: 'students', label: 'Move cities to students' }],
+  },
+  predict: {
+    setup: w2, run: { op: 'split', args: [splitTeacher] }, pauseAtLine: 0,
+    question: 'Damir appears in 3 rows, but one row has a different phone. What does moving phones into a teachers table reveal?',
+    options: ['Nothing, the phones are identical', 'An update anomaly: two phones for one teacher', 'An error from MySQL'], answer: 1,
+    why: 'One copy of Damir\'s phone was changed and the others were not. In a teachers table he has one row, so this cannot happen again.',
+  },
+};
+
+// ---------- Week 3 ----------
+const typeCols = [{ name: 'age', type: 'tinyint unsigned' }, { name: 'code', type: 'char(5)' }, { name: 'fee', type: 'decimal(5,2)' }, { name: 'zip', type: 'int' }];
+const w3 = setup('types', sandbox('type_test', typeCols, []));
+const w3sum = setup('sum', sandbox('nums', [{ name: 'f', type: 'float' }, { name: 'd', type: 'decimal(4,1)' }], [{ f: 0.1, d: '0.1' }, { f: 0.1, d: '0.1' }, { f: 0.1, d: '0.1' }]));
+const into = (col, v) => ['insert', { table: 'type_test', row: { [col]: v } }];
+const week3 = {
+  engine: lessonEngine({
+    look: () => say('An empty test table: age TINYINT UNSIGNED, code CHAR(5), fee DECIMAL(5,2), zip INT.'),
+    age: v => into('age', v), fee: v => into('fee', v), zip: v => into('zip', v),
+  }),
+  segments: [
+    { id: 'range', title: 'A type is a rule', setup: w3,
+      say: ['Every column has a type, and MySQL checks each value against it before storing anything.', 'age is TINYINT UNSIGNED. Let us try to store 300.'],
+      run: { op: 'insert', args: [{ table: 'type_test', row: { age: 300 } }] },
+      after: ['Refused. TINYINT UNSIGNED stops at 255. This loud error is the good kind of mistake.'] },
+    { id: 'length', title: 'A length is a rule too', setup: w3,
+      say: ['code is CHAR(5). What about the eight letters of Sarajevo?'],
+      run: { op: 'insert', args: [{ table: 'type_test', row: { code: 'SARAJEVO' } }] },
+      after: ['Refused again, with error 1406. In strict mode MySQL never cuts text short silently.'] },
+    { id: 'decimal', title: 'DECIMAL rounds, then checks', setup: w3,
+      say: ['fee is DECIMAL(5,2): five digits, two after the point. Let us store 123.456.'],
+      run: { op: 'insert', args: [{ table: 'type_test', row: { fee: 123.456 } }] },
+      after: ['Stored as 123.46. MySQL rounded to two places first, then checked that three digits remain before the point.'] },
+    { id: 'zip', title: 'A quiet mistake', setup: w3,
+      say: ['Now a postal code with a leading zero, into an INT column.'],
+      run: { op: 'insert', args: [{ table: 'type_test', row: { zip: '07100' } }] },
+      after: ['No error at all, and the zero is gone for good. Codes are labels, so they belong in text columns.'] },
+    { id: 'float', title: 'FLOAT is approximate', setup: w3sum,
+      say: ['Last one: the same three values of 0.1, once as FLOAT and once as DECIMAL.'],
+      run: { op: 'sum', args: [{ table: 'nums', cols: ['f', 'd'] }] },
+      after: ['That tiny error is why money is always DECIMAL.'] },
+  ],
+  playground: {
+    intro: 'Type a whole number and send it into a column. Try 255 and 256 for age, 999 and 1000 for fee, and 7100 for zip.',
+    kinds: [{ label: 'type_test', setup: w3, start: 'look', resetText: 'Back to an empty test table.' }],
+    fields: [{ name: 'value', label: 'Value', value: 300 }],
+    buttons: [{ op: 'age', label: 'Into age (TINYINT UNSIGNED)', args: 'value' }, { op: 'fee', label: 'Into fee (DECIMAL(5,2))', args: 'value' }, { op: 'zip', label: 'Into zip (INT)', args: 'value' }],
+  },
+  predict: {
+    setup: w3sum, run: { op: 'sum', args: [{ table: 'nums', cols: ['f', 'd'] }] }, pauseAtLine: 0,
+    question: 'f is FLOAT and holds 0.1 three times. What does SUM(f) return?',
+    options: ['0.3', '0.30000000447034836', '0.1'], answer: 1,
+    why: 'FLOAT stores the nearest binary fraction to 0.1, slightly more than 0.1. Three of them add up to 0.30000000447034836; DECIMAL gives exactly 0.3.',
+  },
+};
+
+// ---------- Week 4 ----------
+const w4 = setup('harmony', harmony('students', STUDENTS), harmony('lessons', LESSONS));
+const roomCols = [{ name: 'id', type: 'smallint unsigned', pk: true, ai: true }, { name: 'name', type: 'varchar(30)', notNull: true }];
+const bookingCols = [{ name: 'id', type: 'int unsigned', pk: true, ai: true },
+  { name: 'room_id', type: 'smallint unsigned', notNull: true, fk: { table: 'rooms', col: 'id', name: 'room_bookings_rooms_fk', onDelete: 'cascade' } },
+  { name: 'lesson_id', type: 'int unsigned', notNull: true }];
+const w4rooms = setup('rooms', sandbox('rooms', roomCols, [{ id: 1, name: 'Blue' }, { id: 2, name: 'Red' }]),
+  sandbox('room_bookings', bookingCols, [{ id: 1, room_id: 1, lesson_id: 1 }, { id: 2, room_id: 1, lesson_id: 3 }, { id: 3, room_id: 2, lesson_id: 2 }]));
+const sortBy = collation => ['sort', { table: 'students', col: 'last_name', collation }];
+const lessonFor = student_id => ({ table: 'lessons', row: { student_id, teacher_id: 1, instrument_id: 1, starts_at: '2026-11-20 16:00:00', minutes: 45, price: 22.5 } });
+const week4 = {
+  engine: lessonEngine({
+    look: () => say('Students and lessons, linked by lessons_students_fk.'),
+    lookRooms: () => say('Rooms and their bookings. room_bookings_rooms_fk uses ON DELETE CASCADE.'),
+    sortDefault: () => sortBy('utf8mb4_0900_ai_ci'), sortBosnian: () => sortBy('utf8mb4_bs_0900_ai_ci'), sortBin: () => sortBy('utf8mb4_bin'),
+    addLesson: v => inRange(v, 1, 99, () => ['insert', lessonFor(v)], 'a student id'),
+    deleteStudent: v => inRange(v, 1, 99, () => ['delete', { table: 'students', conds: byId(v) }], 'a student id'),
+    deleteRoom: v => inRange(v, 1, 9, () => ['delete', { table: 'rooms', conds: byId(v) }], 'a room id'),
+  }),
+  segments: [
+    { id: 'collation', title: 'Collations decide the order', setup: w4,
+      say: ['The same six surnames can sort in different orders. The collation decides.', 'First, the MySQL default.'],
+      run: { op: 'sort', args: [{ table: 'students', col: 'last_name', collation: 'utf8mb4_0900_ai_ci' }] },
+      after: ['Ćosić landed before Cvijetić, because this collation reads Ć as a plain C.'] },
+    { id: 'bosnian', title: 'The Bosnian collation', setup: w4,
+      say: ['Now the Bosnian collation, which knows the Bosnian alphabet.'],
+      run: { op: 'sort', args: [{ table: 'students', col: 'last_name', collation: 'utf8mb4_bs_0900_ai_ci' }] },
+      after: ['C before Ć, and Dž before Đ: the order a Bosnian reader expects.'] },
+    { id: 'orphan', title: 'A foreign key says no', setup: w4,
+      say: ['Let us book a lesson for student 99, who does not exist.'],
+      run: { op: 'insert', args: [lessonFor(99)] },
+      after: ['Error 1452. The constraint name in the message tells you exactly which rule refused the row.'] },
+    { id: 'restrict', title: 'RESTRICT protects history', setup: w4,
+      say: ['Now try to delete Amar, who has lessons.'],
+      run: { op: 'delete', args: [{ table: 'students', conds: byId(1) }] },
+      after: ['Error 1451. RESTRICT, the default, keeps his lesson history safe.'] },
+    { id: 'cascade', title: 'CASCADE follows', setup: w4rooms,
+      say: ['A room booking means nothing without its room, so this key uses ON DELETE CASCADE.'],
+      run: { op: 'delete', args: [{ table: 'rooms', conds: byId(1) }] },
+      after: ['The room and its two bookings are gone together. One booking remains, for the Red room.'] },
+  ],
+  playground: {
+    intro: 'Sort with each collation, book a lesson for any student id, or delete a student or a room.',
+    kinds: [{ label: 'Students and lessons', setup: w4, start: 'look' }, { label: 'Rooms (CASCADE)', setup: w4rooms, start: 'lookRooms' }],
+    fields: [{ name: 'value', label: 'Id', value: 99 }],
+    buttons: [
+      { op: 'sortDefault', label: 'Sort: default', kinds: 'harmony' }, { op: 'sortBosnian', label: 'Sort: Bosnian', kinds: 'harmony' }, { op: 'sortBin', label: 'Sort: binary', kinds: 'harmony' },
+      { op: 'addLesson', label: 'Book lesson for student', args: 'value', kinds: 'harmony' }, { op: 'deleteStudent', label: 'Delete student', args: 'value', kinds: 'harmony' },
+      { op: 'deleteRoom', label: 'Delete room', args: 'value', kinds: 'rooms' },
+    ],
+  },
+  predict: {
+    setup: w4rooms, run: { op: 'delete', args: [{ table: 'rooms', conds: byId(1) }] }, pauseAtLine: 1,
+    question: 'Room 1 has 2 of the 3 bookings, and the key uses ON DELETE CASCADE. How many bookings are left after deleting room 1?',
+    options: ['3', '1', '0', 'None: error 1451'], answer: 1,
+    why: 'CASCADE deletes the two bookings of room 1 together with the room. The Red room\'s booking stays.',
+  },
+};
+
+// ---------- Week 5 ----------
+const logTable = () => sandbox('log', [{ name: 'id', type: 'int unsigned', pk: true, ai: true }, { name: 'msg', type: 'varchar(20)' }], [{ id: 1, msg: 'a' }, { id: 2, msg: 'b' }, { id: 3, msg: 'c' }]);
+const w5 = setup('log', logTable());
+const empty = (how, more) => ['empty', { table: 'log', how, ...more }];
+const week5 = {
+  engine: lessonEngine({
+    look: () => say('A log table with ids 1, 2 and 3.'),
+    deleteInsert: () => empty('delete', { thenInsert: { msg: 'new' } }), truncateInsert: () => empty('truncate', { thenInsert: { msg: 'new' } }),
+    deleteRollback: () => empty('delete', { rollback: true }), truncateRollback: () => empty('truncate', { rollback: true }),
+  }),
+  segments: [
+    { id: 'delete', title: 'DELETE keeps counting', setup: w5,
+      say: ['Two ways to empty a table. First DELETE, then a new row.'],
+      run: { op: 'empty', args: [{ table: 'log', how: 'delete', thenInsert: { msg: 'd' } }] },
+      after: ['Id 4. DELETE removes rows, but AUTO_INCREMENT carries on where it was.'] },
+    { id: 'truncate', title: 'TRUNCATE starts over', setup: w5,
+      say: ['Now TRUNCATE, then the same new row.'],
+      run: { op: 'empty', args: [{ table: 'log', how: 'truncate', thenInsert: { msg: 'e' } }] },
+      after: ['Id 1. TRUNCATE recreates the table empty, counter and all.'] },
+    { id: 'rollback', title: 'DELETE can be undone', setup: w5,
+      say: ['Inside a transaction, a DELETE can be rolled back.'],
+      run: { op: 'empty', args: [{ table: 'log', how: 'delete', rollback: true }] },
+      after: ['All three rows are back, because DELETE is DML.'] },
+    { id: 'no-rollback', title: 'TRUNCATE cannot', setup: w5,
+      say: ['Same again with TRUNCATE.'],
+      run: { op: 'empty', args: [{ table: 'log', how: 'truncate', rollback: true }] },
+      after: ['Zero rows. TRUNCATE is DDL and commits by itself, so ROLLBACK had nothing to undo. Think twice before running it.'] },
+  ],
+  playground: {
+    intro: 'Empty the log four different ways and compare the ids and the rows that survive.',
+    kinds: [{ label: 'log', setup: w5, start: 'look', resetText: 'Back to ids 1, 2, 3.' }],
+    buttons: [{ op: 'deleteInsert', label: 'DELETE, then INSERT' }, { op: 'truncateInsert', label: 'TRUNCATE, then INSERT' }, { op: 'deleteRollback', label: 'DELETE + ROLLBACK' }, { op: 'truncateRollback', label: 'TRUNCATE + ROLLBACK' }],
+  },
+  predict: {
+    setup: w5, run: { op: 'empty', args: [{ table: 'log', how: 'truncate', rollback: true }] }, pauseAtLine: 1,
+    question: 'The TRUNCATE ran inside START TRANSACTION. How many rows does ROLLBACK bring back?',
+    options: ['3', '0'], answer: 1,
+    why: 'TRUNCATE is DDL and commits immediately, so the transaction has nothing to roll back.',
+  },
+};
+
+// ---------- Week 6 ----------
+const w6 = setup('harmony', harmony('students', STUDENTS), harmony('lessons', LESSONS));
+const SEL = { priv: 'SELECT', on: 'harmony.*' };
+const STATUS = { priv: 'UPDATE', on: 'harmony.lessons', cols: ['status'] };
+const upd = (col, value) => ({ priv: 'UPDATE', table: 'harmony.lessons', col, value, id: 9 });
+const minutesChk = [{ col: 'minutes', min: 15, max: 120, name: 'lessons_minutes_chk' }];
+const lessonMinutes = minutes => ({ table: 'lessons', row: { student_id: 2, teacher_id: 1, instrument_id: 1, starts_at: '2026-11-20 16:00:00', minutes, price: 22.5 }, checks: minutesChk });
+const week6 = {
+  engine: lessonEngine({
+    look: () => say('Students and lessons. Compare a full scan with an index, or test the CHECK on minutes.'),
+    scan: () => ['where', { table: 'students', conds: city('Sarajevo') }],
+    index: () => ['indexLookup', { table: 'students', col: 'city', value: 'Sarajevo', name: 'students_city_idx' }],
+    minutes: v => ['insert', lessonMinutes(v)],
+  }),
+  segments: [
+    { id: 'grant', title: 'Least privilege', setup: w6,
+      say: ['The receptionist gets an account that can read Harmony and nothing else. Now they try to cancel a lesson.'],
+      run: { op: 'grant', args: [{ user: 'reception', grants: [SEL], action: upd('status', 'cancelled') }] },
+      after: ['Denied with error 1142. Reading was granted; changing was not.'] },
+    { id: 'column', title: 'Rights down to one column', setup: w6,
+      say: ['The admin adds one right: UPDATE on the status column only. Now the receptionist tries to change a price.'],
+      run: { op: 'grant', args: [{ user: 'reception', grants: [SEL, STATUS], action: upd('price', 0) }] },
+      after: ['Error 1143, for the column. Cancelling works; prices stay safe.'] },
+    { id: 'check', title: 'A CHECK constraint', setup: w6,
+      say: ['A rule on the table itself: a lesson lasts 15 to 120 minutes. Here comes a 200-minute lesson.'],
+      run: { op: 'insert', args: [lessonMinutes(200)] },
+      after: ['Error 3819. Every application that writes to this table is held to the same rule.'] },
+    { id: 'scan', title: 'Without an index', setup: w6,
+      say: ['Find the Sarajevo students without an index.'],
+      run: { op: 'where', args: [{ table: 'students', conds: city('Sarajevo') }] },
+      after: ['Six rows read for three answers. EXPLAIN calls this type ALL.'] },
+    { id: 'index', title: 'With an index', setup: w6,
+      say: ['Now with an index on city.'],
+      run: { op: 'indexLookup', args: [{ table: 'students', col: 'city', value: 'Sarajevo', name: 'students_city_idx' }] },
+      after: ['Three rows read. EXPLAIN calls this type ref. On a big table, that is the difference between instant and slow.'] },
+  ],
+  playground: {
+    intro: 'Run the Sarajevo search both ways and compare rows read, or insert lessons of different lengths against the CHECK.',
+    kinds: [{ label: 'Students and lessons', setup: w6, start: 'look' }],
+    fields: [{ name: 'value', label: 'Minutes', value: 200 }],
+    buttons: [{ op: 'scan', label: 'Full scan for Sarajevo' }, { op: 'index', label: 'Index lookup for Sarajevo' }, { op: 'minutes', label: 'Insert lesson (minutes)', args: 'value' }],
+  },
+  predict: {
+    setup: w6, run: { op: 'indexLookup', args: [{ table: 'students', col: 'city', value: 'Sarajevo', name: 'students_city_idx' }] }, pauseAtLine: 1,
+    question: 'The index has jumped to the first Sarajevo entry. How many student rows will MySQL read in total?',
+    options: ['1', '3', '6'], answer: 1,
+    why: 'There are three Sarajevo entries next to each other in the sorted index, so MySQL reads exactly those three rows and stops at Tuzla.',
+  },
+};
+
+// ---------- Week 7 ----------
+const w7 = setup('harmony', harmony('students', STUDENTS), harmony('lessons', LESSONS));
+const w7cancelled = setup('harmony', harmony('students', STUDENTS), (() => { const t = harmony('lessons', LESSONS); t.rows[9].status = 'cancelled'; return t; })());
+const between = fn => ({ table: 'lessons', conds: [{ col: 'starts_at', ...(fn ? { fn } : {}), cmp: 'between', from: '2026-10-05', to: '2026-10-07' }] });
+const week7 = {
+  engine: lessonEngine({
+    look: () => say('Students and lessons. Filter, update and delete, and watch which rows are touched.'),
+    priceAbove: v => ['where', { table: 'lessons', conds: [{ col: 'price', cmp: '>', value: v }], order: { col: 'price', desc: true, then: 'id' } }],
+    cancel: v => inRange(v, 1, 99, () => ['update', { table: 'lessons', set: { status: 'cancelled' }, conds: byId(v) }], 'a lesson id'),
+    deleteStudent: v => inRange(v, 1, 99, () => ['delete', { table: 'students', conds: byId(v) }], 'a student id'),
+    noWhere: () => ['update', { table: 'lessons', set: { price: 0 }, safe: true }],
+  }),
+  segments: [
+    { id: 'select', title: 'WHERE and ORDER BY', setup: w7,
+      say: ['Which finished lessons cost more than 20, most expensive first?'],
+      run: { op: 'where', args: [{ table: 'lessons', conds: [{ col: 'status', cmp: '=', value: 'done' }, { col: 'price', cmp: '>', value: 20 }], order: { col: 'price', desc: true, then: 'id' } }] },
+      after: ['Four lessons. The second sort key, id, decides between the two lessons at 25.'] },
+    { id: 'between', title: 'The BETWEEN trap', setup: w7,
+      say: ['Now all lessons from the 5th to the 7th of October. Watch lesson 4, at six in the evening on the 7th.'],
+      run: { op: 'where', args: [between()] },
+      after: ['Lesson 4 is missing. The 7th, compared with a date and time, means midnight at the start of the day.'] },
+    { id: 'date', title: 'Fixing it', setup: w7,
+      say: ['Compare only the date part instead.'],
+      run: { op: 'where', args: [between('date')] },
+      after: ['Four rows: lesson 4 is back.'] },
+    { id: 'update', title: 'UPDATE touches what WHERE says', setup: w7cancelled,
+      say: ['Lesson 10 was just cancelled. Now raise every booked lesson by ten percent.'],
+      run: { op: 'update', args: [{ table: 'lessons', set: { price: { mul: 1.1 } }, conds: [{ col: 'status', cmp: '=', value: 'booked' }] }] },
+      after: ['Exactly one row changed: lesson 9 now costs 24.75. Always run the same WHERE as a SELECT first.'] },
+    { id: 'safe', title: 'Forgetting the WHERE', setup: w7,
+      say: ['With safe updates on, try an UPDATE with no WHERE at all.'],
+      run: { op: 'update', args: [{ table: 'lessons', set: { price: 0 }, safe: true }] },
+      after: ['Error 1175, and nothing changed. Without the guard, every price would now be zero.'] },
+  ],
+  playground: {
+    intro: 'Filter lessons by price, cancel or delete by id, or try an UPDATE with no WHERE under safe updates.',
+    kinds: [{ label: 'Students and lessons', setup: w7, start: 'look' }],
+    fields: [{ name: 'value', label: 'Value', value: 20 }],
+    buttons: [{ op: 'priceAbove', label: 'Lessons with price above', args: 'value' }, { op: 'cancel', label: 'Cancel lesson id', args: 'value' }, { op: 'deleteStudent', label: 'Delete student id', args: 'value' }, { op: 'noWhere', label: 'UPDATE without WHERE' }],
+  },
+  predict: {
+    setup: w7, run: { op: 'where', args: [between()] }, pauseAtLine: 1,
+    question: 'Lesson 4 starts at 2026-10-07 18:00:00. Will WHERE starts_at BETWEEN \'2026-10-05\' AND \'2026-10-07\' return it?',
+    options: ['Yes, BETWEEN includes the 7th', 'No, the upper bound means 2026-10-07 00:00:00'], answer: 1,
+    why: 'Compared with a DATETIME, the date \'2026-10-07\' becomes midnight at the start of that day, so 18:00 is past the end of the range.',
+  },
+};
+
+export const visuals = {
+  'intro-db-01': week1, 'intro-db-02': week2, 'intro-db-03': week3, 'intro-db-04': week4,
+  'intro-db-05': week5, 'intro-db-06': week6, 'intro-db-07': week7,
+};

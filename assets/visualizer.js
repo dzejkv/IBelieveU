@@ -1,7 +1,7 @@
 // Draws engine steps, plus a small step player. Knows nothing about the algorithms:
 // it only renders { state, roles } snapshots, so it can't disagree with the engine.
 // ListView draws linked structures (list, linked stack, linked queue); ArrayView draws array ones;
-// StageView picks whichever one the current state needs.
+// TableView draws database tables (assets/table-engine.js); StageView picks whichever one the current state needs.
 import { nodeIds } from './linked-list-engine.js';
 
 const NODE_W = 92, NODE_H = 54, GAP = 150, PAD = 56, ROW = 92, FLOAT_DY = 112, H = 300;
@@ -385,8 +385,8 @@ export class ArrayView {
 export class StageView {
   constructor(container, opts = {}) { this.container = container; this.opts = opts; this.views = {}; }
   render(step) {
-    const type = step.state.a ? 'bars' : step.state.slots || step.state.inbox ? 'array' : 'list';
-    this.views[type] ??= new ({ bars: BarsView, array: ArrayView, list: ListView }[type])(this.container, this.opts);
+    const type = step.state.kind === 'db' ? 'tables' : step.state.a ? 'bars' : step.state.slots || step.state.inbox ? 'array' : 'list';
+    this.views[type] ??= new ({ tables: TableView, bars: BarsView, array: ArrayView, list: ListView }[type])(this.container, this.opts);
     for (const [t, v] of Object.entries(this.views)) v.stage.hidden = t !== type;
     this.views[type].render(step);
   }
@@ -527,5 +527,66 @@ export class BarsView {
       this.ptrHtml += `<div class="b-ptr ${escapeHtml(name)}" style="left:${x(i) + CELL_W / 2}px;top:${top}px">${escapeHtml(name)}</div>`;
     }
     return bottom;
+  }
+}
+
+// ---------- database tables (Intro to dB) ----------
+// Draws assets/table-engine.js states: each table as a small grid, rows coloured by their role
+// (scanned, matched, skipped, new, refused, deleted, conflicting, parent), plus an index, a result and an error banner.
+const tblCss = `
+.tv-stage { width: 100%; border-radius: var(--r); background: var(--glow), var(--bg-2); border: 1px solid var(--border); padding: 14px; }
+.tv-grid { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+.tv-box { min-width: 0; max-width: 100%; overflow-x: auto; }
+.tv-name { font: 600 12.5px var(--mono); color: var(--muted); margin: 0 0 4px; }
+.tv-name b { color: var(--text); }
+.tv-table { border-collapse: collapse; font: 13px var(--mono); background: var(--surface); border-radius: 8px; overflow: hidden; }
+.tv-table th, .tv-table td { padding: 5px 9px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; transition: background .25s, color .25s, opacity .25s; }
+.tv-table th { color: var(--muted); font-weight: 600; background: color-mix(in srgb, var(--surface) 70%, var(--bg-2)); }
+.tv-table .is-hidden { color: transparent; }
+.tv-table .col-hot { box-shadow: inset 0 -2px 0 var(--accent-2); color: var(--text); }
+.tv-table tr.scan td { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); }
+.tv-table tr.match td, .tv-table tr.parent td { background: color-mix(in srgb, var(--ok) 20%, var(--surface)); }
+.tv-table tr.skip td { opacity: .38; }
+.tv-table tr.new td { background: color-mix(in srgb, var(--ok) 26%, var(--surface)); animation: arr-pop .45s var(--ease); }
+.tv-table tr.reject td, .tv-table tr.conflict td { background: color-mix(in srgb, var(--danger) 22%, var(--surface)); }
+.tv-table tr.deleted td { opacity: .35; text-decoration: line-through; }
+.tv-table tr.list td { background: color-mix(in srgb, var(--accent-2) 20%, var(--surface)); }
+.tv-error { margin: 12px 0 0; padding: 8px 10px; border-radius: 8px; font: 600 13px var(--mono); color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, transparent); border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent); }
+.tv-info { margin: 10px 0 0; color: var(--muted); font: 13px var(--mono); }
+@keyframes arr-pop { from { transform: scale(.98); opacity: .3; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .tv-table tr.new td { animation: none !important; } }
+`;
+
+let tblStyled = false;
+export class TableView {
+  constructor(container, { label = 'Tables' } = {}) {
+    if (!tblStyled) { tblStyled = true; const s = document.createElement('style'); s.textContent = tblCss; document.head.appendChild(s); }
+    this.stage = document.createElement('div');
+    this.stage.className = 'tv-stage';
+    this.stage.setAttribute('role', 'img');
+    this.stage.setAttribute('aria-label', label);
+    container.appendChild(this.stage);
+    container.style.minWidth = '0';
+  }
+
+  grid(title, cols, rows, { marks = {}, hot = [], hidden = false } = {}) {
+    const head = cols.map(c => `<th class="${hot.includes(c) ? 'col-hot' : ''}${hidden ? ' is-hidden' : ''}">${escapeHtml(c)}</th>`).join('');
+    const body = rows.map((r, i) => `<tr class="${marks[i] || ''}">${cols.map(c => `<td class="${hot.includes(c) ? 'col-hot' : ''}">${escapeHtml(r[c] ?? 'NULL')}</td>`).join('')}</tr>`).join('')
+      || `<tr><td colspan="${cols.length}" class="muted">empty</td></tr>`;
+    return `<div class="tv-box"><p class="tv-name">${title}</p><table class="tv-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+  }
+
+  render(step) {
+    const { state, roles = {} } = step;
+    const boxes = state.tables.map(t => this.grid(`<b>${escapeHtml(t.name)}</b> · ${t.rows.length} row${t.rows.length === 1 ? '' : 's'}`,
+      t.show || t.cols.map(c => c.name), t.rows, { marks: roles.rows?.[t.name], hot: roles.cols?.[t.name] || [], hidden: roles.hideHeaders === t.name }));
+    if (state.index) boxes.push(this.grid(`index <b>${escapeHtml(state.index.name)}</b> (sorted)`, [state.index.col, '→ row'],
+      state.index.entries.map(e => ({ [state.index.col]: e.v, '→ row': e.id })), { marks: roles.index }));
+    if (state.output) boxes.push(this.grid(`<b>${escapeHtml(state.output.title)}</b> · ${state.output.rows.length} row${state.output.rows.length === 1 ? '' : 's'}`, state.output.cols, state.output.rows, { marks: roles.out }));
+    const info = roles.read !== undefined ? `<p class="tv-info">rows read: ${roles.read}</p>` : '';
+    const error = roles.error ? `<p class="tv-error" role="alert">${escapeHtml(roles.error)}</p>` : '';
+    this.stage.innerHTML = `<div class="tv-grid">${boxes.join('')}</div>${error}${info}`;
+    this.stage.setAttribute('aria-label', `${state.tables.map(t => `${t.name}: ${t.rows.length} rows`).join('; ')}.${roles.error ? ' ' + roles.error : ''}`);
   }
 }
