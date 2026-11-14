@@ -18,9 +18,6 @@ DB=backend-lab-db
 NET=backend-lab
 DB_PASS=lab-only-password            # local lab only, never a real password
 TODAY=2026-11-13                     # the lab's fixed "today", so due dates and late fees repeat exactly
-# shortcut: LAB_IMAGE=<any local PHP 8.2+ image with pdo_mysql and composer> skips the build, for when Docker Hub
-# downloads fail; drop the variable once `docker pull php:8.4-cli` works.
-IMAGE="${LAB_IMAGE:-backend-lab-app}"
 
 sql() { docker exec -i "$DB" mysql -uroot -p"$DB_PASS" --default-character-set=utf8mb4 "$@" 2>&1 | sed '/Using a password/d'; }
 
@@ -38,13 +35,13 @@ case "${1:-}" in
   start)
     docker rm -f "$APP" "$DB" >/dev/null 2>&1 || true
     docker network create "$NET" >/dev/null 2>&1 || true
-    [ "$IMAGE" = backend-lab-app ] && docker build -q -t backend-lab-app . >/dev/null
+    docker build -q -t backend-lab-app . >/dev/null
     docker run -d --name "$DB" --network "$NET" -p 127.0.0.1:3322:3306 -e MYSQL_ROOT_PASSWORD="$DB_PASS" mysql:8.4 >/dev/null
     wait_for_db
     reset
     docker run -d --name "$APP" --network "$NET" -p 127.0.0.1:8250:80 -v "$PWD/app:/app" -w /app \
       -e DB_HOST="$DB" -e DB_NAME=shelfie -e DB_USER=shelfie_app -e DB_PASSWORD=lab-only-app -e SHELFIE_TODAY="$TODAY" \
-      --entrypoint php "$IMAGE" -S 0.0.0.0:80 server.php >/dev/null
+      --entrypoint php backend-lab-app -S 0.0.0.0:80 server.php >/dev/null
     docker exec -w /app/backend "$APP" composer install --no-interaction --quiet
     echo "Backend Basics lab running: API on http://127.0.0.1:8250, MySQL on 127.0.0.1:3322."
     ;;
