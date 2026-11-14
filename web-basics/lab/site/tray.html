@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your tray · Crumb</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        #shelf, #tray { min-height: 90px; padding: 10px; border: 2px dashed #c8843f; }
+        #shelf li { cursor: move; }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>Fill your tray</h1>
+        <p>Drag a loaf from the shelf onto the tray.</p>
+        <!-- The shelf: list items made draggable -->
+        <ul id="shelf">
+            <li id="rye" draggable="true">Rye</li>
+            <li id="spelt" draggable="true">Spelt</li>
+        </ul>
+        <!-- The tray: the drop zone -->
+        <div id="tray"></div>
+        <p id="visits"></p>
+    </main>
+    <script src="js/tray.js"></script>
+</body>
+</html>

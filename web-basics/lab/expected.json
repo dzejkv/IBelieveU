@@ -1,0 +1,299 @@
+{
+  "http": {
+    "/": 200,
+    "/menu.html": 200,
+    "/Menu.html": 404,
+    "/pages/visit.html": 200,
+    "/cakes.html": 404
+  },
+  "git": [
+    [
+      "## main...origin/main",
+      "?? about.html"
+    ],
+    [
+      "## main...origin/main",
+      "A  about.html"
+    ],
+    [
+      "## main...origin/main [ahead 1]"
+    ],
+    [
+      "## main...origin/main"
+    ],
+    [
+      "## main...origin/main",
+      " M index.html"
+    ],
+    [
+      "## main...origin/main",
+      "M  index.html"
+    ]
+  ],
+  "parse": {
+    "<h1>Crumb</h1><p>Fresh <strong>bread</strong> daily.</p>": "<h1>Crumb</h1><p>Fresh <strong>bread</strong> daily.</p>",
+    "<p>Fresh <strong>bread</p></strong>": "<p>Fresh <strong>bread</strong></p>",
+    "<ul><li>Rye</li><li>Spelt</li></ul><img src=\"loaf.svg\" alt=\"A loaf\">": "<ul><li>Rye</li><li>Spelt</li></ul><img src=\"loaf.svg\" alt=\"A loaf\">",
+    "<p>Rye<p>Spelt": "<p>Rye</p><p>Spelt</p>"
+  },
+  "resolve": {
+    "../menu.html": {
+      "path": "/menu.html",
+      "status": 200
+    },
+    "menu.html": {
+      "path": "/pages/menu.html",
+      "status": 404
+    },
+    "../images/loaf.svg": {
+      "path": "/images/loaf.svg",
+      "status": 200
+    },
+    "images/loaf.svg": {
+      "path": "/pages/images/loaf.svg",
+      "status": 404
+    },
+    "/images/loaf.svg": {
+      "path": "/images/loaf.svg",
+      "status": 200
+    }
+  },
+  "submit": {
+    "query": "customer=Lejla&phone=061+222+333&size=medium&extras=seeds&pickup=shop"
+  },
+  "validate": {
+    "valid": false,
+    "firstInvalid": "email",
+    "controls": [
+      {
+        "name": "cake_name",
+        "flags": []
+      },
+      {
+        "name": "email",
+        "flags": [
+          "typeMismatch"
+        ]
+      },
+      {
+        "name": "candles",
+        "flags": [
+          "rangeOverflow"
+        ]
+      },
+      {
+        "name": "date",
+        "flags": [
+          "valueMissing"
+        ]
+      }
+    ]
+  },
+  "validateFixed": true,
+  "storage": {
+    "stored": "1",
+    "type": "string",
+    "plusOne": "11",
+    "numberPlusOne": 2,
+    "missing": null
+  },
+  "drag": {
+    "data": "rye",
+    "dragoverCancelled": true,
+    "shelf": [
+      "spelt"
+    ],
+    "tray": [
+      "rye"
+    ]
+  },
+  "cascade": {
+    "today": "rgb(128, 0, 128)",
+    "menu-special": "rgb(255, 165, 0)",
+    "plain-special": "rgb(0, 128, 128)"
+  },
+  "box": {
+    "content-box": {
+      "offsetWidth": 350,
+      "contentWidth": 300
+    },
+    "border-box": {
+      "offsetWidth": 300,
+      "contentWidth": 250
+    }
+  },
+  "flex": {
+    "flex-start": [
+      0,
+      120,
+      240
+    ],
+    "center": [
+      120,
+      240,
+      360
+    ],
+    "flex-end": [
+      240,
+      360,
+      480
+    ],
+    "space-between": [
+      0,
+      240,
+      480
+    ],
+    "space-around": [
+      40,
+      240,
+      440
+    ],
+    "space-evenly": [
+      60,
+      240,
+      420
+    ]
+  },
+  "grid": {
+    "375": [
+      {
+        "x": 0,
+        "w": 375,
+        "line": 0
+      },
+      {
+        "x": 0,
+        "w": 375,
+        "line": 1
+      },
+      {
+        "x": 0,
+        "w": 375,
+        "line": 2
+      }
+    ],
+    "800": [
+      {
+        "x": 0,
+        "w": 360,
+        "line": 0
+      },
+      {
+        "x": 360,
+        "w": 360,
+        "line": 0
+      },
+      {
+        "x": 0,
+        "w": 360,
+        "line": 1
+      }
+    ],
+    "1000": [
+      {
+        "x": 0,
+        "w": 320,
+        "line": 0
+      },
+      {
+        "x": 320,
+        "w": 320,
+        "line": 0
+      },
+      {
+        "x": 640,
+        "w": 320,
+        "line": 0
+      }
+    ],
+    "1300": [
+      {
+        "x": 0,
+        "w": 380,
+        "line": 0
+      },
+      {
+        "x": 380,
+        "w": 380,
+        "line": 0
+      },
+      {
+        "x": 760,
+        "w": 380,
+        "line": 0
+      }
+    ]
+  },
+  "utilities": {
+    "mt-3": {
+      "margin": [
+        "16px",
+        "0px",
+        "16px",
+        "0px"
+      ],
+      "padding": [
+        "0px",
+        "0px",
+        "0px",
+        "0px"
+      ]
+    },
+    "px-4": {
+      "margin": [
+        "0px",
+        "0px",
+        "16px",
+        "0px"
+      ],
+      "padding": [
+        "0px",
+        "24px",
+        "0px",
+        "24px"
+      ]
+    },
+    "p-5": {
+      "margin": [
+        "0px",
+        "0px",
+        "16px",
+        "0px"
+      ],
+      "padding": [
+        "48px",
+        "48px",
+        "48px",
+        "48px"
+      ]
+    },
+    "my-2": {
+      "margin": [
+        "8px",
+        "0px",
+        "8px",
+        "0px"
+      ],
+      "padding": [
+        "0px",
+        "0px",
+        "0px",
+        "0px"
+      ]
+    },
+    "mb-0": {
+      "margin": [
+        "0px",
+        "0px",
+        "0px",
+        "0px"
+      ],
+      "padding": [
+        "0px",
+        "0px",
+        "0px",
+        "0px"
+      ]
+    }
+  }
+}

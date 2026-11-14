@@ -61,6 +61,7 @@ export function mountWrittenLesson(lesson, { root = '../../' } = {}) {
       <div class="meta">
         <span class="chip chip-ok">Available</span><span class="chip">${unit} ${entry.week}</span>
         <span class="chip">~${entry.minutes} min</span><span class="chip">Lab: ${escapeHtml(course.lab || 'local app')}</span>
+        ${lesson.segments ? '<a class="btn btn-sm btn-primary" href="visual.html">▶ Animated lesson with Jenny</a>' : ''}
         ${lesson.notes ? `<a class="btn btn-sm" href="${lesson.notes}">Cheat sheet</a>` : ''}
         <button class="btn btn-sm" type="button" data-bookmark="${lesson.id}" aria-pressed="false">★ <span class="label">Bookmark</span></button>
       </div>

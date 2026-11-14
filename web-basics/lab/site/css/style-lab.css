@@ -1,0 +1,50 @@
+/* Style lab (Week 5): the rules the lesson's animations follow. */
+
+/* The cascade: five rules want to colour one heading */
+h2 {
+    color: brown;
+}
+
+.special {
+    color: green;
+}
+
+h2.special {
+    color: teal;
+}
+
+.menu .special {
+    color: orange;
+}
+
+#today {
+    color: purple;
+}
+
+/* The box model: same width, two ways of counting it */
+.box {
+    width: 300px;
+    padding: 20px;
+    border: 5px solid #3b2a1a;
+    margin: 10px;
+}
+
+.box-content {
+    box-sizing: content-box;
+}
+
+.box-border {
+    box-sizing: border-box;
+}
+
+/* Flexbox: three 120px loaves in a 600px row */
+.row {
+    display: flex;
+    width: 600px;
+    position: relative;
+}
+
+.row div {
+    width: 120px;
+    flex-shrink: 0;
+}

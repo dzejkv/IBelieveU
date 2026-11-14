@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Birthday cake · Crumb</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <main>
+        <h1>Order a birthday cake</h1>
+        <p>Three of these starting values are wrong on purpose. Press the button and watch the browser stop you.</p>
+        <!-- The cake form: the browser checks every rule before anything is sent -->
+        <form id="cake" action="thanks.html" method="post">
+            <label for="cake-name">Name on the cake</label>
+            <input type="text" id="cake-name" name="cake_name" value="Mia" required maxlength="20">
+
+            <label for="cake-email">E-mail</label>
+            <input type="email" id="cake-email" name="email" value="lejla@" required>
+
+            <label for="cake-candles">Candles (1 to 12)</label>
+            <input type="number" id="cake-candles" name="candles" value="15" min="1" max="12">
+
+            <label for="cake-date">Pick-up date</label>
+            <input type="date" id="cake-date" name="date" required>
+
+            <button type="submit">Order the cake</button>
+        </form>
+    </main>
+</body>
+</html>

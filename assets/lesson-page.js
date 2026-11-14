@@ -98,7 +98,7 @@ function mountClassroom(lesson, sources) {
       const { show } = item;
       view.render(show.step);
       if (show.op) {
-        opTitle.textContent = `${show.op.title} · ${show.op.complexity.time} time`;
+        opTitle.textContent = show.op.complexity.time ? `${show.op.title} · ${show.op.complexity.time} time` : show.op.title;
         renderPseudocode(pseudo, show.op.pseudocode, show.line);
       } else {
         opTitle.textContent = 'No operation running';
@@ -149,8 +149,8 @@ function mountPlayground(lesson) {
     renderPseudocode($('#pg-pseudo'), r.pseudocode, step.line);
     $('#pg-explain').textContent = step.text;
     $('#pg-counter').textContent = `Step ${i + 1} of ${r.steps.length}`;
-    $('#pg-time').textContent = r.complexity.time;
-    $('#pg-space').textContent = r.complexity.space;
+    $('#pg-time').textContent = r.complexity.time ?? '';
+    $('#pg-space').textContent = r.complexity.space ?? '';
     $('#pg-why').textContent = r.complexity.why;
     $('#pg-toggle').textContent = p.playing ? '❚❚ Pause' : '▶ Play';
     $('#pg-prev').disabled = i === 0;

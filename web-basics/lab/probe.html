@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Web Basics lab probe</title>
+</head>
+<body>
+<!-- Opens the Crumb pages in frames and writes down what the real browser does with them.
+     check-labs.sh loads this page in headless Chrome and compares the result with expected.json. -->
+<pre id="out">running…</pre>
+<script>
+const open = (src, width = 800) => new Promise(resolve => {
+  const f = document.createElement('iframe');
+  f.style.cssText = `width:${width}px;height:600px;border:0`;
+  f.onload = () => resolve(f);
+  f.src = src;
+  document.body.appendChild(f);
+});
+
+// The HTML samples the Week 2 lesson parses (the keys of expected.json "parse")
+const SAMPLES = [
+  '<h1>Crumb</h1><p>Fresh <strong>bread</strong> daily.</p>',
+  '<p>Fresh <strong>bread</p></strong>',
+  '<ul><li>Rye</li><li>Spelt</li></ul><img src="loaf.svg" alt="A loaf">',
+  '<p>Rye<p>Spelt',
+];
+// The links the Week 2 lesson resolves, all written inside pages/visit.html
+const HREFS = ['../menu.html', 'menu.html', '../images/loaf.svg', 'images/loaf.svg', '/images/loaf.svg'];
+
+async function run() {
+  const r = {};
+
+  r.parse = {};
+  for (const s of SAMPLES) r.parse[s] = new DOMParser().parseFromString(s, 'text/html').body.innerHTML;
+
+  r.resolve = {};
+  const base = new URL('/pages/visit.html', location.href);
+  for (const h of HREFS) {
+    const u = new URL(h, base);
+    r.resolve[h] = { path: u.pathname, status: (await fetch(u, { method: 'HEAD' })).status };
+  }
+
+  const order = (await open('/order.html')).contentWindow;
+  r.submit = { query: new order.URLSearchParams(new order.FormData(order.document.getElementById('preorder'))).toString() };
+
+  const cake = (await open('/cake.html')).contentWindow.document;
+  const form = cake.getElementById('cake');
+  const FLAGS = ['valueMissing', 'typeMismatch', 'rangeOverflow', 'tooLong'];
+  r.validate = {
+    valid: form.checkValidity(),
+    firstInvalid: form.querySelector(':invalid').name,
+    controls: [...form.elements].filter(e => e.name).map(e => ({ name: e.name, flags: FLAGS.filter(k => e.validity[k]) })),
+  };
+  // the lesson's fixes, then ask again
+  form.email.value = 'lejla@example.com'; form.candles.value = '6'; form.date.value = '2026-11-20';
+  r.validateFixed = form.checkValidity();
+
+  localStorage.removeItem('visits');
+  localStorage.setItem('visits', 1);
+  r.storage = {
+    stored: localStorage.getItem('visits'),
+    type: typeof localStorage.getItem('visits'),
+    plusOne: localStorage.getItem('visits') + 1,
+    numberPlusOne: Number(localStorage.getItem('visits')) + 1,
+    missing: localStorage.getItem('favourite'),
+  };
+  localStorage.removeItem('visits');
+
+  const tray = (await open('/tray.html')).contentWindow;
+  const td = tray.document;
+  const dt = new tray.DataTransfer();
+  const fire = (el, type) => el.dispatchEvent(new tray.DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: dt }));
+  fire(td.getElementById('rye'), 'dragstart');
+  const allowed = !fire(td.getElementById('tray'), 'dragover');   // dispatchEvent is false when preventDefault ran
+  fire(td.getElementById('tray'), 'drop');
+  r.drag = {
+    data: dt.getData('text'),
+    dragoverCancelled: allowed,
+    shelf: [...td.querySelectorAll('#shelf > *')].map(e => e.id),
+    tray: [...td.querySelectorAll('#tray > *')].map(e => e.id),
+  };
+
+  const lab = (await open('/style-lab.html', 900)).contentWindow;
+  const ld = lab.document;
+  r.cascade = {};
+  for (const id of ['today', 'menu-special', 'plain-special']) r.cascade[id] = lab.getComputedStyle(ld.getElementById(id)).color;
+  r.box = {};
+  for (const id of ['content-box', 'border-box']) {
+    const el = ld.getElementById(id), cs = lab.getComputedStyle(el);
+    r.box[id] = { offsetWidth: el.offsetWidth, contentWidth: parseFloat(cs.width) - (cs.boxSizing === 'border-box' ? 50 : 0) };
+  }
+  r.flex = {};
+  for (const id of ['flex-start', 'center', 'flex-end', 'space-between', 'space-around', 'space-evenly']) {
+    r.flex[id] = [...ld.getElementById(id).children].map(c => c.offsetLeft);
+  }
+
+  r.grid = {};
+  for (const w of [375, 800, 1000, 1300]) {
+    const f = (await open('/specials.html', w)).contentWindow;
+    f.document.documentElement.style.overflow = 'hidden';   // no scrollbar: the frame is exactly w pixels
+    const row = f.document.querySelector('#specials .row').getBoundingClientRect();
+    const tops = [];
+    r.grid[w] = [...f.document.querySelectorAll('#specials .row > div')].map(c => {
+      const b = c.getBoundingClientRect();
+      if (!tops.includes(Math.round(b.top))) tops.push(Math.round(b.top));
+      return { x: Math.round(b.left - row.left), w: Math.round(b.width), line: tops.indexOf(Math.round(b.top)) };
+    });
+    if (w === 1300) {
+      r.utilities = {};
+      for (const p of f.document.querySelectorAll('#utilities p')) {
+        const cs = f.getComputedStyle(p);
+        r.utilities[p.className] = { margin: [cs.marginTop, cs.marginRight, cs.marginBottom, cs.marginLeft], padding: [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft] };
+      }
+    }
+  }
+  return r;
+}
+
+run().then(r => { document.getElementById('out').textContent = JSON.stringify(r, null, 2); document.title = 'probe done'; })
+  .catch(e => { document.getElementById('out').textContent = 'PROBE FAILED: ' + e; });
+</script>
+</body>
+</html>

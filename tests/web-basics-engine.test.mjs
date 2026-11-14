@@ -1,0 +1,109 @@
+// Run with: node tests/web-basics-engine.test.mjs
+// The Web Basics engine must give the same answers as the real tools. web-basics/lab/expected.json is what
+// Apache, git and headless Chrome answered (recorded and replayed by web-basics/lab/check-labs.sh).
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { create, run, toArray, OPS, REQUESTS, HREFS, SAMPLES, HEADINGS, COLORS, SIZINGS, FLEX_MODES, WIDTHS, UTILITIES } from '../assets/web-basics-engine.js';
+
+const lab = JSON.parse(readFileSync(new URL('../web-basics/lab/expected.json', import.meta.url), 'utf8'));
+let passed = 0;
+const test = (name, fn) => { fn(); passed++; console.log('ok -', name); };
+const go = (kind, op, args = [], setup = {}) => run(op, create({ kind, ...setup }), args);
+
+test('Week 1: the server answers each request with the status Apache gave', () => {
+  assert.deepEqual(Object.keys(lab.http), REQUESTS);
+  REQUESTS.forEach((p, i) => assert.equal(go('server', 'request', [i]).status, lab.http[p], p));
+});
+
+test('Week 1: git status after each step matches real git, line for line', () => {
+  let s = create({ kind: 'git' });
+  const seen = [s.out];
+  const step = (op, args) => { s = run(op, s, args).state; seen.push(s.out); };
+  // the same order as check-labs.sh: new file, add, commit, push, edit, add
+  step('add'); step('commit'); step('push'); step('edit', [0]); step('add');
+  assert.deepEqual(seen, lab.git);
+  assert.equal(run('commit', create({ kind: 'git' })).ok, false, 'commit with nothing staged is refused');
+});
+
+test('Week 2: the parser repairs HTML exactly like the browser', () => {
+  assert.deepEqual(Object.keys(lab.parse), SAMPLES);
+  SAMPLES.forEach((src, i) => assert.equal(go('html', 'parse', [i]).html, lab.parse[src], src));
+});
+
+test('Week 2: relative paths resolve to the same address and status as in the browser', () => {
+  assert.deepEqual(Object.keys(lab.resolve), HREFS);
+  HREFS.forEach((h, i) => { const r = go('paths', 'resolve', [i]); assert.deepEqual({ path: r.path, status: r.status }, lab.resolve[h], h); });
+});
+
+test('Week 3: the form sends the same name=value pairs as the browser, for GET and POST', () => {
+  assert.equal(go('form', 'submit', [0]).query, lab.submit.query);
+  const post = go('form', 'submit', [1]);
+  assert.equal(post.query, lab.submit.query);
+  assert.deepEqual(post.state.out, ['POST /thanks.html', `body: ${lab.submit.query}`]);
+});
+
+test('Week 3: validation flags every control like the browser, and stops at the same first problem', () => {
+  const r = go('validate', 'validate');
+  assert.deepEqual({ valid: r.valid, firstInvalid: r.firstInvalid, controls: r.controls }, lab.validate);
+  let s = create({ kind: 'validate' });
+  for (const i of [1, 2, 3]) s = run('fix', s, [i]).state;
+  assert.equal(run('validate', s).valid, lab.validateFixed, 'all fixed: the browser accepts the form');
+});
+
+test('Week 4: localStorage gives back text, like the browser', () => {
+  const { stored, type, plusOne, numberPlusOne, missing } = go('storage', 'trap');
+  assert.deepEqual({ stored, type, plusOne, numberPlusOne, missing }, lab.storage);
+});
+
+test('Week 4: drag and drop moves the loaf like the browser; without preventDefault nothing moves', () => {
+  const r = go('dnd', 'drag', [0]);
+  assert.deepEqual({ data: r.data, dragoverCancelled: r.dragoverCancelled, shelf: r.shelf, tray: r.tray }, lab.drag);
+  const refused = run('drag', run('toggle', create({ kind: 'dnd' })).state, [0]);
+  assert.equal(refused.dragoverCancelled, false);
+  assert.deepEqual(refused.state.nodes.tray.children, []);
+});
+
+test('Week 5: the cascade picks the colour the browser computed for each heading', () => {
+  HEADINGS.forEach((h, i) => assert.equal(COLORS[go('cascade', 'resolve', [i]).color], lab.cascade[h.id], h.id));
+});
+
+test('Week 5: box widths match offsetWidth for content-box and border-box', () => {
+  SIZINGS.forEach((z, i) => { const r = go('box', 'measure', [i]); assert.deepEqual({ offsetWidth: r.offsetWidth, contentWidth: r.contentWidth }, lab.box[z], z); });
+});
+
+test('Week 5: every justify-content value places the loaves where the browser did', () => {
+  assert.deepEqual(Object.keys(lab.flex), FLEX_MODES);
+  FLEX_MODES.forEach((m, i) => assert.deepEqual(go('flex', 'justify', [i]).xs, lab.flex[m], m));
+});
+
+test('Week 6: the grid puts the cards where Bootstrap did, at every window width', () => {
+  WIDTHS.forEach((w, i) => assert.deepEqual(go('grid', 'layout', [i]).cols, lab.grid[w], `${w}px`));
+});
+
+test('Week 6: spacing classes give the computed margin and padding Bootstrap gave', () => {
+  UTILITIES.forEach((c, i) => { const r = go('utility', 'decode', [i]); assert.deepEqual({ margin: r.margin, padding: r.padding }, lab.utilities[c], c); });
+});
+
+test('every operation runs on its kind, points only at real pseudocode lines, and keeps narration short', () => {
+  for (const [kind, ops] of Object.entries(OPS)) {
+    for (const [op, def] of Object.entries(ops)) {
+      const r = run(op, create({ kind }), [1]);
+      assert.ok(r.steps.length > 0, `${kind}.${op} has steps`);
+      for (const st of r.steps) {
+        assert.ok(st.line >= 0 && st.line < def.pseudocode.length, `${kind}.${op} line ${st.line}`);
+        assert.ok(st.text.length < 220, st.text);
+        assert.ok(st.state.view, `${kind}.${op} step has a view`);
+      }
+      assert.ok(Array.isArray(toArray(r.state)));
+    }
+  }
+});
+
+test('operations never change the state they were given', () => {
+  const s = create({ kind: 'git' });
+  const before = JSON.stringify(s);
+  run('add', s);
+  assert.equal(JSON.stringify(s), before);
+});
+
+console.log(`\n${passed} tests passed`);

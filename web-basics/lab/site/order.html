@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pre-order · Crumb</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <main>
+        <h1>Pre-order a loaf</h1>
+        <p>The form starts filled in, so you can press the button straight away and read what it sends.</p>
+        <!-- The pre-order form: only controls with a name are sent -->
+        <form id="preorder" action="thanks.html" method="get">
+            <label for="customer">Name</label>
+            <input type="text" id="customer" name="customer" value="Lejla">
+
+            <label for="phone">Phone</label>
+            <input type="tel" id="phone" name="phone" value="061 222 333">
+
+            <label for="size">Size</label>
+            <select id="size" name="size">
+                <option value="small">Small</option>
+                <option value="medium" selected>Medium</option>
+                <option value="large">Large</option>
+            </select>
+
+            <input type="checkbox" id="seeds" name="extras" value="seeds" checked>
+            <label for="seeds">Extra seeds</label>
+            <input type="checkbox" id="sliced" name="extras" value="sliced">
+            <label for="sliced">Sliced</label>
+
+            <input type="radio" id="shop" name="pickup" value="shop" checked>
+            <label for="shop">Pick up in the shop</label>
+            <input type="radio" id="door" name="pickup" value="door">
+            <label for="door">Bring it to my door</label>
+
+            <label for="note">Note</label>
+            <input type="text" id="note" value="Ring twice">
+
+            <label for="code">Staff code</label>
+            <input type="text" id="code" name="code" value="BAKER" disabled>
+
+            <button type="submit">Send pre-order</button>
+        </form>
+    </main>
+</body>
+</html>
