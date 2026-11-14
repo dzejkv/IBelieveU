@@ -14,7 +14,6 @@ Each lesson has **Jenny**, a narrated instructor who explains every step while t
 | Web Basics | 1–6 | [All 6 weeks](web-basics/): servers and git, HTML, forms, HTML5, CSS and Bootstrap, each with a Jenny animation checked against real Chrome, on an Apache lab in Docker | ✅ Available |
 | Data Structures & Algorithms | 1, 3–14 | Stacks, sorting, trees, graphs… | Planned |
 | Systems Analysis & Design | 1–7 | [Weeks 1–7](systems-analysis/01-what-analysts-do/): the SDLC, methodologies and UP, feasibility and requirements, use-case, activity and class diagrams, each with Jenny animating the analyst's rule on a made-up dog-walking service | ✅ Available |
-| JavaScript | | | Planned |
 
 ## Run it locally
 No build step and no installs: it's plain HTML, CSS and JavaScript.

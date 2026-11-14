@@ -104,7 +104,6 @@ export const courses = [
       ? { week: i + 1, title, path: `web-basics/${slug}/`, id: `web-basics-${slug.slice(0, 2)}`, minutes }
       : { week: i + 1, title }),
   },
-  { id: 'javascript', title: 'JavaScript', blurb: 'Making web pages interactive.', weeks: [] },
   {
     id: 'systems-analysis',
     title: 'Systems Analysis & Design',
