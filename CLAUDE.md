@@ -18,6 +18,7 @@ Brand: I Believe U (always written exactly like this: no quotes, no abbreviation
 - `systems-analysis/` — Systems Analysis & Design
 - `brand/` — channel name, branding, video templates, upload plan
 - `nummo/` — How Nummo Works: a 14-lesson applied-fintech course using the student's payments app as the lab
+- `intro-db/` — Intro to dB: written weekly lessons with a MySQL-in-Docker lab (weeks 1–7 done)
 
 ## The loop (per lecture/topic)
 Each topic gets its own subfolder (e.g. `dsa/02-linked-list/`) with:
@@ -81,3 +82,11 @@ _Not started._
 **Course AI policy (from the course policy doc):** AI tools are allowed in the project only if documented (the course asks for an AGENTS.md and an AI log per milestone) and the student can explain every line; milestones are defended without AI. Quizzes, weekly lab assignments and the final coding exam are done without AI, phones or notes, and a lab solution the student cannot explain scores 0. So the Shelfie code is for learning and the site only. Never submit it.
 **Key dates:** a quiz at the start and a lab assignment at the end of every lab session, Weeks 2–13 (Wednesdays for one group, Thursdays for the other). Next: Week 7 (authentication) on 18/19.11.2026, Week 8 (authorization and logging) on 25/26.11.2026. No retakes.
 **Next:** student reviews, then push and merge (ask first; merge `intro-db` first or combine the list entries). Weeks 6–14 (OpenAPI onward) as the course reaches them; video scripts later.
+
+## INTRO-DB
+**Course:** Intro to dB (the student's name for it; never the real course code or staff names, `tests/intro-db-course.test.mjs` fails on them). Weeks 1–7 (2026-11-13, branch `intro-db`; merged into `main` and live on 2026-11-14): `intro-db/NN-topic/` with `lesson.js` + `index.html` (rendered by `assets/written-lesson.js`, the same renderer as Nummo) + `notes.md` cheat sheet. Catalogue entry in `assets/courses.js` (`lab: 'MySQL in Docker'`, no course home).
+- `written-lesson.js` was generalized only as needed: course title/unit from `courses.js`, and `appLink`, `behind.requests/code/db`, `module` and the recording checklist (`course.recording`) are optional. Nummo renders exactly as before.
+- Content is the site's own: one made-up database, Harmony (a music school), instead of the course's examples and lab sheets. Graded work is not reproduced.
+- Lab: `./intro-db/lab/lab.sh start|reset|sql|shell|reception|stop` runs MySQL 8.4 as container `introdb-lab` on 127.0.0.1:3320 (never the student's own MySQL on 3306 or the Nummo lab on 3318). `reset` reloads `lab/harmony.sql`, empties `sandbox` and drops the `reception` user. `./intro-db/lab/check-labs.sh` = 105 checks of every number the lessons show; all pass on MySQL 8.4.13.
+- Weeks 6–7 checked against the course slides' agendas (2026-11-13): added FULLTEXT indexes (Week 6) and functions/aliases, INSERT … SELECT and ON DUPLICATE KEY UPDATE (Week 7).
+**Next:** Weeks 8–14 (JOINs onward) as the course reaches them; video scripts later.

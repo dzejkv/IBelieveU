@@ -66,6 +66,25 @@ export const courses = [
       ? { week: i + 1, title, path: `backend-basics/${slug}/`, id: `backend-basics-${slug.slice(0, 2)}`, minutes }
       : { week: i + 1, title }),
   },
+  {
+    id: 'intro-db',
+    title: 'Intro to dB',
+    lab: 'MySQL in Docker',
+    blurb: 'What a database is, how to design one, and the SQL to build, protect and query it, tried on a real MySQL.',
+    weeks: [
+      ['01-data-and-databases', 'Understanding Data and Databases', 9],
+      ['02-data-modeling', 'Introduction to Data Modeling', 12],
+      ['03-data-types', 'Data Types', 11],
+      ['04-database-design', 'Database Design', 11],
+      ['05-ddl', 'Data Definition Language', 11],
+      ['06-dcl-constraints-indexes', 'Data Control Language, Constraints and Indexes', 12],
+      ['07-crud', 'Introduction to SQL (CRUD)', 11],
+      [null, 'JOINS'], [null, 'Merging Queries and Functions'], [null, 'Aggregate Functions'], [null, 'Subqueries'],
+      [null, 'Transactions'], [null, 'Window Functions'], [null, 'Exam Preparation'],
+    ].map(([slug, title, minutes], i) => slug
+      ? { week: i + 1, title, path: `intro-db/${slug}/`, id: `intro-db-${slug.slice(0, 2)}`, minutes }
+      : { week: i + 1, title }),
+  },
   { id: 'html-css', title: 'HTML & CSS', blurb: 'How web pages are structured and styled.', weeks: [] },
   { id: 'javascript', title: 'JavaScript', blurb: 'Making web pages interactive.', weeks: [] },
   { id: 'systems-analysis', title: 'Systems Analysis & Design', blurb: 'Requirements, use cases, DFDs, ERDs and BPMN.', weeks: [] },
