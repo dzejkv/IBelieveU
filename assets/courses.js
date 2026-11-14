@@ -105,7 +105,28 @@ export const courses = [
       : { week: i + 1, title }),
   },
   { id: 'javascript', title: 'JavaScript', blurb: 'Making web pages interactive.', weeks: [] },
-  { id: 'systems-analysis', title: 'Systems Analysis & Design', blurb: 'Requirements, use cases, DFDs, ERDs and BPMN.', weeks: [] },
+  {
+    id: 'systems-analysis',
+    title: 'Systems Analysis & Design',
+    lab: 'Paper and diagrams.net',
+    inlineVisuals: true,
+    jenny: 'Jenny narrates every step while the diagrams and tables animate and the rule being applied lights up.',
+    blurb: 'How analysts turn a business need into requirements and UML models: feasibility, use cases, activity and class diagrams, animated step by step.',
+    weeks: [
+      ['01-what-analysts-do', 'Introduction to Systems Analysis and Design', 11],
+      ['02-methodologies-up-uml', 'Development Methodologies, the Unified Process, and UML', 13],
+      ['03-need-to-requirements', 'From Business Need to Requirements', 14],
+      ['04-functional-nonfunctional', 'Functional and Nonfunctional Requirements', 11],
+      ['05-use-case-diagrams', 'Use Cases and Use-Case Diagrams', 12],
+      ['06-activity-diagrams', 'Activity Diagrams and Use-Case Descriptions', 13],
+      ['07-class-object-diagrams', 'Class and Object Diagrams', 13],
+      [null, 'Sequence and Communication Diagrams'], [null, 'State Machine, Package and Composite Structure Diagrams'], [null, 'Data Management Layer Design'],
+      [null, 'Human-Computer Interaction Layer Design'], [null, 'Physical Architecture Layer Design'], [null, 'System Implementation and Maintenance'],
+      [null, 'Ethics and AI in Systems Analysis and Design'],
+    ].map(([slug, title, minutes], i) => slug
+      ? { week: i + 1, title, path: `systems-analysis/${slug}/`, id: `sad-${slug.slice(0, 2)}`, minutes }
+      : { week: i + 1, title }),
+  },
 ];
 
 export const lessons = courses.flatMap(c => c.weeks.filter(w => w.path).map(w => ({ ...w, course: c })));

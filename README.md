@@ -13,7 +13,8 @@ Each lesson has **Jenny**, a narrated instructor who explains every step while t
 | Intro to dB | 1–7 | [All 7 lessons](intro-db/): data, modeling, types, design, DDL, DCL/constraints/indexes, CRUD, on a real MySQL | ✅ Available |
 | Web Basics | 1–6 | [All 6 weeks](web-basics/): servers and git, HTML, forms, HTML5, CSS and Bootstrap, each with a Jenny animation checked against real Chrome, on an Apache lab in Docker | ✅ Available |
 | Data Structures & Algorithms | 1, 3–14 | Stacks, sorting, trees, graphs… | Planned |
-| JavaScript · Systems Analysis & Design | | | Planned |
+| Systems Analysis & Design | 1–7 | [Weeks 1–7](systems-analysis/01-what-analysts-do/): the SDLC, methodologies and UP, feasibility and requirements, use-case, activity and class diagrams, each with Jenny animating the analyst's rule on a made-up dog-walking service | ✅ Available |
+| JavaScript | | | Planned |
 
 ## Run it locally
 No build step and no installs: it's plain HTML, CSS and JavaScript.
@@ -40,6 +41,8 @@ assets/
   stack-queue-engine.js     the same for stacks and queues (linked, resizing array, circular buffer)
   web-basics-engine.js      the same for the web: server requests, git, HTML parsing, forms, storage, the cascade, flexbox, the Bootstrap grid
   web-view.js               draws web-basics-engine states (tree, table or layout); StageView picks it when state.view is set
+  sad-engine.js             the same for systems analysis: classification, cost-benefit, duration, token flow, diagram checks, multiplicities
+  model-view.js             draws sad-engine diagrams (use case, activity, class and object) as SVG; StageView picks it when state.kind is 'model'
   visualizer.js             draws engine steps (linked or array view); step player with speed control
   jarvis.js                 voice layer + narrator that keeps speech and animation in sync
   lesson-page.js            wires a lesson page together (call mountLesson(lessonData))
@@ -57,6 +60,8 @@ nummo/                     How Nummo Works: course home, 14 lesson folders (less
                             recording-checklist.md, and lab/ (lab.sh runs the app in Docker, check-labs.sh checks every lab)
 web-basics/                 Web Basics: per week lesson.js (written lesson + Jenny segments), index.html (written), visual.html (Jenny),
                             notes.md; lab/ (lab.sh runs Apache, check-labs.sh replays every result in real Chrome, git and curl)
+systems-analysis/           Systems Analysis & Design: per week lesson.js + index.html (written lesson with Jenny on the page) + notes.md;
+                            visuals.js holds every week's segments, playground and predict challenge
 tests/                      engine, lesson and course tests (plain node:assert)
 ```
 

@@ -15,7 +15,7 @@ Brand: I Believe U (always written exactly like this: no quotes, no abbreviation
 - `dsa/` — Data Structures & Algorithms (FENMS 0121)
 - `web-basics/` — HTML/CSS basics
 - `web-programming/` — JavaScript / web apps
-- `systems-analysis/` — Systems Analysis & Design
+- `systems-analysis/` — Systems Analysis & Design: written weekly lessons with Jenny on the page (weeks 1–7 done)
 - `brand/` — channel name, branding, video templates, upload plan
 - `nummo/` — How Nummo Works: a 14-lesson applied-fintech course using the student's payments app as the lab
 - `intro-db/` — Intro to dB: written weekly lessons with a MySQL-in-Docker lab (weeks 1–7 done)
@@ -68,7 +68,14 @@ Each topic gets its own subfolder (e.g. `dsa/02-linked-list/`) with:
 **Next:** student reviews, then push and merge (ask first; combine the list entries in `courses.js`, `README.md`, `package.json` and this file with other open branches). Week 7 (CSS Libraries II) when its materials are read; video scripts later.
 
 ## SYSTEMS-ANALYSIS
-_Not started._
+**Course:** Systems Analysis & Design (the site's own name; never the real course code, the university or staff names, `tests/systems-analysis-course.test.mjs` fails on them and on the course's own worked examples). Weeks 1–7 (2026-11-14, branch `course/systems-analysis` from `origin/main`, worktree `.claude/worktrees/systems-analysis`, not pushed): `systems-analysis/NN-topic/` with `lesson.js` + `index.html` (rendered by `assets/written-lesson.js`) + `notes.md` + `recording-script.md`. Catalogue entry `systems-analysis` in `assets/courses.js` replaces the empty placeholder (14 syllabus weeks, paths for 1–7, `inlineVisuals: true`).
+- Content is the site's own: one made-up service, **Pawtrail** (dog walking: owners book walks, walkers do them, a coordinator assigns walkers, a card payment service charges after each walk). The course's slides, readings, examples and lab sheets are not reproduced; the paper labs are new exercises on Pawtrail.
+- No lab to run: the subject is paper and diagrams, so there is no Docker lab and no check script. Instead every result is computed by the engine, and `tests/sad-engine.test.mjs` compares it with numbers worked out by hand and checks that the numbers quoted in the lesson text are the ones the engine shows.
+- Engine: `assets/sad-engine.js` (pure; ops show, classify (a decision list), cashflow (ROI, break-even, NPV), duration, timeline, send (polymorphism), lookup (inheritance), flow (token walk: decision, fork, join, both finals, black holes), audit (diagram checklists), relate (include/extend/generalization), multiplicity (object diagram vs class diagram)). Table states reuse `TableView` (`kind: 'db'`); diagrams draw in the new `assets/model-view.js` (`ModelView`, SVG, picked in `StageView` for `kind: 'model'`, scrolls inside its card on phones). `systems-analysis/visuals.js` holds each week's segments/playground/predict; each `lesson.js` spreads `...visuals['sad-NN']`. Playground op names must not reuse engine op names (the wrapper would swallow the segment's arguments).
+- Shared code touched (other courses unchanged, checked in the browser): `visualizer.js` (StageView picks ModelView), `written-lesson.js` (a course's optional `jenny` sentence replaces the SQL wording above the classroom), `tests/lesson.test.mjs` (also loads these lessons; accepts `checks` as the quiz).
+**Course AI policy (from the course assignments document):** assignments are individual; identical submissions, work taken from the internet and work made with AI get 0 points, and late submissions get 0. Quizzes run at the start of every lab. So nothing on the site is for submitting; the Pawtrail material is for learning only.
+**Key dates:** Assignment 2 on 22.11.2026, Assignment 3 on 13.12.2026, Assignment 4 on 03.01.2027 (23:59, on the LMS). A quiz at the start of every lab, Mondays for one group and Tuesdays for the other.
+**Next:** student reviews, then push and merge (ask first; combine the list entries in `courses.js`, `README.md`, `package.json` and this file with other open branches). Week 8 (sequence and communication diagrams) when its materials are read: a sequence view could reuse `ModelView` with lifelines as nodes. Video scripts later.
 
 ## BRAND
 _Not started._

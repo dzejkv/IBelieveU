@@ -80,7 +80,7 @@ export function mountWrittenLesson(lesson, { root = '../../' } = {}) {
       ${lesson.terms?.length ? `<dl class="wl-terms">${lesson.terms.map(t => `<div><dt>${escapeHtml(t.term)}</dt><dd>${inline(t.def)}</dd></div>`).join('')}</dl>` : ''}
       ${(lesson.diagrams || []).map(diagram).join('')}`)}
 
-    ${inlineJenny(lesson) ? visualSections(lesson) : ''}
+    ${inlineJenny(lesson) ? visualSections(lesson, course) : ''}
 
     ${section('walkthrough', 'Walkthrough', 'Walkthrough', `<p class="muted">${inline(lesson.walkthroughIntro || 'Follow along in the lab app. Each row says who acts, on which screen, and what you should see.')}</p>
       <ol class="wl-steps">${lesson.walkthrough.map(s => `<li><div class="who"><span class="chip">${escapeHtml(s.actor)}</span><span class="screen">${escapeHtml(s.screen)}</span></div>
@@ -180,13 +180,13 @@ function mountChecks(lesson) {
 
 // The animated part of a lesson (Intro to dB): Jenny's classroom, a playground and a predict challenge,
 // with the same element ids as the DSA pages, so assets/lesson-page.js can mount them unchanged.
-function visualSections(lesson) {
+function visualSections(lesson, course) {
   const pg = lesson.playground;
   return `
     <section id="classroom" class="no-print" data-toc="Learn with Jenny">
       <p class="section-kicker">Guided lesson</p>
       <h2>Learn with Jenny</h2>
-      <p class="muted">Jenny narrates every step while the tables animate and the SQL being run lights up. Turn the voice off to read captions, or switch to self-paced to move one sentence at a time.</p>
+      <p class="muted">${escapeHtml(course.jenny || 'Jenny narrates every step while the tables animate and the SQL being run lights up.')} Turn the voice off to read captions, or switch to self-paced to move one sentence at a time.</p>
       <div class="classroom" id="jarvis">
         <div class="jarvis-bar">
           <div class="jarvis-id">

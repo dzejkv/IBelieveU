@@ -16,7 +16,9 @@ import { courses, lessons } from '../assets/courses.js';
 let passed = 0;
 // Web Basics weeks keep the Jenny page in visual.html (index.html is the written lesson)
 const webBasics = await Promise.all(lessons.filter(l => l.course.id === 'web-basics').map(async l => (await import(`../${l.path}lesson.js`)).default));
-const all = [linkedList, stacksQueues, analysisSearch, elementarySorts, mergeSort, quickSort, radixCounting, ...webBasics];
+// Systems Analysis & Design weeks show Jenny on the written lesson page itself (index.html) and keep their quiz in `checks`
+const sad = await Promise.all(lessons.filter(l => l.course.id === 'systems-analysis').map(async l => (await import(`../${l.path}lesson.js`)).default));
+const all = [linkedList, stacksQueues, analysisSearch, elementarySorts, mergeSort, quickSort, radixCounting, ...webBasics, ...sad];
 const folders = Object.fromEntries(all.map(l => [l.id, l.course === 'dsa' ? `dsa/${l.id.slice(4)}/` : lessons.find(w => w.id === l.id).path]));
 const pageOf = lesson => (lesson.course === 'web-basics' ? 'visual.html' : 'index.html');
 for (const lesson of all) {
@@ -65,7 +67,7 @@ test('narration sentences are short enough for browser speech (no long utterance
 });
 
 test('quiz answers and predict challenge are valid', () => {
-  for (const q of lesson.quiz) assert.ok(q.answer >= 0 && q.answer < q.options.length, q.q);
+  for (const q of lesson.quiz || lesson.checks) assert.ok(q.answer >= 0 && q.answer < q.options.length, q.q);
   const p = lesson.predict;
   const r = run(p.run.op, createList(p.setup), p.run.args);
   assert.ok(r.steps.some(s => s.line === p.pauseAtLine), 'predict pauses on a real step');
