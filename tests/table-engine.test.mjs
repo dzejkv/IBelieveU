@@ -171,6 +171,19 @@ test('joins: row counts and the ON-vs-WHERE trap match the lab', () => {
   assert.deepEqual(pairs.map(p => `${p['a.first_name']}+${p['b.first_name']}`), ['Amar+Kenan', 'Amar+Mirza', 'Kenan+Mirza']);
 });
 
+test('set operators and CASE match the lab', () => {
+  const s = db(harmony('lessons'));
+  const set = op => run('setop', s, [{ table: 'lessons', col: 'student_id', op, a: { conds: [{ col: 'teacher_id', cmp: '=', value: 1 }] }, b: { conds: [{ col: 'teacher_id', cmp: '=', value: 2 }] } }]).result;
+  assert.deepEqual(set('unionAll'), [1, 1, 2, 2, 3, 3, 4, 5]);
+  assert.deepEqual(set('union'), [1, 2, 3, 4, 5]);
+  assert.deepEqual(set('intersect'), [2, 3]);
+  assert.deepEqual(set('except'), [1]);
+  const whens = [{ col: 'price', cmp: '>=', value: 25, then: 'premium' }, { col: 'price', cmp: '>=', value: 20, then: 'standard' }];
+  const band = w => run('cases', s, [{ table: 'lessons', select: ['id'], whens: w, otherwise: 'short', as: 'band' }]).result.map(x => x.band).join(',');
+  assert.equal(band(whens), 'standard,premium,short,standard,premium,short,premium,short,standard,premium');
+  assert.equal(band([...whens].reverse()), 'standard,standard,short,standard,standard,short,standard,short,standard,standard');
+});
+
 test('every step is a snapshot and has text', () => {
   const r = run('where', db(harmony('students')), [{ table: 'students', conds: [{ col: 'city', cmp: '=', value: 'Sarajevo' }] }]);
   assert.ok(r.steps.every(s => s.text && s.state.kind === 'db'));

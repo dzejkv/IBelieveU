@@ -173,6 +173,29 @@ check "ambiguous id -> 1052" "$(val 'SELECT id FROM students JOIN lessons ON stu
 check "CROSS JOIN: 15 rows" "$(val 'SELECT COUNT(*) FROM teachers CROSS JOIN instruments')" "15"
 check "self join: same-city pairs" "$(val "SELECT CONCAT(a.first_name, '+', b.first_name) FROM students a JOIN students b ON a.city = b.city AND a.id < b.id ORDER BY a.id, b.id" | joined)" "Amar+Kenan,Amar+Mirza,Kenan+Mirza"
 
+echo "09 Merging queries and functions"; reset
+SET9() { val "SELECT student_id FROM lessons WHERE teacher_id = $2 $1 SELECT student_id FROM lessons WHERE teacher_id = $3 ORDER BY 1" | joined; }
+check "UNION ALL: 8 rows" "$(SET9 'UNION ALL' 1 2)" "1,1,2,2,3,3,4,5"
+check "UNION: 5 rows" "$(SET9 UNION 1 2)" "1,2,3,4,5"
+check "INTERSECT: 2, 3" "$(SET9 INTERSECT 1 2)" "2,3"
+check "EXCEPT Lejla - Damir: 1" "$(SET9 EXCEPT 1 2)" "1"
+check "EXCEPT Damir - Lejla: 4, 5" "$(SET9 EXCEPT 2 1)" "4,5"
+check "different column counts -> 1222" "$(val 'SELECT first_name, email FROM students UNION SELECT full_name FROM teachers')" "ERROR 1222"
+check "contact list: 9 rows, names from the first SELECT" "$(val "CREATE TABLE sandbox.contacts AS SELECT first_name, email FROM harmony.students UNION ALL SELECT full_name, email FROM harmony.teachers; SELECT COUNT(*) FROM sandbox.contacts; SELECT GROUP_CONCAT(column_name ORDER BY ordinal_position) FROM information_schema.columns WHERE table_schema = 'sandbox' AND table_name = 'contacts'" | joined)" "9,first_name,email"
+BAND="CASE WHEN price >= 25 THEN 'premium' WHEN price >= 20 THEN 'standard' ELSE 'short' END"
+check "CASE bands by lesson" "$(val "SELECT $BAND FROM lessons ORDER BY id" | joined)" "standard,premium,short,standard,premium,short,premium,short,standard,premium"
+check "CASE wrong order: no premium" "$(val "SELECT CONCAT(COUNT(*), ' ', b) FROM (SELECT CASE WHEN price >= 20 THEN 'standard' WHEN price >= 25 THEN 'premium' ELSE 'short' END AS b FROM lessons) x GROUP BY b ORDER BY b DESC" | joined)" "7 standard,3 short"
+check "lesson 1: Monday, formatted, end time" "$(val "SELECT DAYNAME(starts_at), DATE_FORMAT(starts_at, '%d.%m.%Y %H:%i'), DATE_ADD(starts_at, INTERVAL minutes MINUTE) FROM lessons WHERE id = 1" | tr '\t' '|')" "Monday|05.10.2026 16:00|2026-10-05 16:45:00"
+check "Đurić: 5 characters, 7 bytes" "$(val 'SELECT CHAR_LENGTH(last_name), LENGTH(last_name) FROM students WHERE id = 6' | tr '\t' ' ')" "5 7"
+check "student 1: CONCAT_WS, SUBSTRING_INDEX, LPAD" "$(val "SELECT CONCAT_WS(', ', last_name, first_name), SUBSTRING_INDEX(email, '@', 1), LPAD(id, 4, '0') FROM students WHERE id = 1" | tr '\t' '|')" "Begić, Amar|amar|0001"
+check "DATEDIFF lesson 9 - lesson 1: 42" "$(val 'SELECT DATEDIFF(b.starts_at, a.starts_at) FROM lessons a, lessons b WHERE a.id = 1 AND b.id = 9')" "42"
+check "ROUND/TRUNCATE/CEIL/FLOOR of 18.75" "$(val 'SELECT ROUND(price, 1), TRUNCATE(price, 1), CEIL(price), FLOOR(price), MOD(10, 3) FROM lessons WHERE id = 6' | tr '\t' ' ')" "18.8 18.7 19 18 1"
+check "IF paid/open: 7/3" "$(val "SELECT CONCAT(COUNT(*), ' ', x) FROM (SELECT IF(status = 'done', 'paid', 'open') AS x FROM lessons) t GROUP BY x ORDER BY x DESC" | joined)" "7 paid,3 open"
+check "NULLIF(minutes, 60): 4 NULLs" "$(val 'SELECT SUM(NULLIF(minutes, 60) IS NULL) FROM lessons')" "4"
+val "INSERT INTO students (first_name, last_name, email, birth_date, city) VALUES ('Tarik', 'Mehić', 'tarik@mail.test', '2013-05-05', 'Bihać')" >/dev/null
+check "COALESCE on the LEFT JOIN: no lessons" "$(val "SELECT COALESCE(l.status, 'no lessons') FROM students s LEFT JOIN lessons l ON s.id = l.student_id WHERE s.id = 7")" "no lessons"
+check "FULL OUTER JOIN via UNION: 11 rows" "$(val 'SELECT COUNT(*) FROM (SELECT s.first_name, l.id FROM students s LEFT JOIN lessons l ON s.id = l.student_id UNION SELECT s.first_name, l.id FROM students s RIGHT JOIN lessons l ON s.id = l.student_id) x')" "11"
+
 reset
 echo; echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

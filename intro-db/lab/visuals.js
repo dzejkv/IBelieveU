@@ -403,7 +403,63 @@ const week8 = {
   },
 };
 
+// ---------- Week 9 ----------
+const w9 = setup('harmony', harmony('lessons', ['id', 'student_id', 'teacher_id', 'price', 'status']));
+const byTeacher = (op, a = 1, b = 2) => ({ table: 'lessons', col: 'student_id', op, a: { conds: [{ col: 'teacher_id', cmp: '=', value: a }] }, b: { conds: [{ col: 'teacher_id', cmp: '=', value: b }] } });
+const BANDS = [{ col: 'price', cmp: '>=', value: 25, then: 'premium' }, { col: 'price', cmp: '>=', value: 20, then: 'standard' }];
+const bands = whens => ({ table: 'lessons', select: ['id', 'price'], whens, otherwise: 'short', as: 'band' });
+const week9 = {
+  engine: lessonEngine({
+    look: () => say('The lessons, with teacher_id. Teacher 1 is Lejla, 2 is Damir, 3 is Sara. Combine their students\' lists, or label every lesson with CASE.'),
+    union: (a, b) => inRange(a, 1, 3, () => inRange(b, 1, 3, () => ['setop', byTeacher('union', a, b)], 'a second teacher'), 'a first teacher'),
+    unionAll: (a, b) => inRange(a, 1, 3, () => inRange(b, 1, 3, () => ['setop', byTeacher('unionAll', a, b)], 'a second teacher'), 'a first teacher'),
+    intersect: (a, b) => inRange(a, 1, 3, () => inRange(b, 1, 3, () => ['setop', byTeacher('intersect', a, b)], 'a second teacher'), 'a first teacher'),
+    except: (a, b) => inRange(a, 1, 3, () => inRange(b, 1, 3, () => ['setop', byTeacher('except', a, b)], 'a second teacher'), 'a first teacher'),
+    bands: () => ['cases', bands(BANDS)],
+    bandsWrong: () => ['cases', bands([...BANDS].reverse())],
+  }),
+  segments: [
+    { id: 'stack', title: 'Joins go sideways, UNION goes down', setup: w9,
+      say: ['A join puts columns side by side. Set operators stack whole results on top of each other.', 'Here are two questions with the same shape: which students does Lejla teach, and which does Damir teach?'],
+      beginner: ['Think of two guest lists. UNION is one list of everyone, INTERSECT is who is on both, EXCEPT is who is only on the first.'] },
+    { id: 'union-all', title: 'UNION ALL keeps everything', setup: w9,
+      say: ['UNION ALL simply stacks the two lists.'],
+      run: { op: 'setop', args: [byTeacher('unionAll')] },
+      after: ['Eight rows. Amar appears twice from Lejla\'s list, and Ena and Kenan are in both lists.'] },
+    { id: 'union', title: 'UNION removes duplicates', setup: w9,
+      say: ['Plain UNION also removes repeated rows. Watch the second copies drop out.'],
+      run: { op: 'setop', args: [byTeacher('union')] },
+      after: ['Five students in total. Removing duplicates costs work, so use UNION ALL when you know there are none.'] },
+    { id: 'intersect', title: 'INTERSECT: in both', setup: w9,
+      say: ['Which students take lessons with both Lejla and Damir?'],
+      run: { op: 'setop', args: [byTeacher('intersect')] },
+      after: ['Students 2 and 3: Ena and Kenan. MySQL has had INTERSECT since version 8.0.31.'] },
+    { id: 'except', title: 'EXCEPT: only in the first', setup: w9,
+      say: ['And who learns with Lejla but never with Damir?'],
+      run: { op: 'setop', args: [byTeacher('except')] },
+      after: ['Only student 1, Amar. Swap the two queries and the answer changes: EXCEPT is not symmetric.'] },
+    { id: 'case', title: 'CASE: the first true branch wins', setup: w9,
+      say: ['Functions work row by row. CASE picks a label for each lesson: premium from 25, standard from 20, short below that.'],
+      run: { op: 'cases', args: [bands(BANDS)] },
+      after: ['Four premium, three standard, three short. Put the most specific test first: in the other order, nothing would ever be premium.'] },
+  ],
+  playground: {
+    intro: 'Pick two teachers (1 Lejla, 2 Damir, 3 Sara) and combine the lists of their students, or label the lessons with CASE in the right and the wrong order.',
+    kinds: [{ label: 'Lessons', setup: w9, start: 'look' }],
+    fields: [{ name: 'a', label: 'First teacher', value: 1 }, { name: 'b', label: 'Second teacher', value: 2 }],
+    buttons: [{ op: 'union', label: 'UNION', args: 'a b' }, { op: 'unionAll', label: 'UNION ALL', args: 'a b' }, { op: 'intersect', label: 'INTERSECT', args: 'a b' }, { op: 'except', label: 'EXCEPT', args: 'a b' },
+      { op: 'bands', label: 'CASE: premium first' }, { op: 'bandsWrong', label: 'CASE: standard first' }],
+  },
+  predict: {
+    setup: w9, run: { op: 'cases', args: [bands([...BANDS].reverse())] }, pauseAtLine: 1,
+    question: 'Here the branches are in the wrong order: WHEN price >= 20 THEN \'standard\' comes before WHEN price >= 25 THEN \'premium\'. Lesson 2 costs 25.00. Which label does it get?',
+    options: ['premium, it is the better match', 'standard, the first true branch wins', 'NULL, two branches are true'], answer: 1,
+    why: '25.00 >= 20 is already true, so CASE stops there and never looks at the premium branch. In this order no lesson is ever premium: 7 standard, 3 short.',
+  },
+};
+
 export const visuals = {
   'intro-db-01': week1, 'intro-db-02': week2, 'intro-db-03': week3, 'intro-db-04': week4,
   'intro-db-05': week5, 'intro-db-06': week6, 'intro-db-07': week7, 'intro-db-08': week8,
+  'intro-db-09': week9,
 };

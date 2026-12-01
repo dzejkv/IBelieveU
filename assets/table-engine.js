@@ -120,6 +120,8 @@ function test(t, row, c) {
     case '<>': return { ok: v !== null && !eq(v, c.value), why: show };
     case '>': return { ok: Number(v) > Number(c.value), why: show };
     case '<': return { ok: Number(v) < Number(c.value), why: show };
+    case '>=': return { ok: v !== null && Number(v) >= Number(c.value), why: show };
+    case '<=': return { ok: v !== null && Number(v) <= Number(c.value), why: show };
     case 'between': {
       const asDt = x => (!c.fn && col?.type === 'datetime' && isDay(x) ? `${x} 00:00:00` : x);
       const ok = v !== null && (typeof v === 'string' ? v >= asDt(c.from) && v <= asDt(c.to) : v >= c.from && v <= c.to);
@@ -569,6 +571,82 @@ const OPS = {
     r.step(`${plural(out.length, 'row')}.`, sql.length - 1, { out: Object.fromEntries(out.map((_, k) => [k, 'match'])) });
     r.message = `${plural(out.length, 'row')} returned.`;
     r.complexity = { time: `${drive.rows.length} × ${other.rows.length} pairs compared`, space: plural(out.length, 'row'), why: { inner: 'Only matching pairs.', left: 'Every left row, NULLs where nothing matched.', right: 'Every right row, NULLs where nothing matched.', cross: 'Every combination: n × m.' }[type] };
+    return r;
+  },
+
+  // Week 9: combine the results of two one-column SELECTs on the same table, then ORDER BY 1.
+  // a/b: { conds } (WHERE of each SELECT); col: the selected column; op: union | unionAll | intersect | except.
+  setop(state, { table, col, a, b, op }) {
+    const t = tableOf(state, table);
+    const kw = { union: 'UNION', unionAll: 'UNION ALL', intersect: 'INTERSECT', except: 'EXCEPT' }[op];
+    const sql = [`SELECT ${col} FROM ${table} ${whereSql(a.conds)}`, kw, `SELECT ${col} FROM ${table} ${whereSql(b.conds)}`, 'ORDER BY 1;'];
+    const r = recorder(state, 'setop', kw, sql);
+    const pick = conds => t.rows.map((row, i) => [row, i]).filter(([row]) => matches(t, row, conds).ok);
+    const A = pick(a.conds), B = pick(b.conds);
+    const marks = Object.fromEntries(A.map(([, i]) => [i, 'match']));
+    const out = [], om = {};
+    const show = () => { state.output = { title: 'Result', cols: [col, 'from'], rows: out.map(x => ({ ...x })) }; };
+    r.step(`First SELECT: ${whereSql(a.conds)} gives ${col} ${A.map(([row]) => row[col]).join(', ')}.`, 0, { rows: { [table]: { ...marks } }, cols: { [table]: [col] } });
+    B.forEach(([, i]) => { marks[i] = marks[i] ? 'conflict' : 'parent'; });
+    r.step(`Second SELECT: ${whereSql(b.conds)} gives ${col} ${B.map(([row]) => row[col]).join(', ')}.`, 2, { rows: { [table]: { ...marks } }, cols: { [table]: [col] } });
+    const va = A.map(([row]) => row[col]), vb = B.map(([row]) => row[col]);
+    if (op === 'unionAll') {
+      va.forEach(v => { out.push({ [col]: v, from: 'first' }); om[out.length - 1] = 'new'; });
+      vb.forEach(v => { out.push({ [col]: v, from: 'second' }); om[out.length - 1] = 'parent'; });
+      show();
+      r.step(`UNION ALL stacks the two lists as they are: ${va.length} + ${vb.length} = ${out.length} rows, duplicates included.`, 1, { out: { ...om } });
+    } else if (op === 'union') {
+      [...va.map(v => [v, 'first']), ...vb.map(v => [v, 'second'])].forEach(([v, from]) => {
+        const dup = out.some(x => x[col] === v);
+        out.push({ [col]: v, from });
+        om[out.length - 1] = dup ? 'skip' : 'new';
+        show();
+        r.step(dup ? `${v} is already in the result, so UNION drops this copy.` : `${v} is new: keep it.`, 1, { out: { ...om } });
+      });
+      for (let k = out.length - 1; k >= 0; k--) if (om[k] === 'skip') out.splice(k, 1);
+    } else {
+      [...new Set(va)].forEach(v => {
+        const inB = vb.includes(v);
+        const keep = op === 'intersect' ? inB : !inB;
+        out.push({ [col]: v, from: inB ? 'both' : 'first only' });
+        om[out.length - 1] = keep ? 'new' : 'skip';
+        show();
+        r.step(`${v} is ${inB ? '' : 'not '}in the second list, so ${kw} ${keep ? 'keeps' : 'drops'} it.`, 1, { out: { ...om } });
+      });
+      for (let k = out.length - 1; k >= 0; k--) if (om[k] === 'skip') out.splice(k, 1);
+    }
+    const result = out.map(x => x[col]).sort((x, y) => x - y);
+    state.output = { title: 'Result', cols: [col], rows: result.map(v => ({ [col]: v })) };
+    r.result = result;
+    r.step(`ORDER BY 1 sorts the combined list: ${result.join(', ')}. ${plural(result.length, 'row')}.`, 3, { out: Object.fromEntries(result.map((_, k) => [k, 'match'])) });
+    r.message = `${plural(result.length, 'row')}: ${result.join(', ')}.`;
+    r.complexity = { time: `${va.length} + ${vb.length} values`, space: plural(result.length, 'row'), why: { union: 'UNION removes duplicates.', unionAll: 'UNION ALL keeps every row and is faster.', intersect: 'Only values in both lists.', except: 'Values in the first list and not the second.' }[op] };
+    return r;
+  },
+
+  // Week 9: a CASE expression, row by row. The WHENs are tested in order and the first true one wins.
+  // whens: [{ col, cmp, value, then }]; otherwise: the ELSE value; select: columns shown next to the new one.
+  cases(state, { table, select, whens, otherwise, as }) {
+    const t = tableOf(state, table);
+    const sql = [`SELECT ${select.join(', ')},`, ...whens.map((w, k) => `  ${k ? '    ' : 'CASE'} WHEN ${condSql(w)} THEN ${q(w.then)}`), `       ELSE ${q(otherwise)}`, `  END AS ${as}`, `FROM ${table};`];
+    const r = recorder(state, 'cases', `CASE … AS ${as}`, sql);
+    const cols = [...select, as], out = [], om = {};
+    r.step('For every row, MySQL tests the WHEN branches from the top and stops at the first true one.', 0, {});
+    t.rows.forEach((row, i) => {
+      let k = whens.findIndex(w => test(t, row, w).ok);
+      const value = k < 0 ? otherwise : whens[k].then;
+      const tried = (k < 0 ? whens : whens.slice(0, k + 1)).map(w => `${condSql(w)}? ${test(t, row, w).ok ? 'yes' : 'no'}`).join(', ');
+      out.push({ ...Object.fromEntries(select.map(c => [c, row[c]])), [as]: value });
+      om[out.length - 1] = 'new';
+      state.output = { title: 'Result', cols, rows: out.map(x => ({ ...x })) };
+      r.step(`${label(row)}: ${tried}${k < 0 ? ', so ELSE' : ''} → ${q(value)}.`, k < 0 ? whens.length + 1 : k + 1, { rows: { [table]: { [i]: 'scan' } }, out: { ...om } });
+      om[out.length - 1] = 'match';
+    });
+    r.result = out;
+    const counts = Object.entries(out.reduce((m, x) => ({ ...m, [x[as]]: (m[x[as]] || 0) + 1 }), {})).map(([v, n]) => `${n} ${v}`).join(', ');
+    r.step(`Done: ${counts}.`, sql.length - 1, {});
+    r.message = counts;
+    r.complexity = { time: `${t.rows.length} rows`, space: `1 new column`, why: 'The first true WHEN wins: order the branches from the most specific.' };
     return r;
   },
 };
