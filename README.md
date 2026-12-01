@@ -7,12 +7,12 @@ Each lesson has **Jenny**, a narrated instructor who explains every step while t
 ## Lessons
 | Course | Week | Lesson | Status |
 |---|---|---|---|
-| Data Structures & Algorithms | 2 | [Linked Lists](dsa/02-linked-list/) | ✅ Available |
+| Data Structures & Algorithms | 1–10 | [Weeks 1–10](dsa/01-introduction/): lists, stacks and queues, analysis, every sort, heaps and binary search trees, in tested C++ with Jenny animating each step | ✅ Available |
 | How Nummo Works (applied fintech) | 1–14 | [All 14 lessons](nummo/): a working payments app, from click to database | ✅ Available |
 | Backend Basics | 1–5 | [Weeks 1–5](backend-basics/01-how-the-web-works/): HTTP, PHP and the three layers, PDO, services and a REST API, on a PHP + MySQL lab in Docker | ✅ Available |
 | Intro to dB | 1–7 | [All 7 lessons](intro-db/): data, modeling, types, design, DDL, DCL/constraints/indexes, CRUD, on a real MySQL | ✅ Available |
 | Web Basics | 1–6 | [All 6 weeks](web-basics/): servers and git, HTML, forms, HTML5, CSS and Bootstrap, each with a Jenny animation checked against real Chrome, on an Apache lab in Docker | ✅ Available |
-| Data Structures & Algorithms | 1, 3–14 | Stacks, sorting, trees, graphs… | Planned |
+| Data Structures & Algorithms | 11–14 | Balanced and red-black trees, graphs | Planned |
 | Systems Analysis & Design | 1–7 | [Weeks 1–7](systems-analysis/01-what-analysts-do/): the SDLC, methodologies and UP, feasibility and requirements, use-case, activity and class diagrams, each with Jenny animating the analyst's rule on a made-up dog-walking service | ✅ Available |
 
 ## Run it locally
@@ -40,6 +40,8 @@ assets/
   stack-queue-engine.js     the same for stacks and queues (linked, resizing array, circular buffer)
   web-basics-engine.js      the same for the web: server requests, git, HTML parsing, forms, storage, the cascade, flexbox, the Bootstrap grid
   web-view.js               draws web-basics-engine states (tree, table or layout); StageView picks it when state.view is set
+  tree-engine.js            the same for trees: binary heap (swim, sink, build, heap sort) and binary search tree (get, put, rank, Hibbard deletion, traversals)
+  tree-view.js              draws tree-engine states as SVG (a heap also shows its array); StageView picks it when state.kind is 'heap' or 'bst'
   sad-engine.js             the same for systems analysis: classification, cost-benefit, duration, token flow, diagram checks, multiplicities
   model-view.js             draws sad-engine diagrams (use case, activity, class and object) as SVG; StageView picks it when state.kind is 'model'
   visualizer.js             draws engine steps (linked or array view); step player with speed control

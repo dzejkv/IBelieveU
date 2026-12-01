@@ -1,10 +1,11 @@
 // Draws engine steps, plus a small step player. Knows nothing about the algorithms:
 // it only renders { state, roles } snapshots, so it can't disagree with the engine.
 // ListView draws linked structures (list, linked stack, linked queue); ArrayView draws array ones;
-// TableView draws database tables (assets/table-engine.js); StageView picks whichever one the current state needs.
+// TableView draws database tables (assets/table-engine.js); TreeView (tree-view.js) draws heaps and BSTs; StageView picks whichever one the current state needs.
 import { nodeIds } from './linked-list-engine.js';
 import { WebView } from './web-view.js';
 import { ModelView } from './model-view.js';
+import { TreeView } from './tree-view.js';
 
 const NODE_W = 92, NODE_H = 54, GAP = 150, PAD = 56, ROW = 92, FLOAT_DY = 112, H = 300;
 const ROLE_LABELS = [['newNode', 'new'], ['prev', 'prev'], ['old', 'old'], ['current', 'current'], ['found', 'found']];
@@ -387,8 +388,8 @@ export class ArrayView {
 export class StageView {
   constructor(container, opts = {}) { this.container = container; this.opts = opts; this.views = {}; }
   render(step) {
-    const type = step.state.kind === 'db' ? 'tables' : step.state.kind === 'model' ? 'model' : step.state.view ? 'web' : step.state.a ? 'bars' : step.state.slots || step.state.inbox ? 'array' : 'list';
-    this.views[type] ??= new ({ tables: TableView, model: ModelView, web: WebView, bars: BarsView, array: ArrayView, list: ListView }[type])(this.container, this.opts);
+    const type = step.state.kind === 'db' ? 'tables' : step.state.kind === 'model' ? 'model' : step.state.kind === 'heap' || step.state.kind === 'bst' ? 'tree' : step.state.view ? 'web' : step.state.a ? 'bars' : step.state.slots || step.state.inbox ? 'array' : 'list';
+    this.views[type] ??= new ({ tables: TableView, model: ModelView, tree: TreeView, web: WebView, bars: BarsView, array: ArrayView, list: ListView }[type])(this.container, this.opts);
     for (const [t, v] of Object.entries(this.views)) v.stage.hidden = t !== type;
     this.views[type].render(step);
   }

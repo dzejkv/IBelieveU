@@ -10,6 +10,8 @@ import elementarySorts from '../dsa/05-elementary-sorts/lesson.js';
 import mergeSort from '../dsa/06-merge-sort/lesson.js';
 import quickSort from '../dsa/07-quick-sort/lesson.js';
 import radixCounting from '../dsa/08-radix-counting/lesson.js';
+import treesHeap from '../dsa/09-trees-heap/lesson.js';
+import bst from '../dsa/10-bst/lesson.js';
 import { buildPlaylist, engineOf } from '../assets/jarvis.js';
 import { extractSnippet } from '../assets/source-snippets.js';
 import { courses, lessons } from '../assets/courses.js';
@@ -19,7 +21,7 @@ let passed = 0;
 const webBasics = await Promise.all(lessons.filter(l => l.course.id === 'web-basics').map(async l => (await import(`../${l.path}lesson.js`)).default));
 // Systems Analysis & Design weeks show Jenny on the written lesson page itself (index.html) and keep their quiz in `checks`
 const sad = await Promise.all(lessons.filter(l => l.course.id === 'systems-analysis').map(async l => (await import(`../${l.path}lesson.js`)).default));
-const all = [introduction, linkedList, stacksQueues, analysisSearch, elementarySorts, mergeSort, quickSort, radixCounting, ...webBasics, ...sad];
+const all = [introduction, linkedList, stacksQueues, analysisSearch, elementarySorts, mergeSort, quickSort, radixCounting, treesHeap, bst, ...webBasics, ...sad];
 const folders = Object.fromEntries(all.map(l => [l.id, l.course === 'dsa' ? `dsa/${l.id.slice(4)}/` : lessons.find(w => w.id === l.id).path]));
 const pageOf = lesson => (lesson.course === 'web-basics' ? 'visual.html' : 'index.html');
 for (const lesson of all) {
