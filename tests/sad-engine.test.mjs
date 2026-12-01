@@ -8,6 +8,9 @@ import { visuals } from '../systems-analysis/visuals.js';
 import week3 from '../systems-analysis/03-need-to-requirements/lesson.js';
 import week5 from '../systems-analysis/05-use-case-diagrams/lesson.js';
 import week7 from '../systems-analysis/07-class-object-diagrams/lesson.js';
+import week8 from '../systems-analysis/08-sequence-communication/lesson.js';
+import week9 from '../systems-analysis/09-state-package-composite/lesson.js';
+import week10 from '../systems-analysis/10-data-management/lesson.js';
 
 let passed = 0;
 const test = (name, fn) => { fn(); passed++; console.log('ok -', name); };
@@ -109,6 +112,79 @@ test('multiplicities: 4 dogs on a 1..3 walk break it, 1 to 3 fit, 0 breaks it ag
   assert.equal(runSeg('sad-07', 'fix').result, 0);
   assert.deepEqual([0, 1, 2, 3, 4].map(dogs), [1, 0, 0, 0, 1]);
   assert.ok(text(week7).includes('**1 object breaks**'));
+});
+
+const pgRun = (week, kind, op, args = []) => visuals[week].engine.run(op, create(visuals[week].playground.kinds[kind].setup), args);
+
+test('sequence diagrams: 5 messages plus 2 per dog, the waitlist adds one, the communication diagram drops the returns', () => {
+  assert.deepEqual([1, 2, 3].map(n => pgRun('sad-08', 0, 'dogs', [n]).result.length), [7, 9, 11]);
+  assert.deepEqual(runSeg('sad-08', 'free').result, ['bookWalk(date, dogs)', 'getSize()', 'size', 'getSize()', 'size', 'findFreeWalker(date, sizes)', 'rami', 'create(date, dogs, rami)', 'confirmation']);
+  assert.equal(runSeg('sad-08', 'busy').result.length, 10);
+  assert.equal(runSeg('sad-08', 'comm').result.length, 3 + 2);
+  assert.equal(pgRun('sad-08', 0, 'dogs', [4]).op, 'show', 'a walk has at most 3 dogs');
+  const t = text(week8);
+  for (const quoted of ['**9 messages**', '**11 messages**', '**10 messages**', '**5 messages**']) assert.ok(t.includes(quoted), `Week 8 text quotes ${quoted}`);
+});
+
+test('CRUDE matrix: letters in sender:receiver, Walker never created, Walk busiest with 4', () => {
+  const r = runSeg('sad-08', 'crude').result;
+  const row = name => r.matrix.find(m => m.sender === name);
+  assert.equal(row('Owner').Walk, 'U, D');
+  assert.equal(row('Owner').Scheduler, 'E');
+  assert.equal(row('Scheduler').Walk, 'C');
+  assert.equal(row('Walker').Walk, 'U');
+  assert.deepEqual(r.noCreate, ['Walker']);
+  assert.deepEqual(r.counts, { Walker: 0, Dog: 1, Walk: 4, Waitlist: 2 });
+  assert.equal(r.busiest, 'Walk');
+  assert.ok(text(week8).includes('**U, D**') && text(week8).includes('(**4**)'));
+});
+
+test('state machine: events move the walk, a wrong event changes nothing, the final state ends it', () => {
+  assert.deepEqual(runSeg('sad-09', 'happy').result, { path: ['Requested', 'Scheduled', 'In Progress', 'Completed', 'Paid'], rejected: 0, ended: true });
+  assert.deepEqual(runSeg('sad-09', 'early').result, { path: ['Requested', 'Scheduled', 'In Progress', 'Completed'], rejected: 1, ended: false });
+  assert.deepEqual(pgRun('sad-09', 0, 'declined').result.path, ['Requested', 'Scheduled', 'In Progress', 'Completed', 'Payment Due', 'Paid']);
+  assert.deepEqual(pgRun('sad-09', 0, 'cancel').result, { path: ['Requested', 'Scheduled', 'Cancelled'], rejected: 0, ended: true });
+  assert.ok(text(week9).includes('**1 event changed nothing**'));
+});
+
+test('state machine checks: one black hole, one miracle, two overlapping guards; the real one passes', () => {
+  const r = runSeg('sad-09', 'checks');
+  assert.equal(r.result, 4);
+  assert.deepEqual(Object.keys(r.steps.at(-1).roles.nodes).sort(), ['re', 'ref']);
+  assert.deepEqual(Object.keys(r.steps.at(-1).roles.edges).map(Number).sort(), [2, 3]);
+  const real = visuals['sad-09'].engine.run('audit', create(visuals['sad-09'].playground.kinds[0].setup), [{ checks: ['noBlackHoles', 'noMiracles', 'noOverlap'] }]);
+  assert.equal(real.result, 0);
+  assert.deepEqual(runSeg('sad-09', 'states').result, { 'States of one class': 3, Subclasses: 2 });
+  assert.ok(text(week9).includes('**4 problems**'));
+});
+
+test('package dependencies: a change travels against the arrows', () => {
+  assert.deepEqual(runSeg('sad-09', 'packages').result, ['dam', 'screens']);
+  assert.deepEqual(pgRun('sad-09', 3, 'changeDam').result, []);
+  assert.deepEqual(pgRun('sad-09', 3, 'changeBase').result, ['dam', 'screens', 'walks']);
+  assert.deepEqual(pgRun('sad-09', 4, 'changeDam').result, ['screens', 'walks'], 'the faulty draft lets a database change reach the screens');
+  assert.deepEqual(runSeg('sad-10', 'dam').result, ['dam']);
+  assert.deepEqual(pgRun('sad-10', 3, 'changeClass').result, ['dam', 'tbl']);
+  assert.ok(text(week9).includes('**3 other packages**') && text(week9).includes('**2 other packages**') && text(week10).includes('**2 other parts**'));
+});
+
+test('mapping and normalization: each rule once, 2 fields stay, 1NF, 2NF and two 3NF moves', () => {
+  const map = runSeg('sad-10', 'map');
+  assert.equal(Object.keys(map.result).length, 8);
+  const becomes = Object.fromEntries(map.steps.at(-1).state.tables[0].rows.map(r => [r.element, r.becomes]));
+  assert.equal(becomes['Walk 0..* — 1..3 Dog'], 'link table (6)');
+  assert.equal(becomes['Walker 1 — 0..* Walk'], 'FK on the many side (7)');
+  assert.deepEqual(runSeg('sad-10', 'normal').result, { 'stays where it is': 2, '3NF: its own table': 2, '1NF: new table WalkDog': 1, '2NF: new table Dog': 1 });
+  assert.ok(text(week10).includes('**stays where it is 2**') && text(week10).includes('**link table (6)**'));
+});
+
+test('volumetrics: 76 + 25% = 95 bytes a row; 760,000 now, 3,496,000 after 24 months', () => {
+  assert.deepEqual(runSeg('sad-10', 'size').result, { record: 76, total: 95, initial: 8000 * 95, rowsLater: 8000 + 24 * 1200, later: (8000 + 24 * 1200) * 95 });
+  const later = m => pgRun('sad-10', 2, 'estimate', [m]).result.later;
+  assert.equal(later(0), 760000);
+  assert.equal(later(36), (8000 + 36 * 1200) * 95);
+  const t = text(week10);
+  for (const quoted of ['**95 bytes**', '**3,496,000 bytes**', '**760,000 bytes**', '**4,864,000 bytes**']) assert.ok(t.includes(quoted), `Week 10 text quotes ${quoted}`);
 });
 
 test('the engine is pure: running never changes the state it was given', () => {

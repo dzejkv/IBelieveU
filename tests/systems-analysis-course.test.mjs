@@ -13,9 +13,9 @@ const course = courses.find(c => c.id === 'systems-analysis');
 const weeks = course.weeks.filter(w => w.path);
 const lessons = await Promise.all(weeks.map(async w => ({ w, l: (await import(`../${w.path}lesson.js`)).default })));
 
-await test('14 weeks in the syllabus, weeks 1–7 available, each with its id and folder', () => {
+await test('14 weeks in the syllabus, weeks 1–10 available, each with its id and folder', () => {
   assert.equal(course.weeks.length, 14);
-  assert.deepEqual(weeks.map(w => w.week), [1, 2, 3, 4, 5, 6, 7]);
+  assert.deepEqual(weeks.map(w => w.week), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   assert.ok(course.inlineVisuals, 'Jenny sits on the lesson page');
   for (const { w, l } of lessons) {
     assert.equal(l.id, w.id, w.path);
@@ -81,7 +81,7 @@ await test('nothing in the course names the university, the course code, the sta
   walk('systems-analysis');
   files.push('assets/courses.js', 'assets/sad-engine.js', 'assets/model-view.js', 'tests/sad-engine.test.mjs');
   const banned = [/burch/i, /\bIBU\s*·/, /\bIT\s*2002\b/i, /learning\.ibu/i, /altoka/i, /osmi[cć]/i, /\bzeba\b/i, /rakovac/i, /muli[cć]/i, /sejfi[cć]/i,
-    /club hub/i, /campus housing/i];
+    /club hub/i, /campus housing/i, /picnics r us/i, /registrationmgr/i, /deberry/i, /tegarden/i, /pen pal/i];
   for (const f of files) {
     const text = read(f);
     for (const b of banned) assert.doesNotMatch(text, b, `${f} contains ${b}`);
