@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSS Libraries II: Tailwind CSS, animated · Web Basics · I Believe U</title>
+<meta name="description" content="Learn with Jenny how Tailwind utility classes turn into pixels and how a mobile-first grid reflows, checked against real Chrome with Tailwind 4.3.3.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/site.css">
+<link rel="stylesheet" href="../../assets/lesson.css">
+<script>try { const t = JSON.parse(localStorage.getItem('ibu.theme')); if (t) document.documentElement.dataset.theme = t; } catch {}</script>
+</head>
+<body>
+<a class="sr-only" href="#main">Skip to lesson</a>
+<header class="site-header">
+  <div class="container">
+    <a class="brand" href="../../"><span class="brand-mark" aria-hidden="true">IBU</span>I Believe U</a>
+    <nav class="site-nav" aria-label="Site">
+      <a href="../../#courses" class="hide-sm">Courses</a>
+      <a href="#playground" class="hide-sm">Playground</a>
+      <a href="https://github.com/dzejkv/IBelieveU" class="hide-sm">GitHub</a>
+      <button class="btn btn-ghost icon-btn theme-toggle" type="button"><span class="moon" aria-hidden="true">☾</span><span class="sun" aria-hidden="true">☀</span></button>
+    </nav>
+  </div>
+</header>
+
+<div class="lesson-layout">
+  <aside class="course-nav" aria-label="Course weeks">
+    <nav id="course-nav"></nav>
+  </aside>
+
+  <main id="main" class="lesson-main">
+    <header class="lesson-head">
+      <div class="crumbs"><a href="../../#courses">Courses</a> / Web Basics / <a href="./">Week 7</a> / Animated</div>
+      <h1>CSS Libraries II: Tailwind CSS</h1>
+      <div class="meta">
+        <span class="chip chip-ok">Available</span>
+        <span class="chip">Week 7</span>
+        <span class="chip">Beginner</span>
+        <span class="chip">~13 min</span>
+        <a class="btn btn-sm" href="./">Written lesson and lab</a>
+        <a class="btn btn-sm" href="notes.md">Cheat sheet</a>
+        <button class="btn btn-sm" type="button" data-bookmark="web-basics-07" aria-pressed="false">★ <span class="label">Bookmark</span></button>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress" id="progress" role="progressbar" aria-label="Lesson progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progress-bar"></div></div>
+        <span id="progress-text"></span>
+      </div>
+    </header>
+
+    <section id="objectives-section" data-toc="Objectives">
+      <p class="section-kicker">By the end you can</p>
+      <ul class="objectives" id="objectives"></ul>
+    </section>
+
+    <section id="classroom" data-toc="Learn with Jenny">
+      <p class="section-kicker">Guided lesson</p>
+      <h2>Learn with Jenny</h2>
+      <p class="muted">Jenny decodes Tailwind classes into pixels and lays the same three cards out at three window widths. Turn the voice off to read captions, or switch to self-paced to move one sentence at a time.</p>
+
+      <div class="classroom" id="jarvis">
+        <div class="jarvis-bar">
+          <div class="jarvis-id">
+            <div class="orb" data-jarvis="orb" data-state="idle" aria-hidden="true"><span class="ring"></span><span class="ring r2"></span><span class="core"></span></div>
+            <div>
+              <div class="jarvis-name">Jenny</div>
+              <div class="jarvis-status" data-jarvis="status" aria-live="polite">Ready when you are</div>
+            </div>
+          </div>
+          <div>
+            <div class="muted" style="font-size:13px"><span data-jarvis="counter"></span> · <strong data-jarvis="segment"></strong></div>
+            <p class="jarvis-caption" data-jarvis="caption" aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="classroom-body">
+          <div class="stage-col">
+            <div id="classroom-stage"></div>
+          </div>
+          <div class="side-col">
+            <div>
+              <p class="panel-title" id="classroom-op">No operation running</p>
+              <ol class="pseudo" id="classroom-pseudo"></ol>
+            </div>
+            <div class="code-block mini-code">
+              <div class="code-head"><span class="lang">HTML</span><span class="file" id="classroom-code-label"></span></div>
+              <pre><code class="language-markup" id="classroom-code"></code></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button class="btn btn-sm icon-btn" type="button" data-jarvis="prev" aria-label="Previous sentence">◀</button>
+          <button class="btn btn-sm btn-primary" type="button" data-jarvis="play"><span class="ico" aria-hidden="true">▶</span><span class="label">Start lesson</span></button>
+          <button class="btn btn-sm icon-btn" type="button" data-jarvis="next" aria-label="Next sentence">▶</button>
+          <button class="btn btn-sm" type="button" data-jarvis="replay">↺ Replay step</button>
+          <button class="btn btn-sm" type="button" data-jarvis="skip">Skip step ⏭</button>
+          <span class="spacer"></span>
+          <label class="toggle">Speed
+            <select data-jarvis="rate" aria-label="Narration speed">
+              <option value="0.8">0.8×</option><option value="1" selected>1×</option><option value="1.2">1.2×</option><option value="1.5">1.5×</option>
+            </select>
+          </label>
+          <label class="toggle"><input type="checkbox" data-jarvis="voice" checked> Voice</label>
+          <label class="toggle"><input type="checkbox" data-jarvis="mode"> Self-paced</label>
+          <label class="toggle"><input type="checkbox" data-jarvis="difficulty"> Beginner</label>
+        </div>
+        <ol class="segments" data-jarvis="segments" aria-label="Lesson steps"></ol>
+      </div>
+    </section>
+
+    <section id="playground" data-toc="Playground">
+      <p class="section-kicker">Experiment</p>
+      <h2>Playground</h2>
+      <p class="muted">Pick a window width and watch the grid reflow, or decode a utility class.</p>
+      <div class="card">
+        <div class="pg-controls">
+          <label class="field">Try <select id="pg-kind"><option value="0">The grid</option><option value="1">Utility classes</option></select></label>
+          <label class="field">Window <select id="pg-width"><option value="0">375px</option><option value="1">800px</option><option value="2">1100px</option></select></label>
+          <label class="field">Class <select id="pg-cls"><option value="0">p-4</option><option value="1">mt-8</option><option value="2">px-6</option><option value="3">w-64</option><option value="4">text-lg</option><option value="5">rounded-lg</option></select></label>
+          <div class="pg-ops">
+            <button class="btn btn-sm" type="button" data-op="layout" data-args="width" data-kinds="twgrid">Lay out</button>
+            <button class="btn btn-sm" type="button" data-op="decode" data-args="cls" data-kinds="tailwind">Decode</button>
+            <button class="btn btn-sm btn-ghost" type="button" id="pg-reset">Reset</button>
+          </div>
+        </div>
+        <div id="pg-stage"></div>
+        <div class="pg-grid">
+          <div>
+            <div class="player">
+              <button class="btn btn-sm icon-btn" type="button" id="pg-first" aria-label="First step">⏮</button>
+              <button class="btn btn-sm icon-btn" type="button" id="pg-prev" aria-label="Previous step">◀</button>
+              <button class="btn btn-sm btn-primary" type="button" id="pg-toggle">▶ Play</button>
+              <button class="btn btn-sm icon-btn" type="button" id="pg-next" aria-label="Next step">▶</button>
+              <label class="toggle">Speed <input id="pg-speed" type="range" min="0.5" max="2" step="0.25" value="1" aria-label="Animation speed"></label>
+              <output id="pg-speed-out">1×</output>
+              <span class="muted" id="pg-counter" style="font-size:13px"></span>
+            </div>
+            <p class="explain" id="pg-explain" aria-live="polite"></p>
+            <p class="status" id="pg-status" role="status"></p>
+          </div>
+          <div>
+            <p class="panel-title" id="pg-title"></p>
+            <ol class="pseudo" id="pg-pseudo"></ol>
+            <div hidden><b id="pg-time"></b><b id="pg-space"></b></div>
+            <p class="muted" style="font-size:13.5px;margin-top:8px"><strong>Rule to remember:</strong> <span id="pg-why"></span></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="predict" data-toc="Predict the next step">
+      <p class="section-kicker">Challenge</p>
+      <h2>Predict the next step</h2>
+      <div class="card predict-grid">
+        <div id="predict-stage"></div>
+        <div>
+          <p id="predict-question" style="font-weight:600"></p>
+          <div id="predict-options" class="grid" style="gap:8px"></div>
+          <p id="predict-feedback" class="status" aria-live="polite"></p>
+          <button class="btn btn-sm" type="button" id="predict-retry" hidden>Try again</button>
+          <ol class="pseudo" id="predict-pseudo" style="margin-top:12px"></ol>
+        </div>
+      </div>
+      <div class="callout mistake">
+        <strong>Common mistake: sm: for phones</strong>
+        <p><code>sm:</code> means 640px <em>and wider</em>. Phone styles are the classes without a prefix; <code>sm:</code>, <code>md:</code> and <code>lg:</code> add changes for bigger screens.</p>
+      </div>
+      <div class="callout key">
+        <strong>Key idea</strong>
+        <p>One class, one job. Numbers are quarters of a rem (<code>p-4</code> = 16px), and prefixes such as <code>md:</code> and <code>hover:</code> make a class conditional.</p>
+      </div>
+    </section>
+
+    <section id="code" data-toc="The real files">
+      <p class="section-kicker">Read and run</p>
+      <h2>The real files</h2>
+      <p class="muted">The Crumb files the animations follow. Run them with <code>./web-basics/lab/lab.sh start</code> and open <code>http://127.0.0.1:8260/</code>.</p>
+      <div class="code-block">
+        <div class="tabs" id="code-tabs" role="tablist" aria-label="Source files">
+          <button role="tab" type="button" data-file="../lab/site/tailwind.html" aria-selected="true">tailwind.html</button>
+        </div>
+        <div class="code-head"><span class="lang">HTML</span><span class="file" id="code-file"></span>
+          <a class="btn btn-sm btn-ghost" id="code-github" href="https://github.com/dzejkv/IBelieveU">GitHub ↗</a>
+          <button class="btn btn-sm" type="button" data-copy="code-view">Copy</button></div>
+        <pre><code class="language-markup" id="code-view"></code></pre>
+      </div>
+    </section>
+
+    <section id="quiz" data-toc="Quiz">
+      <p class="section-kicker">Check yourself</p>
+      <h2>Mini quiz</h2>
+      <form id="quiz-form"></form>
+    </section>
+
+    <nav class="prev-next" id="prev-next" aria-label="Lesson navigation"></nav>
+  </main>
+
+  <aside class="toc" aria-label="On this page">
+    <p>On this page</p>
+    <ol id="toc-list"></ol>
+  </aside>
+</div>
+
+<footer class="site-footer">
+  <div class="container">
+    <span>I Believe U · Web Basics. Crumb is a made-up bakery; everyone in its forms is made up too.</span>
+    <span>Made by <a href="https://github.com/dzejkv">dzejkv</a></span>
+  </div>
+</footer>
+
+<!-- Syntax highlighting (manual mode: highlighted after the real files load) -->
+<script>window.Prism = { manual: true };</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js" defer></script>
+
+<script type="module">
+  import lesson from './lesson.js';
+  import { mountLesson } from '../../assets/lesson-page.js';
+  mountLesson(lesson, { root: '../../', folder: 'web-basics/07-tailwind/' });
+</script>
+</body>
+</html>

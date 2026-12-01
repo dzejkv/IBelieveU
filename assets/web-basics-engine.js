@@ -96,6 +96,107 @@ const SPACER = { 0: 0, 1: 0.25, 2: 0.5, 3: 1, 4: 1.5, 5: 3 };   // rem
 const SIDES = { t: [0], e: [1], b: [2], s: [3], x: [1, 3], y: [0, 2], '': [0, 1, 2, 3] };
 const SIDE_NAMES = ['top', 'right (end)', 'bottom', 'left (start)'];
 
+// ---------- Week 7: Tailwind CSS 4 (lab/site/tailwind.html) ----------
+export const TW_WIDTHS = [375, 800, 1100];
+const TW_BREAKPOINTS = { sm: 640, md: 768, lg: 1024, xl: 1280, '2xl': 1536 };
+const TW_COLS = [['', 1], ['sm', 2], ['lg', 3]];   // grid-cols-1 sm:grid-cols-2 lg:grid-cols-3
+const TW_GAP = 16;   // gap-4
+export const TW_CLASSES = ['p-4', 'mt-8', 'px-6', 'w-64', 'text-lg', 'rounded-lg'];
+const TW_TEXT = { xs: [12, 16], sm: [14, 20], base: [16, 24], lg: [18, 28], xl: [20, 28], '2xl': [24, 32] };   // font-size, line-height (px)
+const TW_RADIUS = { sm: 4, md: 6, lg: 8, xl: 12 };
+const TW_SIDES = { t: [0], r: [1], b: [2], l: [3], x: [1, 3], y: [0, 2], '': [0, 1, 2, 3] };
+
+// ---------- Weeks 8–9: JavaScript expressions (probe.html evaluates the same code in Chrome) ----------
+// The last line is the expression whose value the lesson shows; lines before it set things up.
+export const EXPRESSIONS = {
+  basics: [
+    { code: "'2' + 1", why: 'With + and a string on either side, JavaScript joins text: the 1 becomes "1".' },
+    { code: "'2' * 3", why: '* only works on numbers, so the string "2" is turned into the number 2.' },
+    { code: '0.1 + 0.2', why: 'Numbers are stored in binary, where 0.1 has no exact form. Round prices for display with toFixed(2).' },
+    { code: "2 == '2'", why: '== converts the types first and then compares, so "2" becomes 2.' },
+    { code: "2 === '2'", why: '=== compares type and value without converting anything, and a number is not a string.' },
+    { code: '0 || 5', why: '|| gives the first truthy value. 0 is falsy, so you get 5.' },
+    { code: '0 ?? 5', why: '?? only skips null and undefined. 0 is a real value, so it stays.' },
+    { code: 'typeof null', why: 'An old mistake in the language, kept so old pages still work: typeof null says "object".' },
+    { code: 'const price = 2.5;\nprice = 3', why: 'const means the name can never be pointed at a new value.' },
+    { code: 'let total = 0;\ntotl + 1', why: 'A typo in a name: no variable called totl exists.' },
+  ],
+  builtins: [
+    { code: 'Math.round(2.5)', why: 'Math.round rounds a half towards the larger number.' },
+    { code: 'Math.round(-2.5)', why: 'Towards the larger number: −2 is larger than −3.' },
+    { code: 'Math.max(3.5, 4, 1.5)', why: 'Math.max takes any number of arguments and returns the largest.' },
+    { code: 'new Date(2026, 11, 5).getMonth()', why: 'Months count from 0: January is 0, so December is 11.' },
+    { code: 'new Date(2026, 11, 5).getDay()', why: 'getDay is the weekday, from 0 (Sunday) to 6 (Saturday). getDate is the day of the month.' },
+    { code: 'typeof []', why: 'An array is an object, so typeof cannot tell them apart.' },
+    { code: 'Array.isArray([])', why: 'Array.isArray is the reliable test for an array.' },
+    { code: "JSON.stringify({ loaf: 'rye', qty: 2 })", why: 'JSON.stringify turns an object into text, for example for localStorage. JSON.parse turns it back.' },
+  ],
+};
+const oneLine = code => code.replace(/\n/g, ' ');
+// Runs one entry the way the browser console would. Fixed strings from EXPRESSIONS only, never user input.
+export function evaluate(code) {
+  const lines = code.split('\n');
+  try {
+    const value = new Function(`${lines.slice(0, -1).join('\n')}\nreturn (${lines.at(-1)});`)();
+    return { value, type: typeof value };
+  } catch (e) { return { error: e.name, message: e.message }; }
+}
+
+// ---------- Week 8: Crumb's basket (lab/site/js/basket.js) ----------
+export const BASKET = [{ name: 'Rye', price: 3.5, qty: 2 }, { name: 'Spelt', price: 4, qty: 0 }, { name: 'Croissant', price: 1.5, qty: 3 }];
+export const TOTALS = [8, 11.5, 25];
+
+// ---------- Week 9: values and references (probe.html runs the same lines in Chrome) ----------
+// [code, what Jenny says, the pseudocode line it shows]
+export const SCENARIOS = {
+  refs: [
+    { title: 'Copying a string', vars: ['a', 'b'], lines: [
+      ["let a = 'rye'", 'a holds the text rye. A string is a primitive value.', 1],
+      ['let b = a', 'b gets a copy of the value. There are now two separate strings.', 1],
+      ["b = 'spelt'", 'Changing b changes only b. a still says rye.', 1],
+    ] },
+    { title: 'Copying an object', vars: ['order', 'copy'], lines: [
+      ["const order = { loaf: 'rye', qty: 2 }", 'The object lives once, as #1. The variable order holds a reference to it, an arrow.', 2],
+      ['const copy = order', 'This copies the arrow, not the object. Both names point at #1.', 2],
+      ['copy.qty = 5', 'Changing the object through copy changes the one object, so order.qty is 5 too.', 3],
+    ] },
+    { title: 'A real copy with spread', vars: ['order', 'copy'], lines: [
+      ["const order = { loaf: 'rye', qty: 2 }", 'Again one object, #1, and a reference to it in order.', 2],
+      ['const copy = { ...order }', 'The braces make a new object, #2, and the three dots copy every property into it.', 2],
+      ['copy.qty = 5', 'Now copy has its own object. order still says 2.', 3],
+    ] },
+  ],
+  collect: [
+    { title: 'An array', vars: ['tray'], lines: [
+      ["const tray = ['rye', 'spelt']", 'An array keeps values in order, numbered from 0.', 2],
+      ["tray.push('croissant')", 'push adds to the end and gives back the new length.', 4],
+      ['tray.pop()', 'pop removes the last value and gives it back.', 4],
+      ["tray.unshift('bagel')", 'unshift adds to the front. Everything else moves one place along.', 4],
+      ["tray.includes('rye')", 'includes asks: is this value in the array?', 4],
+    ] },
+    { title: 'A Set', vars: ['orders', 'kinds'], lines: [
+      ["const orders = ['rye', 'spelt', 'rye', 'croissant', 'rye']", "Five orders from this morning's list. Rye appears three times.", 2],
+      ['const kinds = new Set(orders)', 'A Set keeps each value only once, so the repeats disappear.', 2],
+      ["kinds.add('spelt')", 'Spelt is already there, so add changes nothing.', 4],
+      ['kinds.size', 'Three different loaves were ordered.', 4],
+    ] },
+    { title: 'A Map', vars: ['orders', 'count'], lines: [
+      ["const orders = ['rye', 'spelt', 'rye', 'croissant', 'rye']", 'The same five orders.', 2],
+      ['const count = new Map()', 'A Map stores key and value pairs, and any value can be a key.', 2],
+      ['for (const o of orders) count.set(o, (count.get(o) ?? 0) + 1)', 'For each order: read its count, or 0 if it is new, and store one more.', 3],
+      ["count.get('rye')", 'get looks a key up: rye was ordered three times.', 4],
+    ] },
+    { title: 'An object', vars: ['loaf'], lines: [
+      ["const loaf = { name: 'Rye', price: 3.5 }", 'An object has named properties.', 2],
+      ["loaf['gluten free'] = false", 'A name with a space needs bracket notation and quotes.', 3],
+      ['delete loaf.price', 'delete removes a property and gives back true.', 3],
+      ['Object.keys(loaf)', 'Object.keys lists the property names that are left.', 4],
+    ] },
+  ],
+};
+
+const REF_PSEUDO = ['run the next line', 'a primitive (string, number, boolean) is copied as a value', 'an object, array, Set or Map lives once; a variable holds a reference (→ #1)', 'a change through any reference changes that one object', 'the line gives back a value'];
+
 // ---------- create ----------
 // setup.after replays operations first, e.g. { kind: 'git', after: [['add']] } starts with the new file staged.
 export function create(setup = {}) {
@@ -132,6 +233,15 @@ export function create(setup = {}) {
   if (kind === 'flex') return { kind, view: 'layout', width: FLEX.width, bands: [{ label: '.row', items: flexItems([0, 120, 240]) }], caption: '.row { display: flex; width: 600px } · three 120px loaves', out: [] };
   if (kind === 'grid') return { kind, view: 'layout', width: 1300, bands: [{ label: 'window', items: [{ label: 'any width', x: 0, w: 1300, kind: 'free' }] }], caption: 'Three cards: <div class="col-12 col-md-6 col-lg-4">', out: [] };
   if (kind === 'utility') return { kind, view: 'table', head: ['Class', 'Property', 'Sides', 'Size', 'Result'], rows: UTILITIES.map(c => [c, '', '', '', '']), caption: 'Bootstrap spacing classes on a <p>', out: [] };
+  if (kind === 'tailwind') return { kind, view: 'table', head: ['Class', 'Property', 'Value', 'Result'], rows: TW_CLASSES.map(c => [c, '', '', '']), caption: 'Tailwind classes on a <p> (Preflight has reset its margins to 0)', out: [] };
+  if (kind === 'twgrid') return { kind, view: 'layout', width: 1100, bands: [{ label: 'window', items: [{ label: 'any width', x: 0, w: 1100, kind: 'free' }] }], caption: 'Three cards: <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">', out: [] };
+  if (kind === 'expr') {
+    const set = setup.set ?? 'basics';
+    return { kind, view: 'table', set, head: ['Expression', 'Result', 'typeof'], rows: EXPRESSIONS[set].map(e => [oneLine(e.code), '', '']), caption: 'Typed into the DevTools console', out: [] };
+  }
+  if (kind === 'basket') return { kind, view: 'table', head: ['i', 'item', 'price × qty', 'total after'], rows: BASKET.map((b, i) => [String(i), b.name, `${b.price} × ${b.qty}`, '']), caption: 'basketTotal(BASKET) · js/basket.js', out: [] };
+  if (kind === 'fee') return { kind, view: 'table', head: ['Condition', 'Checked', 'Returns'], rows: [['total >= 20', '', '0'], ['total >= 10', '', '2'], ['else', '', '4']], caption: 'deliveryFee(total) · an arrow function', out: [] };
+  if (kind === 'refs' || kind === 'collect') return { kind, view: 'table', head: ['Name', 'Holds'], rows: [], caption: 'Variables, and the objects they point at (#1, #2)', out: [] };
   throw new Error(`Unknown kind: ${kind}`);
 }
 
@@ -224,6 +334,38 @@ export const OPS = {
       pseudocode: ['split the class: property-side-size', 'm = margin, p = padding', 'side: t b s e x y, or none = all four', 'size: 0 .25 .5 1 1.5 3 rem (× 16 = px)', 'other sides keep their value (a <p> has margin-bottom: 1rem)'],
     },
   },
+  tailwind: {
+    decode: {
+      title: 'Reading a Tailwind class', args: ['cls'], complexity: { why: 'Spacing and sizes come from one scale: number × 0.25rem, so p-4 is 16px. Named sizes (lg, xl) come from the theme.' },
+      pseudocode: ['split the class: property-value', 'p padding, m margin, w width, text font size, rounded corners', 'a number: n × 0.25rem = n × 4px', 'a name: look it up in the theme (sm, lg, xl …)', 'everything else stays as Preflight left it: margins 0'],
+    },
+  },
+  twgrid: {
+    layout: {
+      title: 'The grid at one screen width', args: ['width'], complexity: { why: 'Mobile first: the class without a prefix is the phone layout; sm:, md:, lg: override it from their width up.' },
+      pseudocode: ['the window is W pixels wide', 'start with the class without a prefix', 'each prefix whose breakpoint ≤ W overrides it', 'card width = (W − gaps) ÷ columns', 'place the cards; extra cards start a new row'],
+    },
+  },
+  expr: {
+    evaluate: {
+      title: 'JavaScript evaluates an expression', args: ['expr'], complexity: { why: 'Know the type of every value: + joins strings, === never converts, ?? only skips null and undefined.' },
+      pseudocode: ['read the expression', 'apply the rule for these operators and types', 'the result, and typeof the result', 'an error stops the script; its name says what went wrong'],
+    },
+  },
+  basket: {
+    total: {
+      title: 'basketTotal(BASKET)', args: [], complexity: { why: 'A for loop runs while its condition is true. continue skips the rest of one round; break would end the loop.' },
+      pseudocode: ['let total = 0;', 'for (let i = 0; i < items.length; i++) {', '  if (items[i].qty === 0) continue;', '  total += items[i].price * items[i].qty;', '}', 'return total;'],
+    },
+  },
+  fee: {
+    fee: {
+      title: 'deliveryFee(total)', args: ['total'], complexity: { why: 'if / else if / else checks top to bottom and runs only the first branch that is true. return ends the function.' },
+      pseudocode: ['const deliveryFee = total => {', '  if (total >= 20) return 0;', '  else if (total >= 10) return 2;', '  else return 4;', '};'],
+    },
+  },
+  refs: { run: { title: 'Run the lines', args: ['scenario'], complexity: { why: 'Primitives are copied. Objects are shared: = copies the reference, { ...obj } makes a new object.' }, pseudocode: REF_PSEUDO } },
+  collect: { run: { title: 'Run the lines', args: ['scenario'], complexity: { why: 'Array: ordered, repeats allowed. Set: no repeats. Map: key → value, any key. Object: named properties.' }, pseudocode: REF_PSEUDO } },
 };
 
 export function run(op, state, args = []) {
@@ -605,7 +747,210 @@ const IMPL = {
     push(4, prop === 'p' || !SIDES[side].includes(2) ? "The other sides keep their own values, so the paragraph's bottom margin of 16 pixels stays." : 'Only the sides the class names change.', { row: r, ok: [r] });
     return { margin, padding };
   } },
+
+  tailwind: { decode(s, [i = 0], push) {
+    const r = i % TW_CLASSES.length, cls = TW_CLASSES[r];
+    const [, prop, value] = cls.match(/^([a-z]+)-(.+)$/);
+    s.rows[r] = [cls, '', '', ''];
+    s.out = [`.${cls}`];
+    push(0, `${cls}: the part before the dash names the property, the part after it the value.`, { row: r });
+    const computed = {};
+    const spacing = cls.match(/^([mp])([trblxy]?)-(\d+)$/);
+    if (spacing) {
+      const [, mp, side, n] = spacing;
+      const px = n * 4, name = mp === 'm' ? 'margin' : 'padding';
+      s.rows[r][1] = `${name}${side ? ` (${TW_SIDES[side].map(k => SIDE_NAMES[k].split(' ')[0]).join(', ')})` : ''}`;
+      push(1, `${mp}${side} means ${name}${side ? ` on the ${TW_SIDES[side].map(k => SIDE_NAMES[k].split(' ')[0]).join(' and ')}` : ' on all four sides'}.`, { row: r });
+      s.rows[r][2] = `${n} × 0.25rem = ${px}px`;
+      push(2, `${n} on the spacing scale is ${n} × 0.25 rem, which is ${px} pixels.`, { row: r });
+      const margin = ['0px', '0px', '0px', '0px'], padding = ['0px', '0px', '0px', '0px'];
+      for (const k of TW_SIDES[side]) (mp === 'm' ? margin : padding)[k] = `${px}px`;
+      Object.assign(computed, { margin, padding });
+      s.rows[r][3] = `margin ${margin.join(' ')} · padding ${padding.join(' ')}`;
+      s.out = [`margin: ${margin.join(' ')}`, `padding: ${padding.join(' ')}`];
+      push(4, 'Every other side stays 0: Preflight removed the paragraph\'s default margins, unlike Bootstrap.', { row: r, ok: [r] });
+    } else if (prop === 'w') {
+      const px = value * 4;
+      s.rows[r][1] = 'width';
+      push(1, 'w means width.', { row: r });
+      s.rows[r][2] = `${value} × 0.25rem = ${px}px`;
+      computed.width = `${px}px`;
+      s.rows[r][3] = `width ${px}px`;
+      s.out = [`width: ${px}px`];
+      push(2, `Width uses the same scale as spacing: ${value} × 4 = ${px} pixels.`, { row: r, ok: [r] });
+    } else if (prop === 'text') {
+      const [fs, lh] = TW_TEXT[value];
+      s.rows[r][1] = 'font-size + line-height';
+      push(1, 'text followed by a size name sets the font size, and a matching line height with it.', { row: r });
+      s.rows[r][2] = `${value} = ${fs / 16}rem`;
+      Object.assign(computed, { fontSize: `${fs}px`, lineHeight: `${lh}px` });
+      s.rows[r][3] = `font-size ${fs}px · line-height ${lh}px`;
+      s.out = [`font-size: ${fs}px`, `line-height: ${lh}px`];
+      push(3, `${value} is a name, so it comes from the theme: ${fs} pixels, with lines ${lh} pixels apart.`, { row: r, ok: [r] });
+    } else {
+      const px = TW_RADIUS[value];
+      s.rows[r][1] = 'border-radius';
+      push(1, 'rounded sets the corner radius.', { row: r });
+      s.rows[r][2] = `${value} = ${px / 16}rem`;
+      computed.borderRadius = `${px}px`;
+      s.rows[r][3] = `border-radius ${px}px`;
+      s.out = [`border-radius: ${px}px`];
+      push(3, `${value} is a theme name: ${px} pixels on every corner.`, { row: r, ok: [r] });
+    }
+    return { computed };
+  } },
+
+  twgrid: { layout(s, [i = 1], push) {
+    const vw = TW_WIDTHS[i % TW_WIDTHS.length];
+    const win = { label: 'window', items: [{ label: `${vw}px`, x: 0, w: vw, kind: 'free' }] };
+    s.width = vw;
+    s.caption = `A window ${vw}px wide`;
+    s.out = [`window: ${vw}px`];
+    s.bands = [win];
+    push(0, `The window is ${vw} pixels wide.`);
+    s.out.push('grid-cols-1: the phone layout, one column');
+    push(1, 'Tailwind is mobile first. grid-cols-1 has no prefix, so it is the starting point at every width.');
+    const [name, n] = [...TW_COLS].reverse().find(([p]) => !p || vw >= TW_BREAKPOINTS[p]);
+    const cls = name ? `${name}:grid-cols-${n}` : `grid-cols-${n}`;
+    s.out.push(`applies: ${cls}`);
+    push(2, name ? `${vw} is at least ${TW_BREAKPOINTS[name]}, so ${cls} takes over: ${n} columns.` : `${vw} is below 640, so no prefix applies. One column.`);
+    const w = (vw - (n - 1) * TW_GAP) / n;
+    s.out.push(`card width = (${vw} − ${n - 1} × 16) ÷ ${n} = ${w}px`);
+    push(3, n > 1 ? `${n - 1} gaps of 16 pixels come off first: (${vw} − ${(n - 1) * 16}) ÷ ${n} = ${w} pixels per card.` : `No gap is needed in one column, so each card is ${w} pixels wide.`);
+    const cols = [0, 1, 2].map(k => ({ x: (k % n) * (w + TW_GAP), w, line: Math.floor(k / n) }));
+    const lines = Math.ceil(3 / n);
+    s.bands = [win, ...Array.from({ length: lines }, (_, l) => ({ label: `row ${l + 1}`, items: cols.map((c, k) => ({ ...c, k })).filter(c => c.line === l).map(c => ({ label: `card ${c.k + 1}`, x: c.x, w: c.w, kind: 'content' })) }))];
+    s.out.push(lines > 1 ? `${lines} rows` : 'all 3 cards on one row');
+    push(4, lines > 1 ? `Only ${n} fit side by side, so the cards fill ${lines} rows.` : 'Three columns, three cards: one row.');
+    return { cols };
+  } },
+
+  expr: { evaluate(s, [i = 0], push) {
+    const list = EXPRESSIONS[s.set], r = i % list.length, { code, why } = list[r];
+    const res = evaluate(code);
+    s.rows[r] = [oneLine(code), '', ''];
+    s.out = [`> ${oneLine(code)}`];
+    push(0, `JavaScript reads: ${oneLine(code)}`, { row: r });
+    push(1, why, { row: r });
+    if (res.error) {
+      s.rows[r][1] = res.error;
+      s.rows[r][2] = '—';
+      s.out.push(`Uncaught ${res.error}: ${res.message}`);
+      push(3, `It stops with a ${res.error}: ${res.message}`, { row: r, bad: [r] });
+    } else {
+      s.rows[r][1] = show(res.value);
+      s.rows[r][2] = res.type;
+      s.out.push(show(res.value));
+      push(2, `The result is ${show(res.value)}, of type ${res.type}.`, { row: r, ok: [r] });
+    }
+    return res;
+  } },
+
+  basket: { total(s, args, push) {
+    let total = 0;
+    s.out = ['total = 0'];
+    push(0, 'total starts at 0.');
+    BASKET.forEach((b, i) => {
+      push(1, `i is ${i}. ${i} < ${BASKET.length}, so the loop body runs for ${b.name}.`, { row: i });
+      if (b.qty === 0) {
+        s.rows[i][3] = 'skipped';
+        push(2, `${b.name} has qty 0, so continue jumps straight to the next i.`, { row: i, dim: [i] });
+        return;
+      }
+      const before = total;
+      total += b.price * b.qty;
+      s.rows[i][3] = String(total);
+      s.out = [`total = ${total}`];
+      push(3, `total = ${before} + ${b.price} × ${b.qty} = ${total}.`, { row: i, ok: [i] });
+    });
+    push(1, `i is ${BASKET.length}. ${BASKET.length} < ${BASKET.length} is false, so the loop ends.`);
+    s.out.push(`return ${total}`);
+    push(5, `The function returns ${total}.`);
+    return { total };
+  } },
+
+  fee: { fee(s, [i = 1], push) {
+    const t = TOTALS[i % TOTALS.length];
+    s.rows.forEach(row => { row[1] = ''; });
+    s.caption = `deliveryFee(${t})`;
+    s.out = [`deliveryFee(${t})`];
+    push(0, `deliveryFee is called with total = ${t}.`);
+    const tests = [[20, 0], [10, 2]];
+    for (const [k, [min, fee]] of tests.entries()) {
+      const yes = t >= min;
+      s.rows[k][1] = `${t} >= ${min} → ${yes}`;
+      push(k + 1, `Is ${t} >= ${min}? ${yes ? 'Yes' : 'No'}.`, { row: k, [yes ? 'ok' : 'bad']: [k] });
+      if (yes) {
+        s.out.push(`→ ${fee}`);
+        push(k + 1, `So it returns ${fee}, and the remaining checks never run.`, { row: k, ok: [k], dim: [2, 1].filter(j => j > k) });
+        return { fee };
+      }
+    }
+    s.rows[2][1] = 'runs';
+    s.out.push('→ 4');
+    push(3, 'Nothing above was true, so the else branch returns 4.', { row: 2, ok: [2], bad: [0, 1] });
+    return { fee: 4 };
+  } },
+
+  refs: { run: runScenario },
+  collect: { run: runScenario },
 };
+
+// ---------- Week 9: run a scenario's lines for real and take a snapshot after each one ----------
+const show = v => (typeof v === 'string' ? `'${v}'` : String(v));
+const describe = o => Array.isArray(o) ? `[${o.map(show).join(', ')}]`
+  : o instanceof Set ? `Set(${o.size}) {${[...o].map(show).join(', ')}}`
+  : o instanceof Map ? `Map(${o.size}) {${[...o].map(([k, v]) => `${show(k)} → ${show(v)}`).join(', ')}}`
+  : `{ ${Object.entries(o).map(([k, v]) => `${/^[a-z_$][\w$]*$/i.test(k) ? k : show(k)}: ${show(v)}`).join(', ')} }`;
+// the same plain form probe.html records in Chrome: Sets and Maps become arrays and objects
+const plain = v => v instanceof Set ? { set: [...v] } : v instanceof Map ? { map: Object.fromEntries(v) } : v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v;
+
+export function trace(sc) {
+  const NONE = {}, ids = new Map(), snaps = [];
+  const id = o => { if (!ids.has(o)) ids.set(o, ids.size + 1); return ids.get(o); };
+  const snap = (vals, result, hasResult) => {
+    const objects = [];
+    const cell = v => {
+      if (v === NONE) return '(not yet)';
+      if (v === null || typeof v !== 'object') return show(v);
+      if (!objects.includes(v)) objects.push(v);
+      return `→ #${id(v)}`;
+    };
+    const vars = vals.map(cell);
+    snaps.push({
+      vars, objects: objects.map(o => [`#${id(o)}`, describe(o)]),
+      result: hasResult ? (result && typeof result === 'object' ? describe(result) : show(result)) : null,
+      final: { values: Object.fromEntries(sc.vars.map((v, k) => [v, vals[k] === NONE ? null : plain(vals[k])])), last: hasResult ? plain(result) : null, same: vals.length > 1 && typeof vals[0] === 'object' && vals[0] === vals[1] },
+    });
+  };
+  const read = `[${sc.vars.map(v => `(() => { try { return ${v}; } catch { return NONE; } })()`).join(', ')}]`;
+  const body = sc.lines.map(([code]) => {
+    const expr = !/^(const|let|var|for|if)\b/.test(code);
+    return `${expr ? `__r = (${code});` : `${code};`}\nsnap(${read}, __r, ${expr});`;
+  }).join('\n');
+  new Function('snap', 'NONE', `let __r;\n${body}`)(snap, NONE);   // fixed lines from SCENARIOS only
+  return snaps;
+}
+
+function runScenario(s, [i = 0], push) {
+  const list = SCENARIOS[s.kind], sc = list[i % list.length];
+  const snaps = trace(sc);
+  s.caption = sc.title;
+  s.out = [];
+  s.rows = [];
+  push(0, `${sc.title}: ${sc.lines.length} lines to run.`);
+  let prev = [];
+  sc.lines.forEach(([code, say, line], k) => {
+    const sn = snaps[k];
+    s.rows = [...sc.vars.map((v, j) => [v, sn.vars[j]]), ...sn.objects];
+    s.out.push(`> ${code}`);
+    if (sn.result !== null) s.out.push(sn.result);
+    const changed = s.rows.map((r, j) => j).filter(j => JSON.stringify(s.rows[j]) !== JSON.stringify(prev[j]));
+    prev = s.rows;
+    push(line, say, { row: changed[0], ok: changed });
+  });
+  return { final: snaps.at(-1).final };
+}
 
 function flexItems(xs) { return xs.map((x, k) => ({ label: FLEX.labels[k], x, w: FLEX.item, kind: 'content' })); }
 

@@ -295,5 +295,370 @@
         "0px"
       ]
     }
+  },
+  "twgrid": {
+    "375": [
+      {
+        "x": 0,
+        "w": 375,
+        "line": 0
+      },
+      {
+        "x": 0,
+        "w": 375,
+        "line": 1
+      },
+      {
+        "x": 0,
+        "w": 375,
+        "line": 2
+      }
+    ],
+    "800": [
+      {
+        "x": 0,
+        "w": 392,
+        "line": 0
+      },
+      {
+        "x": 408,
+        "w": 392,
+        "line": 0
+      },
+      {
+        "x": 0,
+        "w": 392,
+        "line": 1
+      }
+    ],
+    "1100": [
+      {
+        "x": 0,
+        "w": 356,
+        "line": 0
+      },
+      {
+        "x": 372,
+        "w": 356,
+        "line": 0
+      },
+      {
+        "x": 744,
+        "w": 356,
+        "line": 0
+      }
+    ]
+  },
+  "tailwind": {
+    "p-4": {
+      "margin": [
+        "0px",
+        "0px",
+        "0px",
+        "0px"
+      ],
+      "padding": [
+        "16px",
+        "16px",
+        "16px",
+        "16px"
+      ],
+      "width": "1100px",
+      "fontSize": "16px",
+      "lineHeight": "24px",
+      "borderRadius": "0px"
+    },
+    "mt-8": {
+      "margin": [
+        "32px",
+        "0px",
+        "0px",
+        "0px"
+      ],
+      "padding": [
+        "0px",
+        "0px",
+        "0px",
+        "0px"
+      ],
+      "width": "1100px",
+      "fontSize": "16px",
+      "lineHeight": "24px",
+      "borderRadius": "0px"
+    },
+    "px-6": {
+      "margin": [
+        "0px",
+        "0px",
+        "0px",
+        "0px"
+      ],
+      "padding": [
+        "0px",
+        "24px",
+        "0px",
+        "24px"
+      ],
+      "width": "1100px",
+      "fontSize": "16px",
+      "lineHeight": "24px",
+      "borderRadius": "0px"
+    },
+    "w-64": {
+      "margin": [
+        "0px",
+        "0px",
+        "0px",
+        "0px"
+      ],
+      "padding": [
+        "0px",
+        "0px",
+        "0px",
+        "0px"
+      ],
+      "width": "256px",
+      "fontSize": "16px",
+      "lineHeight": "24px",
+      "borderRadius": "0px"
+    },
+    "text-lg": {
+      "margin": [
+        "0px",
+        "0px",
+        "0px",
+        "0px"
+      ],
+      "padding": [
+        "0px",
+        "0px",
+        "0px",
+        "0px"
+      ],
+      "width": "1100px",
+      "fontSize": "18px",
+      "lineHeight": "28px",
+      "borderRadius": "0px"
+    },
+    "rounded-lg": {
+      "margin": [
+        "0px",
+        "0px",
+        "0px",
+        "0px"
+      ],
+      "padding": [
+        "0px",
+        "0px",
+        "0px",
+        "0px"
+      ],
+      "width": "1100px",
+      "fontSize": "16px",
+      "lineHeight": "24px",
+      "borderRadius": "8px"
+    }
+  },
+  "expr": {
+    "'2' + 1": {
+      "value": "21",
+      "type": "string"
+    },
+    "'2' * 3": {
+      "value": 6,
+      "type": "number"
+    },
+    "0.1 + 0.2": {
+      "value": 0.30000000000000004,
+      "type": "number"
+    },
+    "2 == '2'": {
+      "value": true,
+      "type": "boolean"
+    },
+    "2 === '2'": {
+      "value": false,
+      "type": "boolean"
+    },
+    "0 || 5": {
+      "value": 5,
+      "type": "number"
+    },
+    "0 ?? 5": {
+      "value": 0,
+      "type": "number"
+    },
+    "typeof null": {
+      "value": "object",
+      "type": "string"
+    },
+    "const price = 2.5;\nprice = 3": {
+      "error": "TypeError",
+      "message": "Assignment to constant variable."
+    },
+    "let total = 0;\ntotl + 1": {
+      "error": "ReferenceError",
+      "message": "totl is not defined"
+    },
+    "Math.round(2.5)": {
+      "value": 3,
+      "type": "number"
+    },
+    "Math.round(-2.5)": {
+      "value": -2,
+      "type": "number"
+    },
+    "Math.max(3.5, 4, 1.5)": {
+      "value": 4,
+      "type": "number"
+    },
+    "new Date(2026, 11, 5).getMonth()": {
+      "value": 11,
+      "type": "number"
+    },
+    "new Date(2026, 11, 5).getDay()": {
+      "value": 6,
+      "type": "number"
+    },
+    "typeof []": {
+      "value": "object",
+      "type": "string"
+    },
+    "Array.isArray([])": {
+      "value": true,
+      "type": "boolean"
+    },
+    "JSON.stringify({ loaf: 'rye', qty: 2 })": {
+      "value": "{\"loaf\":\"rye\",\"qty\":2}",
+      "type": "string"
+    }
+  },
+  "basket": {
+    "total": 11.5,
+    "fees": [
+      4,
+      2,
+      0
+    ],
+    "shown": [
+      "Total: €11.50",
+      "Delivery: €2.00"
+    ],
+    "afterClick": [
+      "Total: €15.00",
+      "Delivery: €2.00"
+    ],
+    "qty15": "RangeError: Choose a whole number from 1 to 12",
+    "qty3": "OK"
+  },
+  "scenarios": {
+    "refs:0": {
+      "values": {
+        "a": "rye",
+        "b": "spelt"
+      },
+      "last": "spelt",
+      "same": false
+    },
+    "refs:1": {
+      "values": {
+        "order": {
+          "loaf": "rye",
+          "qty": 5
+        },
+        "copy": {
+          "loaf": "rye",
+          "qty": 5
+        }
+      },
+      "last": 5,
+      "same": true
+    },
+    "refs:2": {
+      "values": {
+        "order": {
+          "loaf": "rye",
+          "qty": 2
+        },
+        "copy": {
+          "loaf": "rye",
+          "qty": 5
+        }
+      },
+      "last": 5,
+      "same": false
+    },
+    "collect:0": {
+      "values": {
+        "tray": [
+          "bagel",
+          "rye",
+          "spelt"
+        ]
+      },
+      "last": true,
+      "same": false
+    },
+    "collect:1": {
+      "values": {
+        "orders": [
+          "rye",
+          "spelt",
+          "rye",
+          "croissant",
+          "rye"
+        ],
+        "kinds": {
+          "set": [
+            "rye",
+            "spelt",
+            "croissant"
+          ]
+        }
+      },
+      "last": 3,
+      "same": false
+    },
+    "collect:2": {
+      "values": {
+        "orders": [
+          "rye",
+          "spelt",
+          "rye",
+          "croissant",
+          "rye"
+        ],
+        "count": {
+          "map": {
+            "rye": 3,
+            "spelt": 1,
+            "croissant": 1
+          }
+        }
+      },
+      "last": 3,
+      "same": false
+    },
+    "collect:3": {
+      "values": {
+        "loaf": {
+          "name": "Rye",
+          "gluten free": false
+        }
+      },
+      "last": [
+        "name",
+        "gluten free"
+      ],
+      "same": false
+    }
+  },
+  "pantry": {
+    "kinds": "3 different loaves",
+    "counts": [
+      "rye: 3",
+      "spelt: 1",
+      "croissant: 1"
+    ]
   }
 }

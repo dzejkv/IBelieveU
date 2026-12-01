@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loaves of the week · Crumb</title>
+    <!-- Tailwind 4's browser build, pinned to one version. It reads the classes on the page and writes the CSS for them. -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4.3.3"></script>
+</head>
+<body class="bg-amber-50 text-stone-800">
+    <!-- Mobile first: one column, two from sm (640px), three from lg (1024px) -->
+    <section id="loaves" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <article class="rounded-lg bg-white p-4 shadow">Rye</article>
+        <article class="rounded-lg bg-white p-4 shadow">Spelt</article>
+        <article class="rounded-lg bg-white p-4 shadow">Sourdough</article>
+    </section>
+
+    <!-- One job per class -->
+    <div id="utilities">
+        <p class="p-4">p-4</p>
+        <p class="mt-8">mt-8</p>
+        <p class="px-6">px-6</p>
+        <p class="w-64">w-64</p>
+        <p class="text-lg">text-lg</p>
+        <p class="rounded-lg">rounded-lg</p>
+    </div>
+
+    <!-- States: hover: and focus: apply a class only while that is true -->
+    <button id="preorder" type="button" class="rounded-full bg-amber-600 px-5 py-2 font-semibold text-white shadow hover:bg-amber-700 focus:ring-4 focus:ring-amber-300">Pre-order</button>
+</body>
+</html>
