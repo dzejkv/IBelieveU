@@ -505,6 +505,72 @@ const OPS = {
     r.complexity = { time: `${t.rows.length} rows`, space: '1 row', why: 'FLOAT is approximate; DECIMAL is exact.' };
     return r;
   },
+
+  // Week 8: join two tables (or one table with itself). Each row of the preserved side is compared with
+  // every row of the other side; ON decides the pairs, an outer join keeps unmatched rows with NULLs,
+  // and WHERE runs afterwards on the joined rows.
+  // left/right: { table, as }; on: [leftCol, rightCol, ltCol?] (ltCol adds left.ltCol < right.ltCol, for self joins);
+  // also: extra ON conditions on the right row; where: [{ as, col, cmp, value }]; select: ['s.first_name', …].
+  join(state, { left, right, type = 'inner', on, also = [], where = [], select }) {
+    const L = tableOf(state, left.table), R = tableOf(state, right.table);
+    const kw = { inner: 'JOIN', left: 'LEFT JOIN', right: 'RIGHT JOIN', cross: 'CROSS JOIN' }[type];
+    const onSql = on ? [`${left.as}.${on[0]} = ${right.as}.${on[1]}`, ...(on[2] ? [`${left.as}.${on[2]} < ${right.as}.${on[2]}`] : []), ...also.map(c => `${right.as}.${condSql(c)}`)].join(' AND ') : '';
+    const sql = [`SELECT ${select.join(', ')}`, `FROM ${left.table} ${left.as}`, `${kw} ${right.table} ${right.as}${on ? ` ON ${onSql}` : ''}`];
+    if (where.length) sql.push(`WHERE ${where.map(c => `${c.as}.${condSql(c)}`).join(' AND ')}`);
+    sql[sql.length - 1] += ';';
+    const r = recorder(state, 'join', `${kw} ${right.table}`, sql);
+    const name = row => row.first_name || row.name || row.full_name || label(row);
+    const pairOk = (l, rr) => !on || (eq(l[on[0]], rr[on[1]]) && (!on[2] || l[on[2]] < rr[on[2]]) && also.every(c => test(R, rr, c).ok));
+    const [drive, other, dSide] = type === 'right' ? [R, L, right] : [L, R, left];
+    const oSide = dSide === left ? right : left;
+    const keep = type === 'left' || type === 'right';
+    const pairs = [], dm = {}, out = [], om = {};
+    const value = (pair, ref) => { const [as, col] = ref.split('.'); const row = pair[as]; return row ? row[col] : null; };
+    const project = pair => Object.fromEntries(select.map(s => [s, value(pair, s) ?? null]));
+    const show = () => { state.output = { title: 'Joined rows', cols: select, rows: [...out] }; };
+    if (type === 'cross') r.step(`CROSS JOIN has no ON: every ${left.table} row is paired with every ${right.table} row.`, 2, {});
+    else r.step(`${kw} compares every ${dSide.table} row with the ${oSide.table} rows and keeps the pairs where ${onSql} is true.`, 2, { cols: { [L.name]: [on[0]], [R.name]: [on[1]] } });
+    drive.rows.forEach((d, i) => {
+      const hits = other.rows.map((o, j) => [o, j]).filter(([o]) => (dSide === left ? pairOk(d, o) : pairOk(o, d)));
+      const roles = { rows: { [drive.name]: { ...dm, [i]: 'scan' }, ...(drive !== other ? { [other.name]: Object.fromEntries(hits.map(([, j]) => [j, 'match'])) } : {}) } };
+      if (drive === other) hits.forEach(([, j]) => { roles.rows[drive.name][j] = 'match'; });
+      const key = dSide === left ? on?.[0] : on?.[1];
+      if (hits.length) {
+        hits.forEach(([o]) => { const p = { [dSide.as]: d, [oSide.as]: o }; pairs.push(p); out.push(project(p)); om[out.length - 1] = 'new'; });
+        show();
+        const ids = hits.map(([o]) => (type === 'cross' || drive === other ? name(o) : o.id)).join(', ');
+        r.step(type === 'cross' ? `${name(d)} pairs with all ${hits.length}: ${ids}.` : `${name(d)}: ${drive !== other ? `${key} = ${d[key]} matches ${oSide.table} ${ids}` : `same ${on[0]} as ${ids}`}. ${plural(hits.length, 'result row')}.`, 2, { ...roles, out: { ...om } });
+      } else if (keep) {
+        const p = { [dSide.as]: d, [oSide.as]: null };
+        pairs.push(p);
+        out.push(project(p));
+        om[out.length - 1] = 'list';
+        show();
+        r.step(`${name(d)} matches nothing. ${kw} keeps the row anyway, with NULL in every ${oSide.table} column.`, 2, { ...roles, out: { ...om } });
+      } else {
+        r.step(`${name(d)} matches nothing${drive === other ? ' further down' : ''}, so ${kw} adds no row for it.`, 2, roles);
+      }
+      dm[i] = hits.length || keep ? 'match' : 'skip';
+    });
+    if (keep) {
+      const lost = other.rows.filter(o => !pairs.some(p => p[oSide.as] === o));
+      if (lost.length) r.step(`${lost.map(name).join(', ')} never matched, and ${oSide.table} is not the preserved side, so ${lost.length === 1 ? 'it is' : 'they are'} not in the result.`, 2, { rows: { [other.name]: Object.fromEntries(other.rows.map((o, j) => [j, lost.includes(o) ? 'skip' : null]).filter(([, v]) => v)) } });
+    }
+    if (where.length) {
+      const final = pairs.filter(p => where.every(c => { const v = p[c.as]?.[c.col] ?? null; return c.cmp === 'isnull' ? v === null : v !== null && test({ cols: [] }, { [c.col]: v }, c).ok; }));
+      const marks = Object.fromEntries(pairs.map((p, k) => [k, final.includes(p) ? 'match' : 'skip']));
+      const nullFails = pairs.some(p => !p[oSide.as]) && where.some(c => c.as === oSide.as && c.cmp !== 'isnull');
+      r.step(`WHERE runs after the join: ${final.length} of ${pairs.length} joined rows pass${nullFails ? '. A NULL-padded row can never pass a comparison, so the kept rows are lost again' : ''}.`, sql.length - 1, { out: marks });
+      out.length = 0;
+      final.forEach(p => out.push(project(p)));
+      show();
+    }
+    r.result = out;
+    r.step(`${plural(out.length, 'row')}.`, sql.length - 1, { out: Object.fromEntries(out.map((_, k) => [k, 'match'])) });
+    r.message = `${plural(out.length, 'row')} returned.`;
+    r.complexity = { time: `${drive.rows.length} × ${other.rows.length} pairs compared`, space: plural(out.length, 'row'), why: { inner: 'Only matching pairs.', left: 'Every left row, NULLs where nothing matched.', right: 'Every right row, NULLs where nothing matched.', cross: 'Every combination: n × m.' }[type] };
+    return r;
+  },
 };
 
 export const operations = Object.keys(OPS);

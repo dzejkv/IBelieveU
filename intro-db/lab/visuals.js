@@ -342,7 +342,68 @@ const week7 = {
   },
 };
 
+// ---------- Week 8 ----------
+// The Week 8 lab first adds Tarik (no lessons yet) and Flute (nobody plays it), so the outer joins have something to keep.
+const TARIK = { id: 7, first_name: 'Tarik', last_name: 'Mehić', email: 'tarik@mail.test', birth_date: '2013-05-05', city: 'Bihać' };
+const withTarik = show => { const t = harmony('students', show); t.rows.push({ ...TARIK }); return t; };
+const withFlute = () => { const t = harmony('instruments'); t.rows.push({ id: 5, name: 'Flute', family: 'winds' }); return t; };
+const w8 = setup('harmony', withTarik(['id', 'first_name', 'city']), harmony('lessons', ['id', 'student_id', 'price', 'status']));
+const w8cross = setup('catalog', harmony('teachers', ['id', 'full_name']), withFlute());
+const sl = (type, more = {}) => ({ left: { table: 'students', as: 's' }, right: { table: 'lessons', as: 'l' }, type, on: ['id', 'student_id'], select: ['s.first_name', 'l.id', 'l.status'], ...more });
+const booked = { col: 'status', cmp: '=', value: 'booked' };
+const sameCity = { left: { table: 'students', as: 'a' }, right: { table: 'students', as: 'b' }, on: ['city', 'city', 'id'], select: ['a.first_name', 'b.first_name', 'a.city'] };
+const week8 = {
+  engine: lessonEngine({
+    look: () => say('Students (with Tarik, who has no lessons yet) and lessons. Pick a join and watch who is kept.'),
+    lookCatalog: () => say('Teachers and instruments (with Flute). A CROSS JOIN pairs every row with every row.'),
+    inner: () => ['join', sl('inner')],
+    left: () => ['join', sl('left')],
+    right: () => ['join', sl('right')],
+    noLessons: () => ['join', sl('left', { where: [{ as: 'l', col: 'id', cmp: 'isnull' }] })],
+    sameCity: () => ['join', sameCity],
+    cross: () => ['join', { left: { table: 'teachers', as: 't' }, right: { table: 'instruments', as: 'i' }, type: 'cross', select: ['t.full_name', 'i.name'] }],
+  }),
+  segments: [
+    { id: 'why', title: 'Why joins exist', setup: w8,
+      say: ['After normalizing, a lesson row stores student_id, not a name.', 'To answer "who had which lesson", SQL has to put the rows back together. That is a join.'],
+      beginner: ['Picture two lists side by side, and a ruler lining up every lesson with the student whose id it carries.'] },
+    { id: 'inner', title: 'INNER JOIN: only pairs', setup: w8,
+      say: ['An inner join keeps only the pairs where the ON condition is true. Watch Tarik.'],
+      run: { op: 'join', args: [sl('inner')] },
+      after: ['Ten rows, one per lesson. Tarik has no lesson, so the inner join simply left him out.'] },
+    { id: 'left', title: 'LEFT JOIN keeps every student', setup: w8,
+      say: ['Same query, now LEFT JOIN. The left table, students, is preserved.'],
+      run: { op: 'join', args: [sl('left')] },
+      after: ['Eleven rows. Tarik is back, with NULL in every lessons column.'] },
+    { id: 'isnull', title: 'Who has no lessons?', setup: w8,
+      say: ['Those NULLs are useful. Keep only the rows where the lesson id is NULL.'],
+      run: { op: 'join', args: [sl('left', { where: [{ as: 'l', col: 'id', cmp: 'isnull' }] })] },
+      after: ['LEFT JOIN plus IS NULL on the right key: the students with no match. Only Tarik.'] },
+    { id: 'where', title: 'ON or WHERE?', setup: w8,
+      say: ['Now we want every student and their booked lessons. Put the status test in WHERE and see what happens.'],
+      run: { op: 'join', args: [sl('left', { where: [{ as: 'l', ...booked }] })] },
+      after: ['Only two rows. WHERE ran after the join and threw away every NULL row. Moved into ON, the same test keeps all seven students.'] },
+    { id: 'self', title: 'A table joined to itself', setup: w8,
+      say: ['Which students live in the same city? Use the students table twice, as a and b.'],
+      run: { op: 'join', args: [sameCity] },
+      after: ['Three pairs, all in Sarajevo. a.id < b.id stops each pair from appearing twice, and a student from pairing with themselves.'] },
+  ],
+  playground: {
+    intro: 'Run the same students-and-lessons query as INNER, LEFT and RIGHT JOIN and compare who survives, or switch to teachers and instruments for a CROSS JOIN.',
+    kinds: [{ label: 'Students and lessons', setup: w8, start: 'look' }, { label: 'Teachers and instruments', setup: w8cross, start: 'lookCatalog' }],
+    fields: [],
+    buttons: [{ op: 'inner', label: 'INNER JOIN', kinds: 'harmony' }, { op: 'left', label: 'LEFT JOIN', kinds: 'harmony' }, { op: 'right', label: 'RIGHT JOIN', kinds: 'harmony' },
+      { op: 'noLessons', label: 'LEFT JOIN … IS NULL', kinds: 'harmony' }, { op: 'sameCity', label: 'Self join: same city', kinds: 'harmony' }, { op: 'cross', label: 'CROSS JOIN', kinds: 'catalog' }],
+  },
+  predict: {
+    setup: w8, run: { op: 'join', args: [sl('left')] }, pauseAtLine: 2,
+    question: 'The LEFT JOIN is about to look at Amar (id 1). Lessons 1, 4 and 9 have student_id = 1. How many result rows does Amar produce?',
+    options: ['1, a join gives one row per student', '3, one per matching lesson', '0, his lesson 4 was cancelled'], answer: 1,
+    why: 'A join produces one row per matching pair. Amar matches three lessons, so he appears three times. The status does not matter: ON only compares the ids.',
+  },
+};
+
 export const visuals = {
   'intro-db-01': week1, 'intro-db-02': week2, 'intro-db-03': week3, 'intro-db-04': week4,
-  'intro-db-05': week5, 'intro-db-06': week6, 'intro-db-07': week7,
+  'intro-db-05': week5, 'intro-db-06': week6, 'intro-db-07': week7, 'intro-db-08': week8,
 };

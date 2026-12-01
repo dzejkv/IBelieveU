@@ -156,6 +156,23 @@ check "same upsert again: ROW_COUNT 0" "$(val "$UPSERT")" "0"
 check "new teacher: ROW_COUNT 1, id 6" "$(val "INSERT INTO teachers (full_name, email, hired_on, hourly_rate) VALUES ('Mia Lukić', 'mia@harmony.test', '2026-11-01', 26.00) AS new ON DUPLICATE KEY UPDATE hourly_rate = new.hourly_rate; SELECT ROW_COUNT(), LAST_INSERT_ID()" | tr '\t' ' ')" "1 6"
 check "second ena@mail.test -> 1062" "$(val "INSERT INTO students (first_name, last_name, email, birth_date, city) VALUES ('Ena', 'Copy', 'ena@mail.test', '2011-01-01', 'Mostar')")" "ERROR 1062"
 
+echo "08 JOINs"; reset
+ADD8="INSERT INTO students (first_name, last_name, email, birth_date, city) VALUES ('Tarik', 'Mehić', 'tarik@mail.test', '2013-05-05', 'Bihać'); INSERT INTO instruments (name, family) VALUES ('Flute', 'winds')"
+val "$ADD8" >/dev/null
+check "Tarik is 7, Flute is 5" "$(val "SELECT id FROM students WHERE first_name = 'Tarik' UNION ALL SELECT id FROM instruments WHERE name = 'Flute'" | joined)" "7,5"
+check "INNER JOIN: 10 rows" "$(val 'SELECT COUNT(*) FROM students s JOIN lessons l ON s.id = l.student_id')" "10"
+check "LEFT JOIN: 11 rows" "$(val 'SELECT COUNT(*) FROM students s LEFT JOIN lessons l ON s.id = l.student_id')" "11"
+check "RIGHT JOIN: 10 rows" "$(val 'SELECT COUNT(*) FROM students s RIGHT JOIN lessons l ON s.id = l.student_id')" "10"
+check "LEFT JOIN ... IS NULL: Tarik" "$(val 'SELECT s.first_name FROM students s LEFT JOIN lessons l ON s.id = l.student_id WHERE l.id IS NULL')" "Tarik"
+check "instruments never taught: Flute" "$(val 'SELECT i.name FROM instruments i LEFT JOIN lessons l ON i.id = l.instrument_id WHERE l.id IS NULL')" "Flute"
+check "status test in ON: 7 rows" "$(val "SELECT CONCAT(s.first_name, ':', IFNULL(l.id, 'NULL')) FROM students s LEFT JOIN lessons l ON s.id = l.student_id AND l.status = 'booked' ORDER BY s.id" | joined)" "Amar:9,Ena:NULL,Kenan:10,Lana:NULL,Mirza:NULL,Nina:NULL,Tarik:NULL"
+check "status test in WHERE: 2 rows" "$(val "SELECT l.id FROM students s LEFT JOIN lessons l ON s.id = l.student_id WHERE l.status = 'booked' ORDER BY l.id" | joined)" "9,10"
+check "three-table join, booked" "$(val "SELECT CONCAT_WS(' ', l.id, s.first_name, t.full_name, i.name) FROM lessons l JOIN students s ON s.id = l.student_id JOIN teachers t ON t.id = l.teacher_id JOIN instruments i ON i.id = l.instrument_id WHERE l.status = 'booked' ORDER BY l.id" | joined)" "9 Amar Lejla Hodžić Piano,10 Kenan Damir Kovač Guitar"
+check "lesson list: 10 rows, lesson 1 Amar Piano" "$(val "SELECT COUNT(*), MIN(IF(l.id = 1, CONCAT(s.first_name, ' ', i.name), NULL)) FROM lessons l JOIN students s ON s.id = l.student_id JOIN instruments i ON i.id = l.instrument_id" | tr '\t' ' ')" "10 Amar Piano"
+check "ambiguous id -> 1052" "$(val 'SELECT id FROM students JOIN lessons ON students.id = lessons.student_id')" "ERROR 1052"
+check "CROSS JOIN: 15 rows" "$(val 'SELECT COUNT(*) FROM teachers CROSS JOIN instruments')" "15"
+check "self join: same-city pairs" "$(val "SELECT CONCAT(a.first_name, '+', b.first_name) FROM students a JOIN students b ON a.city = b.city AND a.id < b.id ORDER BY a.id, b.id" | joined)" "Amar+Kenan,Amar+Mirza,Kenan+Mirza"
+
 reset
 echo; echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

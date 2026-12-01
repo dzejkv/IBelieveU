@@ -12,9 +12,9 @@ const course = courses.find(c => c.id === 'intro-db');
 const weeks = course.weeks.filter(w => w.path);
 const lessons = await Promise.all(weeks.map(async w => ({ w, l: (await import(`../${w.path}lesson.js`)).default })));
 
-await test('14 weeks in the syllabus, weeks 1–7 available, each with its id and folder', () => {
+await test('14 weeks in the syllabus, the built weeks available, in order, each with its id and folder', () => {
   assert.equal(course.weeks.length, 14);
-  assert.deepEqual(weeks.map(w => w.week), [1, 2, 3, 4, 5, 6, 7]);
+  assert.deepEqual(weeks.map(w => w.week), [1, 2, 3, 4, 5, 6, 7, 8]);
   for (const { w, l } of lessons) {
     assert.equal(l.id, w.id, w.path);
     assert.equal(l.course, 'intro-db');

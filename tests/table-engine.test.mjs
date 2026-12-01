@@ -151,6 +151,26 @@ test('normalizing the lesson log: lists split, one phone conflict found', () => 
   assert.equal(s.newRows, 3);
 });
 
+// Week 8 and later run on Harmony plus the rows the Week 8 lab adds first (Tarik, no lessons; Flute, never taught).
+const plusTarik = () => { const t = harmony('students'); t.rows.push({ id: 7, first_name: 'Tarik', last_name: 'Mehić', email: 'tarik@mail.test', birth_date: '2013-05-05', city: 'Bihać' }); return t; };
+const plusFlute = () => { const t = harmony('instruments'); t.rows.push({ id: 5, name: 'Flute', family: 'winds' }); return t; };
+
+test('joins: row counts and the ON-vs-WHERE trap match the lab', () => {
+  const s = db(plusTarik(), harmony('lessons'), harmony('teachers'), plusFlute());
+  const sl = (type, more = {}) => run('join', s, [{ left: { table: 'students', as: 's' }, right: { table: 'lessons', as: 'l' }, type, on: ['id', 'student_id'], select: ['s.first_name', 'l.id'], ...more }]).result;
+  assert.equal(sl('inner').length, 10);
+  assert.equal(sl('left').length, 11);
+  assert.equal(sl('right').length, 10);
+  assert.deepEqual(sl('left', { where: [{ as: 'l', col: 'id', cmp: 'isnull' }] }).map(x => x['s.first_name']), ['Tarik']);
+  assert.equal(sl('left', { also: [{ col: 'status', cmp: '=', value: 'booked' }] }).length, 7);
+  assert.deepEqual(sl('left', { where: [{ as: 'l', col: 'status', cmp: '=', value: 'booked' }] }).map(x => x['l.id']), [9, 10]);
+  const flute = run('join', s, [{ left: { table: 'instruments', as: 'i' }, right: { table: 'lessons', as: 'l' }, type: 'left', on: ['id', 'instrument_id'], where: [{ as: 'l', col: 'id', cmp: 'isnull' }], select: ['i.name'] }]).result;
+  assert.deepEqual(flute.map(x => x['i.name']), ['Flute']);
+  assert.equal(run('join', s, [{ left: { table: 'teachers', as: 't' }, right: { table: 'instruments', as: 'i' }, type: 'cross', select: ['t.full_name', 'i.name'] }]).result.length, 15);
+  const pairs = run('join', s, [{ left: { table: 'students', as: 'a' }, right: { table: 'students', as: 'b' }, on: ['city', 'city', 'id'], select: ['a.first_name', 'b.first_name'] }]).result;
+  assert.deepEqual(pairs.map(p => `${p['a.first_name']}+${p['b.first_name']}`), ['Amar+Kenan', 'Amar+Mirza', 'Kenan+Mirza']);
+});
+
 test('every step is a snapshot and has text', () => {
   const r = run('where', db(harmony('students')), [{ table: 'students', conds: [{ col: 'city', cmp: '=', value: 'Sarajevo' }] }]);
   assert.ok(r.steps.every(s => s.text && s.state.kind === 'db'));
