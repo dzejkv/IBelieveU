@@ -10,7 +10,7 @@ Each lesson has **Jenny**, a narrated instructor who explains every step while t
 | Data Structures & Algorithms | 2 | [Linked Lists](dsa/02-linked-list/) | ✅ Available |
 | How Nummo Works (applied fintech) | 1–14 | [All 14 lessons](nummo/): a working payments app, from click to database | ✅ Available |
 | Backend Basics | 1–5 | [Weeks 1–5](backend-basics/01-how-the-web-works/): HTTP, PHP and the three layers, PDO, services and a REST API, on a PHP + MySQL lab in Docker | ✅ Available |
-| Intro to dB | 1–7 | [All 7 lessons](intro-db/): data, modeling, types, design, DDL, DCL/constraints/indexes, CRUD, on a real MySQL | ✅ Available |
+| Intro to dB | 1–13 | [All 13 lessons](intro-db/): data, modeling, types, design, DDL, DCL/constraints/indexes, CRUD, joins, set operators and functions, aggregates, subqueries, window functions, transactions, on a real MySQL | ✅ Available |
 | Web Basics | 1–6 | [All 6 weeks](web-basics/): servers and git, HTML, forms, HTML5, CSS and Bootstrap, each with a Jenny animation checked against real Chrome, on an Apache lab in Docker | ✅ Available |
 | Data Structures & Algorithms | 1, 3–14 | Stacks, sorting, trees, graphs… | Planned |
 | Systems Analysis & Design | 1–7 | [Weeks 1–7](systems-analysis/01-what-analysts-do/): the SDLC, methodologies and UP, feasibility and requirements, use-case, activity and class diagrams, each with Jenny animating the analyst's rule on a made-up dog-walking service | ✅ Available |
