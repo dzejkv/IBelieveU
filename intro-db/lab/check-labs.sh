@@ -156,6 +156,142 @@ check "same upsert again: ROW_COUNT 0" "$(val "$UPSERT")" "0"
 check "new teacher: ROW_COUNT 1, id 6" "$(val "INSERT INTO teachers (full_name, email, hired_on, hourly_rate) VALUES ('Mia Lukić', 'mia@harmony.test', '2026-11-01', 26.00) AS new ON DUPLICATE KEY UPDATE hourly_rate = new.hourly_rate; SELECT ROW_COUNT(), LAST_INSERT_ID()" | tr '\t' ' ')" "1 6"
 check "second ena@mail.test -> 1062" "$(val "INSERT INTO students (first_name, last_name, email, birth_date, city) VALUES ('Ena', 'Copy', 'ena@mail.test', '2011-01-01', 'Mostar')")" "ERROR 1062"
 
+echo "08 JOINs"; reset
+ADD8="INSERT INTO students (first_name, last_name, email, birth_date, city) VALUES ('Tarik', 'Mehić', 'tarik@mail.test', '2013-05-05', 'Bihać'); INSERT INTO instruments (name, family) VALUES ('Flute', 'winds')"
+val "$ADD8" >/dev/null
+check "Tarik is 7, Flute is 5" "$(val "SELECT id FROM students WHERE first_name = 'Tarik' UNION ALL SELECT id FROM instruments WHERE name = 'Flute'" | joined)" "7,5"
+check "INNER JOIN: 10 rows" "$(val 'SELECT COUNT(*) FROM students s JOIN lessons l ON s.id = l.student_id')" "10"
+check "LEFT JOIN: 11 rows" "$(val 'SELECT COUNT(*) FROM students s LEFT JOIN lessons l ON s.id = l.student_id')" "11"
+check "RIGHT JOIN: 10 rows" "$(val 'SELECT COUNT(*) FROM students s RIGHT JOIN lessons l ON s.id = l.student_id')" "10"
+check "LEFT JOIN ... IS NULL: Tarik" "$(val 'SELECT s.first_name FROM students s LEFT JOIN lessons l ON s.id = l.student_id WHERE l.id IS NULL')" "Tarik"
+check "instruments never taught: Flute" "$(val 'SELECT i.name FROM instruments i LEFT JOIN lessons l ON i.id = l.instrument_id WHERE l.id IS NULL')" "Flute"
+check "status test in ON: 7 rows" "$(val "SELECT CONCAT(s.first_name, ':', IFNULL(l.id, 'NULL')) FROM students s LEFT JOIN lessons l ON s.id = l.student_id AND l.status = 'booked' ORDER BY s.id" | joined)" "Amar:9,Ena:NULL,Kenan:10,Lana:NULL,Mirza:NULL,Nina:NULL,Tarik:NULL"
+check "status test in WHERE: 2 rows" "$(val "SELECT l.id FROM students s LEFT JOIN lessons l ON s.id = l.student_id WHERE l.status = 'booked' ORDER BY l.id" | joined)" "9,10"
+check "three-table join, booked" "$(val "SELECT CONCAT_WS(' ', l.id, s.first_name, t.full_name, i.name) FROM lessons l JOIN students s ON s.id = l.student_id JOIN teachers t ON t.id = l.teacher_id JOIN instruments i ON i.id = l.instrument_id WHERE l.status = 'booked' ORDER BY l.id" | joined)" "9 Amar Lejla Hodžić Piano,10 Kenan Damir Kovač Guitar"
+check "lesson list: 10 rows, lesson 1 Amar Piano" "$(val "SELECT COUNT(*), MIN(IF(l.id = 1, CONCAT(s.first_name, ' ', i.name), NULL)) FROM lessons l JOIN students s ON s.id = l.student_id JOIN instruments i ON i.id = l.instrument_id" | tr '\t' ' ')" "10 Amar Piano"
+check "ambiguous id -> 1052" "$(val 'SELECT id FROM students JOIN lessons ON students.id = lessons.student_id')" "ERROR 1052"
+check "CROSS JOIN: 15 rows" "$(val 'SELECT COUNT(*) FROM teachers CROSS JOIN instruments')" "15"
+check "self join: same-city pairs" "$(val "SELECT CONCAT(a.first_name, '+', b.first_name) FROM students a JOIN students b ON a.city = b.city AND a.id < b.id ORDER BY a.id, b.id" | joined)" "Amar+Kenan,Amar+Mirza,Kenan+Mirza"
+
+echo "09 Merging queries and functions"; reset
+SET9() { val "SELECT student_id FROM lessons WHERE teacher_id = $2 $1 SELECT student_id FROM lessons WHERE teacher_id = $3 ORDER BY 1" | joined; }
+check "UNION ALL: 8 rows" "$(SET9 'UNION ALL' 1 2)" "1,1,2,2,3,3,4,5"
+check "UNION: 5 rows" "$(SET9 UNION 1 2)" "1,2,3,4,5"
+check "INTERSECT: 2, 3" "$(SET9 INTERSECT 1 2)" "2,3"
+check "EXCEPT Lejla - Damir: 1" "$(SET9 EXCEPT 1 2)" "1"
+check "EXCEPT Damir - Lejla: 4, 5" "$(SET9 EXCEPT 2 1)" "4,5"
+check "different column counts -> 1222" "$(val 'SELECT first_name, email FROM students UNION SELECT full_name FROM teachers')" "ERROR 1222"
+check "contact list: 9 rows, names from the first SELECT" "$(val "CREATE TABLE sandbox.contacts AS SELECT first_name, email FROM harmony.students UNION ALL SELECT full_name, email FROM harmony.teachers; SELECT COUNT(*) FROM sandbox.contacts; SELECT GROUP_CONCAT(column_name ORDER BY ordinal_position) FROM information_schema.columns WHERE table_schema = 'sandbox' AND table_name = 'contacts'" | joined)" "9,first_name,email"
+BAND="CASE WHEN price >= 25 THEN 'premium' WHEN price >= 20 THEN 'standard' ELSE 'short' END"
+check "CASE bands by lesson" "$(val "SELECT $BAND FROM lessons ORDER BY id" | joined)" "standard,premium,short,standard,premium,short,premium,short,standard,premium"
+check "CASE wrong order: no premium" "$(val "SELECT CONCAT(COUNT(*), ' ', b) FROM (SELECT CASE WHEN price >= 20 THEN 'standard' WHEN price >= 25 THEN 'premium' ELSE 'short' END AS b FROM lessons) x GROUP BY b ORDER BY b DESC" | joined)" "7 standard,3 short"
+check "lesson 1: Monday, formatted, end time" "$(val "SELECT DAYNAME(starts_at), DATE_FORMAT(starts_at, '%d.%m.%Y %H:%i'), DATE_ADD(starts_at, INTERVAL minutes MINUTE) FROM lessons WHERE id = 1" | tr '\t' '|')" "Monday|05.10.2026 16:00|2026-10-05 16:45:00"
+check "Đurić: 5 characters, 7 bytes" "$(val 'SELECT CHAR_LENGTH(last_name), LENGTH(last_name) FROM students WHERE id = 6' | tr '\t' ' ')" "5 7"
+check "student 1: CONCAT_WS, SUBSTRING_INDEX, LPAD" "$(val "SELECT CONCAT_WS(', ', last_name, first_name), SUBSTRING_INDEX(email, '@', 1), LPAD(id, 4, '0') FROM students WHERE id = 1" | tr '\t' '|')" "Begić, Amar|amar|0001"
+check "DATEDIFF lesson 9 - lesson 1: 42" "$(val 'SELECT DATEDIFF(b.starts_at, a.starts_at) FROM lessons a, lessons b WHERE a.id = 1 AND b.id = 9')" "42"
+check "ROUND/TRUNCATE/CEIL/FLOOR of 18.75" "$(val 'SELECT ROUND(price, 1), TRUNCATE(price, 1), CEIL(price), FLOOR(price), MOD(10, 3) FROM lessons WHERE id = 6' | tr '\t' ' ')" "18.8 18.7 19 18 1"
+check "IF paid/open: 7/3" "$(val "SELECT CONCAT(COUNT(*), ' ', x) FROM (SELECT IF(status = 'done', 'paid', 'open') AS x FROM lessons) t GROUP BY x ORDER BY x DESC" | joined)" "7 paid,3 open"
+check "NULLIF(minutes, 60): 4 NULLs" "$(val 'SELECT SUM(NULLIF(minutes, 60) IS NULL) FROM lessons')" "4"
+val "INSERT INTO students (first_name, last_name, email, birth_date, city) VALUES ('Tarik', 'Mehić', 'tarik@mail.test', '2013-05-05', 'Bihać')" >/dev/null
+check "COALESCE on the LEFT JOIN: no lessons" "$(val "SELECT COALESCE(l.status, 'no lessons') FROM students s LEFT JOIN lessons l ON s.id = l.student_id WHERE s.id = 7")" "no lessons"
+check "FULL OUTER JOIN via UNION: 11 rows" "$(val 'SELECT COUNT(*) FROM (SELECT s.first_name, l.id FROM students s LEFT JOIN lessons l ON s.id = l.student_id UNION SELECT s.first_name, l.id FROM students s RIGHT JOIN lessons l ON s.id = l.student_id) x')" "11"
+
+echo "10 Aggregate functions"; reset
+check "whole table: 10, 218.63, 21.863000, 15.00, 28.50" "$(val 'SELECT COUNT(*), SUM(price), AVG(price), MIN(price), MAX(price) FROM lessons' | tr '\t' ' ')" "10 218.63 21.863000 15.00 28.50"
+check "done: 149.75, 21.392857" "$(val "SELECT SUM(price), AVG(price) FROM lessons WHERE status = 'done'" | tr '\t' ' ')" "149.75 21.392857"
+check "done per teacher" "$(val "SELECT CONCAT(teacher_id, ':', COUNT(*), ':', SUM(price)) FROM lessons WHERE status = 'done' GROUP BY teacher_id ORDER BY teacher_id" | joined)" "1:3:52.50,2:3:68.75,3:1:28.50"
+check "average per teacher, done" "$(val "SELECT AVG(price) FROM lessons WHERE status = 'done' GROUP BY teacher_id ORDER BY teacher_id" | joined)" "17.500000,22.916667,28.500000"
+check "HAVING > 50: teachers 1, 2" "$(val "SELECT teacher_id FROM lessons WHERE status = 'done' GROUP BY teacher_id HAVING SUM(price) > 50 ORDER BY teacher_id" | joined)" "1,2"
+check "by name, HAVING, ORDER BY earned DESC" "$(val "SELECT CONCAT(t.full_name, ' ', COUNT(*), ' ', SUM(l.price)) FROM lessons l JOIN teachers t ON t.id = l.teacher_id WHERE l.status = 'done' GROUP BY t.id, t.full_name HAVING SUM(l.price) > 50 ORDER BY SUM(l.price) DESC" | joined)" "Damir Kovač 3 68.75,Lejla Hodžić 3 52.50"
+check "aggregate in WHERE -> 1111" "$(val 'SELECT teacher_id FROM lessons WHERE SUM(price) > 50 GROUP BY teacher_id')" "ERROR 1111"
+check "ungrouped column -> 1055" "$(val 'SELECT teacher_id, student_id, COUNT(*) FROM lessons GROUP BY teacher_id')" "ERROR 1055"
+check "per status: count, minutes" "$(val "SELECT CONCAT(status, ' ', COUNT(*), ' ', SUM(minutes)) FROM lessons GROUP BY status ORDER BY CONCAT(status)" | joined)" "booked 2 105,cancelled 1 45,done 7 330"
+check "minutes per student, top 3" "$(val "SELECT CONCAT(s.first_name, ' ', SUM(l.minutes)) FROM lessons l JOIN students s ON s.id = l.student_id GROUP BY s.id, s.first_name ORDER BY SUM(l.minutes) DESC, s.id LIMIT 3" | joined)" "Amar 135,Ena 90,Kenan 90"
+check "COUNT(DISTINCT teacher_id): 3" "$(val 'SELECT COUNT(DISTINCT teacher_id) FROM lessons')" "3"
+check "students per city, GROUP_CONCAT" "$(val "SELECT CONCAT(city, ' ', COUNT(*), ' ', GROUP_CONCAT(first_name ORDER BY first_name)) FROM students GROUP BY city ORDER BY city" | joined)" "Mostar 1 Ena,Sarajevo 3 Amar,Kenan,Mirza,Tuzla 1 Lana,Zenica 1 Nina"
+val "INSERT INTO students (first_name, last_name, email, birth_date, city) VALUES ('Tarik', 'Mehić', 'tarik@mail.test', '2013-05-05', 'Bihać')" >/dev/null
+check "Tarik: COUNT(*) 1, COUNT(l.id) 0" "$(val 'SELECT COUNT(*), COUNT(l.id) FROM students s LEFT JOIN lessons l ON s.id = l.student_id WHERE s.id = 7 GROUP BY s.id' | tr '\t' ' ')" "1 0"
+
+echo "11 Subqueries"; reset
+val "INSERT INTO students (first_name, last_name, email, birth_date, city) VALUES ('Tarik', 'Mehić', 'tarik@mail.test', '2013-05-05', 'Bihać')" >/dev/null
+check "AVG(price) = 21.863000" "$(val 'SELECT AVG(price) FROM lessons')" "21.863000"
+check "above the average: 6 rows" "$(val 'SELECT id FROM lessons WHERE price > (SELECT AVG(price) FROM lessons) ORDER BY id' | joined)" "1,2,5,7,9,10"
+check "= with a list -> 1242" "$(val "SELECT first_name FROM students WHERE id = (SELECT student_id FROM lessons WHERE status = 'booked')")" "ERROR 1242"
+check "IN booked: Amar, Kenan" "$(val "SELECT first_name FROM students WHERE id IN (SELECT student_id FROM lessons WHERE status = 'booked') ORDER BY id" | joined)" "Amar,Kenan"
+check "same as a join" "$(val "SELECT DISTINCT s.first_name FROM students s JOIN lessons l ON l.student_id = s.id WHERE l.status = 'booked' ORDER BY s.first_name" | joined)" "Amar,Kenan"
+check "NOT EXISTS: Tarik" "$(val 'SELECT first_name FROM students o WHERE NOT EXISTS (SELECT 1 FROM lessons i WHERE i.student_id = o.id)')" "Tarik"
+check "EXISTS: 6 students" "$(val 'SELECT COUNT(*) FROM students o WHERE EXISTS (SELECT 1 FROM lessons i WHERE i.student_id = o.id)')" "6"
+check "NOT IN without NULL: Tarik" "$(val 'SELECT first_name FROM students WHERE id NOT IN (SELECT student_id FROM lessons)')" "Tarik"
+check "NOT IN with a NULL: 0 rows" "$(val 'SELECT COUNT(*) FROM students WHERE id NOT IN (SELECT student_id FROM lessons UNION SELECT NULL)')" "0"
+check "correlated: above own teacher's done average" "$(val "SELECT id FROM lessons o WHERE o.status = 'done' AND o.price > (SELECT AVG(i.price) FROM lessons i WHERE i.teacher_id = o.teacher_id AND i.status = 'done') ORDER BY id" | joined)" "1,2,5"
+check "< ALL of Damir: 3, 8" "$(val 'SELECT id FROM lessons WHERE price < ALL (SELECT price FROM lessons WHERE teacher_id = 2) ORDER BY id' | joined)" "3,8"
+check "> ANY of Damir: 7" "$(val 'SELECT COUNT(*) FROM lessons WHERE price > ANY (SELECT price FROM lessons WHERE teacher_id = 2)')" "7"
+check "derived table: 1.6667 lessons per student" "$(val 'SELECT AVG(n) FROM (SELECT student_id, COUNT(*) AS n FROM lessons GROUP BY student_id) AS per_student')" "1.6667"
+check "teachers with a booked lesson" "$(val "SELECT full_name FROM teachers WHERE id IN (SELECT teacher_id FROM lessons WHERE status = 'booked') ORDER BY full_name" | joined)" "Damir Kovač,Lejla Hodžić"
+check "most expensive lesson by subquery" "$(val 'SELECT CONCAT(id, " ", price) FROM lessons WHERE price = (SELECT MAX(price) FROM lessons)')" "7 28.50"
+
+echo "12 Window functions"; reset
+D="FROM lessons WHERE status = 'done'"
+check "teacher total on every row: 7 rows" "$(val "SELECT CONCAT(id, ':', SUM(price) OVER (PARTITION BY teacher_id)) $D ORDER BY id" | joined)" "1:52.50,2:68.75,3:52.50,5:68.75,6:68.75,7:28.50,8:52.50"
+check "running total by date" "$(val "SELECT SUM(price) OVER (ORDER BY starts_at) $D ORDER BY starts_at" | joined)" "22.50,47.50,62.50,87.50,106.25,134.75,149.75"
+check "RANK / DENSE_RANK per teacher" "$(val "SELECT CONCAT(id, ':', RANK() OVER w, '/', DENSE_RANK() OVER w) $D WINDOW w AS (PARTITION BY teacher_id ORDER BY price DESC) ORDER BY teacher_id, price DESC, id" | joined)" "1:1/1,3:2/2,8:2/2,2:1/1,5:1/1,6:3/2,7:1/1"
+check "ROW_NUMBER with tie-breaker" "$(val "SELECT CONCAT(id, ':', ROW_NUMBER() OVER (PARTITION BY teacher_id ORDER BY price DESC, id)) $D ORDER BY teacher_id, price DESC, id" | joined)" "1:1,3:2,8:3,2:1,5:2,6:3,7:1"
+check "LAG(price) by date" "$(val "SELECT IFNULL(LAG(price) OVER (ORDER BY starts_at), 'NULL') $D ORDER BY starts_at" | joined)" "NULL,22.50,25.00,15.00,25.00,18.75,28.50"
+check "by price, default RANGE frame" "$(val "SELECT CONCAT(id, ':', SUM(price) OVER (ORDER BY price)) $D ORDER BY price, id" | joined)" "3:30.00,8:30.00,6:48.75,1:71.25,2:121.25,5:121.25,7:149.75"
+check "by price, ROWS frame" "$(val "SELECT CONCAT(id, ':', SUM(price) OVER (ORDER BY price, id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)) $D ORDER BY price, id" | joined)" "3:15.00,8:30.00,6:48.75,1:71.25,2:96.25,5:121.25,7:149.75"
+check "window function in WHERE -> 3593" "$(val 'SELECT id FROM lessons WHERE RANK() OVER (ORDER BY price) = 1')" "ERROR 3593"
+check "top lesson per teacher" "$(val "SELECT id FROM (SELECT id, ROW_NUMBER() OVER (PARTITION BY teacher_id ORDER BY price DESC, id) AS rn $D) AS ranked WHERE rn = 1 ORDER BY id" | joined)" "1,2,7"
+check "share of Damir's total" "$(val "SELECT CONCAT(id, ':', ROUND(100 * price / SUM(price) OVER (PARTITION BY teacher_id), 1)) $D AND teacher_id = 2 ORDER BY id" | joined)" "2:36.4,5:36.4,6:27.3"
+check "Amar's lessons numbered" "$(val "SELECT CONCAT(id, ':', ROW_NUMBER() OVER (PARTITION BY student_id ORDER BY starts_at)) FROM lessons WHERE student_id = 1 ORDER BY starts_at" | joined)" "1:1,4:2,9:3"
+check "Lejla's running total" "$(val "SELECT SUM(price) OVER (PARTITION BY teacher_id ORDER BY starts_at) $D AND teacher_id = 1 ORDER BY starts_at" | joined)" "22.50,37.50,52.50"
+check "lesson 1: RANK 4, DENSE_RANK 3" "$(val "SELECT CONCAT(r, '/', d) FROM (SELECT id, RANK() OVER (ORDER BY price DESC) r, DENSE_RANK() OVER (ORDER BY price DESC) d $D) x WHERE id = 1")" "4/3"
+check "lesson 2 vs lesson 1: +2.50" "$(val "SELECT diff FROM (SELECT id, price - LAG(price) OVER (ORDER BY starts_at) AS diff $D) x WHERE id = 2")" "2.50"
+
+echo "13 Transactions"; reset
+# --force keeps going after an error, like a client that does not stop; results and errors are read separately.
+out_f() { docker exec -i introdb-lab mysql -uroot -plab-only-password --default-character-set=utf8mb4 --force -N -B harmony -e "$1" 2>/dev/null; }
+err_f() { docker exec -i introdb-lab mysql -uroot -plab-only-password --default-character-set=utf8mb4 --force -N -B harmony -e "$1" 2>&1 >/dev/null | sed '/Using a password/d' | sed -E 's/^ERROR ([0-9]+).*/ERROR \1/'; }
+W13="CREATE TABLE wallets (student_id INT UNSIGNED PRIMARY KEY, balance DECIMAL(6,2) NOT NULL, CONSTRAINT wallets_students_fk FOREIGN KEY (student_id) REFERENCES students (id), CONSTRAINT wallets_not_negative CHECK (balance >= 0)) ENGINE=InnoDB; INSERT INTO wallets VALUES (1, 50.00), (3, 10.00)"
+FRESH="UPDATE wallets SET balance = 50.00 WHERE student_id = 1; UPDATE wallets SET balance = 10.00 WHERE student_id = 3; UPDATE lessons SET status = 'booked' WHERE id IN (9, 10)"
+BAL="SELECT balance FROM wallets WHERE student_id = 1"
+val "$W13" >/dev/null
+check "autocommit 1, REPEATABLE-READ" "$(val 'SELECT @@autocommit, @@transaction_isolation' | tr '\t' ' ')" "1 REPEATABLE-READ"
+check "payment in one transaction" "$(val "START TRANSACTION; UPDATE wallets SET balance = balance - 22.50 WHERE student_id = 1; SELECT balance FROM wallets WHERE student_id = 1; UPDATE lessons SET status = 'done' WHERE id = 9; COMMIT; SELECT status FROM lessons WHERE id = 9" | joined)" "27.50,done"
+val "$FRESH" >/dev/null
+FAIL="START TRANSACTION; UPDATE lessons SET status = 'done' WHERE id = 10; UPDATE wallets SET balance = balance - 25.00 WHERE student_id = 3; SELECT status FROM lessons WHERE id = 10;"
+check "failed payment: Error 3819" "$(err_f "$FAIL ROLLBACK")" "ERROR 3819"
+check "failed payment: done inside, booked after ROLLBACK" "$(out_f "$FAIL ROLLBACK; SELECT status FROM lessons WHERE id = 10" | joined)" "done,booked"
+out_f "$FAIL COMMIT" >/dev/null
+check "failed payment + COMMIT: lesson 10 done, wallet 10.00" "$(val "SELECT status FROM lessons WHERE id = 10; SELECT balance FROM wallets WHERE student_id = 3" | joined)" "done,10.00"
+val "$FRESH" >/dev/null
+out_f "UPDATE lessons SET status = 'done' WHERE id = 10; UPDATE wallets SET balance = balance - 25.00 WHERE student_id = 3" >/dev/null
+check "autocommit: lesson 10 done, wallet 10.00" "$(val "SELECT status FROM lessons WHERE id = 10; SELECT balance FROM wallets WHERE student_id = 3" | joined)" "done,10.00"
+val "$FRESH" >/dev/null
+check "SAVEPOINT: 27.50, lesson 9 done" "$(val "START TRANSACTION; UPDATE wallets SET balance = balance - 22.50 WHERE student_id = 1; UPDATE lessons SET status = 'done' WHERE id = 9; SAVEPOINT paid; UPDATE wallets SET balance = balance - 10.00 WHERE student_id = 1; ROLLBACK TO SAVEPOINT paid; COMMIT; $BAL; SELECT status FROM lessons WHERE id = 9" | joined)" "27.50,done"
+val "$FRESH" >/dev/null
+check "COMMIT AND CHAIN: 40.00" "$(val "START TRANSACTION; UPDATE wallets SET balance = balance - 10.00 WHERE student_id = 1; COMMIT AND CHAIN; UPDATE wallets SET balance = balance - 5.00 WHERE student_id = 1; ROLLBACK; $BAL")" "40.00"
+val "$FRESH" >/dev/null
+check "DDL commits first: 40.00" "$(val "START TRANSACTION; UPDATE wallets SET balance = balance - 10.00 WHERE student_id = 1; CREATE TABLE sandbox.notes (id INT); ROLLBACK; $BAL")" "40.00"
+# Two real sessions. A runs in the background and keeps its transaction open with DO SLEEP; B works meanwhile.
+val "$FRESH" >/dev/null
+( val "START TRANSACTION; UPDATE wallets SET balance = balance - 22.50 WHERE student_id = 1; DO SLEEP(4); COMMIT" >/dev/null ) &
+sleep 1
+B1=$(val "$BAL"); B2=$(val "SET innodb_lock_wait_timeout = 1; UPDATE wallets SET balance = balance + 1.00 WHERE student_id = 1"); wait; B3=$(val "$BAL")
+check "two sessions: no dirty read, Error 1205, then 27.50" "$B1,$B2,$B3" "50.00,ERROR 1205,27.50"
+TMP13=$(mktemp)
+twice() { # level A-amount -> B's three reads while A commits in the middle
+  ( val "SET SESSION TRANSACTION ISOLATION LEVEL $1; START TRANSACTION; $BAL; DO SLEEP(3); $BAL; COMMIT; $BAL" | joined > "$TMP13" ) &
+  sleep 1.5; val "UPDATE wallets SET balance = balance - $2 WHERE student_id = 1" >/dev/null; wait; cat "$TMP13"
+}
+val "$FRESH" >/dev/null
+check "REPEATABLE READ keeps the snapshot" "$(twice 'REPEATABLE READ' 22.50)" "50.00,50.00,27.50"
+val "$FRESH" >/dev/null
+check "READ COMMITTED reads fresh" "$(twice 'READ COMMITTED' 22.50)" "50.00,27.50,27.50"
+val "UPDATE wallets SET balance = 27.50 WHERE student_id = 1" >/dev/null
+check "lab: REPEATABLE READ, A takes 5.00" "$(twice 'REPEATABLE READ' 5.00)" "27.50,27.50,22.50"
+check "lab: then READ COMMITTED, A takes 5.00" "$(twice 'READ COMMITTED' 5.00)" "22.50,17.50,17.50"
+rm -f "$TMP13"
+
 reset
 echo; echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

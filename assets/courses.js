@@ -80,8 +80,13 @@ export const courses = [
       ['05-ddl', 'Data Definition Language', 11],
       ['06-dcl-constraints-indexes', 'Data Control Language, Constraints and Indexes', 12],
       ['07-crud', 'Introduction to SQL (CRUD)', 11],
-      [null, 'JOINS'], [null, 'Merging Queries and Functions'], [null, 'Aggregate Functions'], [null, 'Subqueries'],
-      [null, 'Transactions'], [null, 'Window Functions'], [null, 'Exam Preparation'],
+      ['08-joins', 'JOINs', 12],
+      ['09-queries-functions', 'Merging Queries and Functions', 13],
+      ['10-aggregates', 'Aggregate Functions', 12],
+      ['11-subqueries', 'Subqueries', 13],
+      ['12-window-functions', 'Window Functions', 13],
+      ['13-transactions', 'Transactions', 13],
+      [null, 'Exam Preparation'],
     ].map(([slug, title, minutes], i) => slug
       ? { week: i + 1, title, path: `intro-db/${slug}/`, id: `intro-db-${slug.slice(0, 2)}`, minutes }
       : { week: i + 1, title }),

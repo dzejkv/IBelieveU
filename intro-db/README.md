@@ -1,6 +1,6 @@
 # Intro to dB
 
-What a database is, how to design one, and the SQL to build, protect and query it: weeks 1–7 of an introductory databases course, as written lessons with a hands-on MySQL lab.
+What a database is, how to design one, and the SQL to build, protect and query it: weeks 1–13 of an introductory databases course, as written lessons with a hands-on MySQL lab.
 
 Every lesson uses the same made-up database, **Harmony**, a small music school (`teachers`, `instruments`, `students`, `lessons`). The examples, exercises and wording are this site's own, not the course's lab sheets.
 
@@ -13,8 +13,14 @@ Every lesson uses the same made-up database, **Harmony**, a small music school (
 | 5 | [Data Definition Language](05-ddl/) | CREATE, ALTER, DROP, RENAME, TRUNCATE, and what each leaves behind |
 | 6 | [DCL, Constraints and Indexes](06-dcl-constraints-indexes/) | least-privilege accounts, CHECK/UNIQUE/NOT NULL, reading EXPLAIN |
 | 7 | [Introduction to SQL (CRUD)](07-crud/) | INSERT, SELECT, UPDATE, DELETE that touch exactly the rows you mean |
+| 8 | [JOINs](08-joins/) | INNER, LEFT, RIGHT, CROSS and self joins; predict row counts; ON vs WHERE |
+| 9 | [Merging Queries and Functions](09-queries-functions/) | UNION, INTERSECT, EXCEPT; string, date, math and CASE/COALESCE functions |
+| 10 | [Aggregate Functions](10-aggregates/) | COUNT, SUM, AVG, GROUP BY and HAVING, in the order MySQL runs them |
+| 11 | [Subqueries](11-subqueries/) | scalar, IN, ANY/ALL, EXISTS, derived tables, correlated subqueries, the NOT IN + NULL trap |
+| 12 | [Window Functions](12-window-functions/) | OVER, PARTITION BY, running totals, ROW_NUMBER/RANK/DENSE_RANK, LAG, frames |
+| 13 | [Transactions](13-transactions/) | COMMIT, ROLLBACK, SAVEPOINT, ACID, and isolation seen through two sessions |
 
-Each week folder has `lesson.js` (the lesson as data, rendered by `assets/written-lesson.js`), `index.html` and `notes.md` (a one-page cheat sheet).
+Each week folder has `lesson.js` (the lesson as data, rendered by `assets/written-lesson.js`), `index.html` and `notes.md` (a one-page cheat sheet). Weeks 8 onward start from the baseline and add what they need first (Tarik, a student with no lessons; Flute, an instrument nobody plays; Week 13's `wallets`), as each lesson's walkthrough shows.
 
 ## The lab
 Needs Docker. A throwaway MySQL 8.4 on `127.0.0.1:3320` (container `introdb-lab`); it never touches your own MySQL.
