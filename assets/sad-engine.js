@@ -230,7 +230,7 @@ const OPS = {
     const inside = n => boundary && n.x > boundary.x && n.x < boundary.x + boundary.w && n.y > boundary.y && n.y < boundary.y + boundary.h;
     const ids = test => s.nodes.filter(test).map(n => n.id);
     const edgeIdx = test => s.edges.map((e, i) => [e, i]).filter(([e]) => test(e)).map(([, i]) => i);
-    const flowNode = n => ['action', 'decision', 'fork', 'join', 'merge'].includes(n.type);
+    const flowNode = n => ['action', 'state', 'decision', 'fork', 'join', 'merge'].includes(n.type);
     const RULES = {
       actorsOutside: ['Every actor stands outside the system boundary', () => ({ nodes: ids(n => n.type === 'actor' && inside(n)) })],
       actorsAreRoles: ['Every actor is a role, not a person', () => ({ nodes: ids(n => n.type === 'actor' && n.person) })],
@@ -243,6 +243,7 @@ const OPS = {
       noBlackHoles: ['Every activity has a way out (no black holes)', () => ({ nodes: ids(n => flowNode(n) && !flows.some(e => e.from === n.id)) })],
       noMiracles: ['Every activity has a way in (no miracles)', () => ({ nodes: ids(n => flowNode(n) && !flows.some(e => e.to === n.id)) })],
       guardedDecisions: ['Every arrow out of a decision has a guard', () => ({ edges: edgeIdx(e => e.type === 'flow' && node(e.from)?.type === 'decision' && !e.guard) })],
+      noOverlap: ['Guards on the same event never overlap', () => ({ edges: edgeIdx(e => e.range && flows.some(f => f !== e && f.range && f.from === e.from && f.event === e.event && f.range[0] <= e.range[1] && e.range[0] <= f.range[1])) })],
     };
     const r = recorder(s, 'audit', title || 'Check the diagram', checks.map(c => RULES[c][0]));
     let problems = 0;
@@ -306,6 +307,131 @@ const OPS = {
     r.step(problems ? `${plural(problems, 'object')} ${problems === 1 ? 'breaks' : 'break'} the multiplicities. Either the example is impossible, or the class diagram is wrong.` : 'Every object fits every multiplicity.', null, { nodes: bad });
     r.complexity = { time: plural(assocs.length, 'association'), space: plural(problems, 'problem'), why: 'If you cannot draw a valid example, the class diagram is wrong.' };
     r.result = problems;
+    return r;
+  },
+
+  // Plays a sequence or communication diagram: the messages in order, top to bottom. Messages are edges of
+  // type call, return or create; the ones with `loop: true` sit inside the loop frame and repeat `times` times.
+  play(s, { times = 1, each = 'round', title }) {
+    const nm = id => nameOf(s.nodes.find(n => n.id === id));
+    const msgs = s.edges.map((e, i) => [e, i]).filter(([e]) => ['call', 'return', 'create'].includes(e.type));
+    const frame = s.nodes.find(n => n.type === 'frame');
+    const r = recorder(s, 'play', title || 'Play the messages', ['take the next message, top to bottom', 'call: the sender asks the receiver to run an operation', 'return: the answer comes back (dashed arrow)', 'create: a new object starts its life here', 'loop: repeat the framed messages']);
+    const order = [];
+    const send = ([e, i], round) => {
+      const head = `${e.seq ? `${e.seq}: ` : ''}${e.label}${round ? ` (${each} ${round} of ${times})` : ''}.`;
+      const said = e.say || { call: `${nm(e.from)} asks ${nm(e.to)} to do it.`, return: `The answer goes back to ${nm(e.to)}.`, create: `${nm(e.from)} creates ${nm(e.to)}: its life starts here.` }[e.type];
+      order.push(e.label);
+      r.step(`${head} ${said}`, { call: 1, return: 2, create: 3 }[e.type], { nodes: { [e.from]: 'scan', [e.to]: 'match' }, edges: { [i]: 'match' } });
+    };
+    r.step('Time runs from top to bottom. Read the messages in that order.', 0);
+    for (let k = 0; k < msgs.length; k++) {
+      if (!msgs[k][0].loop) { send(msgs[k]); continue; }
+      const block = [];
+      while (k < msgs.length && msgs[k][0].loop) block.push(msgs[k++]);
+      k--;
+      r.step(`${frame ? `A loop frame, ${frame.label}` : 'An asterisk marks iteration'}: the next ${plural(block.length, 'message')} run ${times === 1 ? 'once' : `${times} times`}.`, 4, { nodes: frame ? { [frame.id]: 'scan' } : {} });
+      for (let t = 1; t <= times; t++) block.forEach(m => send(m, t));
+    }
+    r.step(`${plural(order.length, 'message')} in this scenario.`, null);
+    r.complexity = { time: plural(order.length, 'message'), space: plural(new Set(msgs.flatMap(([e]) => [e.from, e.to])).size, 'object'), why: 'One instance diagram per scenario keeps each one simple enough to check.' };
+    r.result = order;
+    return r;
+  },
+
+  // A CRUDE matrix: every message on the sequence diagrams goes in the cell sender:receiver (row:column)
+  // as C, R, U, D or E. Then two checks: is every class created somewhere, and which class changes most?
+  crude(s, { table, classes }) {
+    const t = tableOf(s, table);
+    const WORD = { C: 'a create', R: 'a read', U: 'an update', D: 'a delete', E: 'an execute' };
+    const r = recorder(s, 'crude', 'Fill the CRUDE matrix', ['read the next message', 'row = sender, column = receiver: write its letter', 'every class needs a C in its column', 'many C, U, D in one column: a complex object']);
+    const names = classes.map(c => c.name);
+    const cell = names.map(() => ({}));
+    const matrix = () => ({ title: 'CRUDE matrix (row sends to column)', cols: ['sender', ...names], rows: names.map((n, k) => ({ sender: n, ...Object.fromEntries(names.map(c => [c, [...'CRUDE'].filter(l => cell[k][c]?.has(l)).join(', ')])) })) });
+    t.rows.forEach((m, i) => {
+      const k = names.indexOf(m.from);
+      (cell[k][m.to] ??= new Set()).add(m.letter);
+      s.output = matrix();
+      r.step(`"${m.message}": ${m.from} sends ${WORD[m.letter]} to ${m.to}, so ${m.letter} goes in ${m.from}:${m.to}.`, 1, { ...marks(table, i, 'match'), out: { [k]: 'new' } });
+    });
+    const column = c => names.map((_, k) => [...(cell[k][c] || [])]).flat();
+    const noCreate = classes.filter(c => c.kind === 'class' && !column(c.name).includes('C')).map(c => c.name);
+    r.step(noCreate.length ? `Every class created somewhere? No: nothing creates ${noCreate.join(' or ')}. A use case is missing.` : 'Every class is created somewhere.', 2);
+    const counts = Object.fromEntries(classes.filter(c => c.kind === 'class').map(c => [c.name, column(c.name).filter(l => 'CUD'.includes(l)).length]));
+    const busiest = Object.keys(counts).reduce((a, b) => (counts[b] > counts[a] ? b : a));
+    r.step(`${busiest} receives the most C, U and D entries (${counts[busiest]}). Its state changes often: draw a state machine for it.`, 3);
+    r.complexity = { time: plural(t.rows.length, 'message'), space: `${names.length} × ${names.length} cells`, why: 'One matrix for the whole system shows gaps the single diagrams hide.' };
+    r.result = { noCreate, counts, busiest, matrix: s.output.rows };
+    return r;
+  },
+
+  // A behavioral state machine: one object, one event at a time. An event moves the object only along a
+  // transition that leaves its current state with that label ("event" or "event [guard]"); otherwise nothing happens.
+  events(s, { events, title }) {
+    const node = id => s.nodes.find(n => n.id === id);
+    const outs = id => s.edges.map((e, i) => [e, i]).filter(([e]) => e.from === id && e.type === 'flow');
+    const tag = e => `${e.event || ''}${e.guard ? ` [${e.guard}]` : ''}`.trim();
+    const r = recorder(s, 'events', title || 'Send events to the object', ['created: the object enters its first state', 'event: follow the transition with that label', 'no such transition here: nothing happens', 'final state: the object is deleted']);
+    const [[first, fi]] = outs(s.nodes.find(n => n.type === 'start').id);
+    let cur = first.to, ended = false, rejected = 0;
+    const path = [node(cur).label];
+    r.step(`The object is created and enters ${node(cur).label}.`, 0, { nodes: { [cur]: 'match' }, edges: { [fi]: 'match' }, tokens: [cur] });
+    for (const ev of events) {
+      if (ended) break;
+      const hit = outs(cur).find(([e]) => tag(e) === ev);
+      if (!hit) { rejected++; r.step(`"${ev}" while ${node(cur).label}: no transition with that label leaves this state, so nothing happens.`, 2, { nodes: { [cur]: 'reject' }, tokens: [cur] }); continue; }
+      const [e, i] = hit, to = node(e.to);
+      if (to.type === 'end') { ended = true; r.step(`"${ev}": the object reaches the final state and is deleted.`, 3, { nodes: { [e.to]: 'match' }, edges: { [i]: 'match' }, tokens: [] }); break; }
+      r.step(`"${ev}": ${node(cur).label} → ${to.label}.${e.op ? ` The class needs an operation for it: ${e.op}().` : ''}`, 1, { nodes: { [cur]: 'done', [e.to]: 'match' }, edges: { [i]: 'match' }, tokens: [e.to] });
+      cur = e.to; path.push(to.label);
+    }
+    r.step(ended ? `Its whole life: ${path.join(' → ')}, then deleted.` : `It is now ${node(cur).label}.${rejected ? ` ${plural(rejected, 'event')} changed nothing.` : ''}`, null, { nodes: { [cur]: ended ? 'done' : 'match' }, tokens: ended ? [] : [cur] });
+    r.complexity = { time: plural(events.length, 'event'), space: '1 current state', why: 'A state machine follows one object across every use case that touches it.' };
+    r.result = { path, rejected, ended };
+    return r;
+  },
+
+  // Package dependencies: change one package, and every package with a dashed arrow to it may have to change,
+  // and then every package that depends on those, and so on.
+  ripple(s, { changed, what = 'package' }) {
+    const node = id => s.nodes.find(n => n.id === id), nm = id => nameOf(node(id));
+    const r = recorder(s, 'ripple', `Change ${nm(changed)}`, [`change one ${what}`, `every ${what} with a dashed arrow to it may have to change`, 'repeat for each of those', 'no arrows left: the change stops']);
+    const hit = { [changed]: true }, edges = {}, queue = [changed];
+    const roles = () => ({ nodes: Object.fromEntries(Object.keys(hit).map(id => [id, id === changed ? 'scan' : 'reject'])), edges: { ...edges } });
+    r.step(`${nm(changed)} changes.`, 0, roles());
+    while (queue.length) {
+      const id = queue.shift();
+      s.edges.forEach((e, i) => {
+        if (e.type !== 'dep' || e.to !== id || hit[e.from]) return;
+        hit[e.from] = true; edges[i] = 'reject'; queue.push(e.from);
+        r.step(`${nm(e.from)} depends on ${nm(id)}, so it may have to change too.`, 1, roles());
+      });
+    }
+    const affected = Object.keys(hit).filter(id => id !== changed);
+    r.step(affected.length ? `${plural(affected.length, `other ${what}`)} may have to change: ${affected.map(nm).join(', ')}.` : `Nothing depends on ${nm(changed)}: the change stays inside it.`, 3, roles());
+    r.complexity = { time: plural(Object.keys(hit).length, what), space: plural(Object.keys(edges).length, 'dependency'), why: 'Dependencies point one way, so a change only travels against the arrows.' };
+    r.result = affected.sort();
+    return r;
+  },
+
+  // Volumetrics: how big will one table get? Record size (sum of the columns), plus overhead, times the rows now
+  // and after `months` of growth.
+  volume(s, { table, overhead, rows, growth, months }) {
+    const t = tableOf(s, table);
+    const num = n => (Number.isInteger(n) ? n.toLocaleString('en-US') : fixed(n, 1));
+    const r = recorder(s, 'volume', `How big will ${t.name.split('_')[0]} get?`, ['record size = add the size of every column', `overhead = ${Math.round(overhead * 100)}% of the record`, 'initial volume = rows now × total record size', `volume later = (rows now + ${months} × growth) × total record size`]);
+    let record = 0;
+    t.rows.forEach((c, i) => { record += c.bytes; r.step(`${c.column}: ${c.bytes} bytes. Record so far: ${record}.`, 0, marks(table, i, 'scan')); });
+    const extra = record * overhead, total = record + extra, later = rows + months * growth;
+    const out = [];
+    const add = (item, value, text, line) => { out.push({ item, value }); s.output = { title: 'Size estimate (bytes)', cols: ['item', 'value'], rows: [...out] }; r.step(text, line, { out: { [out.length - 1]: 'new' } }); };
+    add('record size', num(record), `One row holds ${record} bytes of data.`, 0);
+    add(`overhead (${Math.round(overhead * 100)}%)`, num(extra), `The database needs about ${Math.round(overhead * 100)}% more for its own work: ${num(extra)} bytes.`, 1);
+    add('total record size', num(total), `Total: ${num(total)} bytes per row.`, 1);
+    add('initial volume', num(rows * total), `${num(rows)} rows now × ${num(total)} = ${num(rows * total)} bytes.`, 2);
+    add(`after ${months} months`, num(later * total), `After ${months} months: ${num(rows)} + ${months} × ${num(growth)} = ${num(later)} rows × ${num(total)} = ${num(later * total)} bytes, about ${fixed(later * total / 1e6, 1)} MB.`, 3);
+    r.complexity = { time: plural(t.rows.length, 'column'), space: `${fixed(later * total / 1e6, 1)} MB later`, why: 'Every number is an estimate: take the overhead from the vendor or from similar systems.' };
+    r.result = { record, total, initial: rows * total, rowsLater: later, later: later * total };
     return r;
   },
 };

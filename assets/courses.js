@@ -110,7 +110,7 @@ export const courses = [
     lab: 'Paper and diagrams.net',
     inlineVisuals: true,
     jenny: 'Jenny narrates every step while the diagrams and tables animate and the rule being applied lights up.',
-    blurb: 'How analysts turn a business need into requirements and UML models: feasibility, use cases, activity and class diagrams, animated step by step.',
+    blurb: 'How analysts turn a business need into requirements and UML models: feasibility, use cases, activity, class, sequence and state diagrams, then the database design, animated step by step.',
     weeks: [
       ['01-what-analysts-do', 'Introduction to Systems Analysis and Design', 11],
       ['02-methodologies-up-uml', 'Development Methodologies, the Unified Process, and UML', 13],
@@ -119,7 +119,9 @@ export const courses = [
       ['05-use-case-diagrams', 'Use Cases and Use-Case Diagrams', 12],
       ['06-activity-diagrams', 'Activity Diagrams and Use-Case Descriptions', 13],
       ['07-class-object-diagrams', 'Class and Object Diagrams', 13],
-      [null, 'Sequence and Communication Diagrams'], [null, 'State Machine, Package and Composite Structure Diagrams'], [null, 'Data Management Layer Design'],
+      ['08-sequence-communication', 'Sequence and Communication Diagrams', 13],
+      ['09-state-package-composite', 'State Machine, Package and Composite Structure Diagrams', 15],
+      ['10-data-management', 'Data Management Layer Design', 14],
       [null, 'Human-Computer Interaction Layer Design'], [null, 'Physical Architecture Layer Design'], [null, 'System Implementation and Maintenance'],
       [null, 'Ethics and AI in Systems Analysis and Design'],
     ].map(([slug, title, minutes], i) => slug
