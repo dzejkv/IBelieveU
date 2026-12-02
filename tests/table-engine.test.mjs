@@ -244,6 +244,22 @@ test('transactions: commit, rollback after an error, autocommit, savepoints and 
   assert.deepEqual(t([{ s: 'B', do: 'level', level: 'rc' }, { s: 'B', do: 'begin' }, peek('B'), pay(1, -22.5), peek('B'), { s: 'B', do: 'commit' }, peek('B')], ['A', 'B']).reads, ['50.00', '27.50', '27.50']);
 });
 
+test('revision: group, above-own-group and rank-in-group for each grouping column match the lab', () => {
+  const s = db(harmony('lessons'));
+  const g = by => run('group', s, [{ table: 'lessons', by, aggs: [{ fn: 'count', as: 'n' }, { fn: 'avg', col: 'price', as: 'a' }] }]).result.map(x => `${x[by]}:${x.n}:${x.a}`).join(' ');
+  const above = by => run('subquery', s, [{ kind: 'correlated', outer: { table: 'lessons', col: 'price', select: ['id'] }, inner: { table: 'lessons', col: 'price', by } }]).result.map(x => x.id).join(',');
+  const rank = by => run('window', s, [{ table: 'lessons', select: ['id'], fn: 'rank', partition: by, order: { col: 'price', desc: true }, as: 'r' }]).result.map(x => `${x.id}:${x.r}`).join(' ');
+  assert.equal(g('instrument_id'), '1:4:18.750000 2:3:22.916667 3:2:24.940000 4:1:25.000000');
+  assert.equal(g('teacher_id'), '1:4:18.750000 2:4:23.437500 3:2:24.940000');
+  assert.equal(g('student_id'), '1:3:22.126667 2:2:20.000000 3:2:20.000000 4:1:25.000000 5:1:18.750000 6:1:28.500000');
+  assert.equal(above('instrument_id'), '1,2,7,9,10');
+  assert.equal(above('teacher_id'), '1,2,5,7,9,10');
+  assert.equal(above('student_id'), '1,2,9,10');
+  assert.equal(rank('instrument_id'), '1:1 9:1 3:3 8:3 2:1 10:1 6:3 7:1 4:2 5:1');
+  assert.equal(rank('teacher_id'), '1:1 9:1 3:3 8:3 2:1 5:1 10:1 6:4 7:1 4:2');
+  assert.equal(rank('student_id'), '1:1 9:1 4:3 2:1 8:2 10:1 3:2 5:1 6:1 7:1');
+});
+
 test('every step is a snapshot and has text', () => {
   const r = run('where', db(harmony('students')), [{ table: 'students', conds: [{ col: 'city', cmp: '=', value: 'Sarajevo' }] }]);
   assert.ok(r.steps.every(s => s.text && s.state.kind === 'db'));

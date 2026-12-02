@@ -293,6 +293,40 @@ check "lab: REPEATABLE READ, A takes 5.00" "$(twice 'REPEATABLE READ' 5.00)" "27
 check "lab: then READ COMMITTED, A takes 5.00" "$(twice 'READ COMMITTED' 5.00)" "22.50,17.50,17.50"
 rm -f "$TMP13"
 
+echo "14 Exam preparation"; reset
+check "task 1: per city, not cancelled" "$(val "SELECT CONCAT(s.city, ' ', COUNT(*), ' ', SUM(l.price)) FROM lessons l JOIN students s ON s.id = l.student_id WHERE l.status <> 'cancelled' GROUP BY s.city ORDER BY SUM(l.price) DESC" | joined)" "Sarajevo 5 103.75,Mostar 2 40.00,Zenica 1 28.50,Tuzla 1 25.00"
+check "task 2: done per student, regular flag" "$(val "SELECT CONCAT(s.first_name, ' ', COUNT(l.id), ' ', COALESCE(SUM(l.price), 0), ' ', CASE WHEN SUM(l.price) > 25 THEN 'yes' ELSE 'no' END) FROM students s LEFT JOIN lessons l ON l.student_id = s.id AND l.status = 'done' GROUP BY s.id, s.first_name ORDER BY s.id" | joined)" "Amar 1 22.50 no,Ena 2 40.00 yes,Kenan 1 15.00 no,Lana 1 25.00 no,Mirza 1 18.75 no,Nina 1 28.50 yes"
+check "task 3: per instrument, DENSE_RANK by average" "$(val "SELECT CONCAT(i.name, ' ', COUNT(*), ' ', AVG(l.price), ' ', DENSE_RANK() OVER (ORDER BY AVG(l.price) DESC)) FROM instruments i JOIN lessons l ON l.instrument_id = i.id GROUP BY i.id, i.name ORDER BY AVG(l.price) DESC" | joined)" "Drums 1 25.000000 1,Violin 2 24.940000 2,Guitar 3 22.916667 3,Piano 4 18.750000 4"
+check "task 4: revenue per month, running (the lesson's query)" "$(val "SELECT DATE_FORMAT(starts_at, '%Y-%m') AS month, SUM(price) AS revenue, SUM(SUM(price)) OVER (ORDER BY DATE_FORMAT(starts_at, '%Y-%m')) AS running FROM lessons WHERE status <> 'cancelled' GROUP BY month" | tr '\t' ' ' | joined)" "2026-10 149.75 149.75,2026-11 47.50 197.25"
+check "task 5: more than one instrument" "$(val "SELECT CONCAT(s.first_name, ' ', COUNT(DISTINCT l.instrument_id)) FROM students s JOIN lessons l ON l.student_id = s.id GROUP BY s.id, s.first_name HAVING COUNT(DISTINCT l.instrument_id) > 1 ORDER BY s.id" | joined)" "Amar 2,Ena 2,Kenan 2"
+exp14() { # what kind column -> the expected result (the same numbers tests/table-engine.test.mjs asserts)
+  case "$1 $2" in
+    "above instrument_id") echo "1,2,7,9,10" ;;
+    "above teacher_id") echo "1,2,5,7,9,10" ;;
+    "above student_id") echo "1,2,9,10" ;;
+    "group instrument_id") echo "1:4:18.750000,2:3:22.916667,3:2:24.940000,4:1:25.000000" ;;
+    "group teacher_id") echo "1:4:18.750000,2:4:23.437500,3:2:24.940000" ;;
+    "group student_id") echo "1:3:22.126667,2:2:20.000000,3:2:20.000000,4:1:25.000000,5:1:18.750000,6:1:28.500000" ;;
+    "rank instrument_id") echo "1:1,9:1,3:3,8:3,2:1,10:1,6:3,7:1,4:2,5:1" ;;
+    "rank teacher_id") echo "1:1,9:1,3:3,8:3,2:1,5:1,10:1,6:4,7:1,4:2" ;;
+    "rank student_id") echo "1:1,9:1,4:3,2:1,8:2,10:1,3:2,5:1,6:1,7:1" ;;
+  esac
+}
+for c in instrument_id teacher_id student_id; do
+  check "above own $c average" "$(val "SELECT id FROM lessons o WHERE price > (SELECT AVG(price) FROM lessons i WHERE i.$c = o.$c) ORDER BY id" | joined)" "$(exp14 above $c)"
+  check "count and average per $c" "$(val "SELECT CONCAT($c, ':', COUNT(*), ':', AVG(price)) FROM lessons GROUP BY $c ORDER BY $c" | joined)" "$(exp14 group $c)"
+  check "RANK inside each $c" "$(val "SELECT CONCAT(id, ':', RANK() OVER (PARTITION BY $c ORDER BY price DESC)) FROM lessons ORDER BY $c, price DESC, id" | joined)" "$(exp14 rank $c)"
+done
+check "task 7: cities with no booked lesson" "$(val "SELECT city FROM students EXCEPT SELECT s.city FROM students s JOIN lessons l ON l.student_id = s.id WHERE l.status = 'booked' ORDER BY city" | joined)" "Mostar,Tuzla,Zenica"
+check "mock 1: teachers over 50" "$(val "SELECT CONCAT(t.full_name, ' ', COUNT(*), ' ', SUM(l.price)) FROM teachers t JOIN lessons l ON l.teacher_id = t.id GROUP BY t.id, t.full_name HAVING SUM(l.price) > 50 ORDER BY SUM(l.price) DESC" | joined)" "Damir Kovač 4 93.75,Lejla Hodžić 4 75.00"
+check "mock 1: Sara's total 49.88" "$(val 'SELECT SUM(price) FROM lessons WHERE teacher_id = 3')" "49.88"
+check "mock 2: Amar first / last" "$(val "SELECT CONCAT(MIN(l.starts_at), ' / ', MAX(l.starts_at)) FROM students s JOIN lessons l ON l.student_id = s.id WHERE s.id = 1 GROUP BY s.id")" "2026-10-05 16:00:00 / 2026-11-16 16:00:00"
+check "mock 3: top price per teacher, 6 rows" "$(val 'SELECT id FROM lessons o WHERE price = (SELECT MAX(price) FROM lessons i WHERE i.teacher_id = o.teacher_id) ORDER BY id' | joined)" "1,2,5,7,9,10"
+check "mock 4: Damir numbered, previous price" "$(val "SELECT CONCAT(id, ':', ROW_NUMBER() OVER w, ':', IFNULL(LAG(price) OVER w, 'NULL')) FROM lessons WHERE teacher_id = 2 WINDOW w AS (PARTITION BY teacher_id ORDER BY starts_at) ORDER BY starts_at" | joined)" "2:1:NULL,5:2:25.00,6:3:25.00,10:4:18.75"
+check "silent: LEFT JOIN undone by WHERE, = NULL, BETWEEN" "$(val "SELECT COUNT(*) FROM students s LEFT JOIN lessons l ON s.id = l.student_id WHERE l.status = 'booked'; SELECT COUNT(*) FROM lessons WHERE status = NULL; SELECT COUNT(*) FROM lessons WHERE starts_at BETWEEN '2026-10-05' AND '2026-10-07'" | joined)" "2,0,3"
+check "= with a many-row subquery -> 1242" "$(val 'SELECT first_name FROM students WHERE id = (SELECT student_id FROM lessons)')" "ERROR 1242"
+check "start: 3/4/6/10, 7/2/1" "$(val "SELECT CONCAT((SELECT COUNT(*) FROM teachers), '/', (SELECT COUNT(*) FROM instruments), '/', (SELECT COUNT(*) FROM students), '/', COUNT(*), ' ', SUM(status = 'done'), '/', SUM(status = 'booked'), '/', SUM(status = 'cancelled')) FROM lessons")" "3/4/6/10 7/2/1"
+
 reset
 echo; echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

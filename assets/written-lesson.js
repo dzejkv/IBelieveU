@@ -1,6 +1,7 @@
 // Renders a written, lab-based lesson ("How Nummo Works", "Intro to dB") from a lesson data file.
 // The page shell only has the header, the empty layout and the footer; everything in <main> comes from here.
-// Lesson text is authored in a tiny markup: `code`, **bold**, and a blank line for a new paragraph.
+// Lesson text is authored in a tiny markup: `code`, **bold**, [a link](../08-joins/) (only ../ or https://
+// targets), and a blank line for a new paragraph.
 import { courses } from './courses.js';
 import { renderSidebar, renderPrevNext, initToc, mountClassroom, mountPlayground, mountPredict } from './lesson-page.js';
 import { initTheme, initBookmarkButtons, initCopyButtons, progress } from './site.js';
@@ -20,6 +21,7 @@ const $ = sel => document.querySelector(sel);
 export const md = s => escapeHtml(s ?? '')
   .replace(/`([^`]+)`/g, '<code>$1</code>')
   .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+  .replace(/\[([^\]]+)\]\(((?:\.\.\/|https:\/\/)[^)\s"]+)\)/g, '<a href="$2">$1</a>')
   .split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
 const inline = s => md(s).replace(/^<p>|<\/p>$/g, '');
 

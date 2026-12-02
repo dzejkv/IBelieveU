@@ -14,7 +14,7 @@ const lessons = await Promise.all(weeks.map(async w => ({ w, l: (await import(`.
 
 await test('14 weeks in the syllabus, the built weeks available, in order, each with its id and folder', () => {
   assert.equal(course.weeks.length, 14);
-  assert.deepEqual(weeks.map(w => w.week), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+  assert.deepEqual(weeks.map(w => w.week), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
   for (const { w, l } of lessons) {
     assert.equal(l.id, w.id, w.path);
     assert.equal(l.course, 'intro-db');
@@ -56,6 +56,14 @@ await test('every lesson is animated: segments run, the predict pause exists, pl
       const setup = l.playground.kinds.find(k => !b.kinds || b.kinds.split(' ').includes(k.setup.kind)).setup;
       const args = (b.args || '').split(' ').filter(Boolean).map(a => l.playground.fields.find(f => f.name === a).value);
       assert.ok(l.engine.run(b.op, l.engine.create(setup), args).steps.length, `${w.path} button ${b.op}`);
+    }
+  }
+});
+
+await test('every [text](../folder/) link in a lesson points at an existing week folder', () => {
+  for (const { w, l } of lessons) {
+    for (const [, target] of JSON.stringify(l).matchAll(/\]\((\.\.\/[^)]+)\)/g)) {
+      assert.ok(existsSync(new URL(`../${w.path}${target}index.html`, import.meta.url)), `${w.path} links to ${target}`);
     }
   }
 });

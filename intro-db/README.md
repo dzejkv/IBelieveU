@@ -1,6 +1,6 @@
 # Intro to dB
 
-What a database is, how to design one, and the SQL to build, protect and query it: weeks 1–13 of an introductory databases course, as written lessons with a hands-on MySQL lab.
+What a database is, how to design one, and the SQL to build, protect and query it: all 14 weeks of an introductory databases course, as written lessons with a hands-on MySQL lab.
 
 Every lesson uses the same made-up database, **Harmony**, a small music school (`teachers`, `instruments`, `students`, `lessons`). The examples, exercises and wording are this site's own, not the course's lab sheets.
 
@@ -19,6 +19,7 @@ Every lesson uses the same made-up database, **Harmony**, a small music school (
 | 11 | [Subqueries](11-subqueries/) | scalar, IN, ANY/ALL, EXISTS, derived tables, correlated subqueries, the NOT IN + NULL trap |
 | 12 | [Window Functions](12-window-functions/) | OVER, PARTITION BY, running totals, ROW_NUMBER/RANK/DENSE_RANK, LAG, frames |
 | 13 | [Transactions](13-transactions/) | COMMIT, ROLLBACK, SAVEPOINT, ACID, and isolation seen through two sessions |
+| 14 | [Exam Preparation](14-exam-preparation/) | revise every week, turn a question into one query, exam-style practice with worked answers, a mock exam |
 
 Each week folder has `lesson.js` (the lesson as data, rendered by `assets/written-lesson.js`), `index.html` and `notes.md` (a one-page cheat sheet). Weeks 8 onward start from the baseline and add what they need first (Tarik, a student with no lessons; Flute, an instrument nobody plays; Week 13's `wallets`), as each lesson's walkthrough shows.
 
