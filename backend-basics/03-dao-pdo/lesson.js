@@ -1,5 +1,5 @@
 // Week 3 of "Backend Basics". Every result here was observed in the lab (backend-basics/lab/check-labs.sh, section 03).
-import { PREREQS } from '../lab/prereqs.js';
+import { prereqs } from '../lab/prereqs.js';
 
 export default {
   id: 'backend-basics-03', course: 'backend-basics', notes: 'notes.md',
@@ -90,7 +90,7 @@ public function transaction(callable $work): mixed
     ],
   },
   lab: {
-    prerequisites: PREREQS,
+    prerequisites: prereqs(3),
     start: { head: ['Table', 'Rows'], rows: [['`members`', '4'], ['`books`', '6 (Dune, Matilda and Coraline are out)'], ['`loans`', '4 (3 still open)']] },
     steps: [
       { actor: 'You', do: 'Run `injection-demo.php`.', predict: 'How many rows will the glued query return, and what will the prepared one return?' },

@@ -1,5 +1,5 @@
 // Week 1 of "Backend Basics". Every result here was observed in the lab (backend-basics/lab/check-labs.sh, section 01).
-import { PREREQS } from '../lab/prereqs.js';
+import { prereqs } from '../lab/prereqs.js';
 
 export default {
   id: 'backend-basics-01', course: 'backend-basics', notes: 'notes.md',
@@ -69,7 +69,7 @@ A project is split the same way the exchange is. The **frontend** runs in the br
     ],
   },
   lab: {
-    prerequisites: [...PREREQS, 'A terminal with `curl` (built into macOS, Linux and Windows 10+).'],
+    prerequisites: prereqs(1, 'A terminal with `curl` (built into macOS, Linux and Windows 10+).'),
     start: { head: ['What', 'Value'], rows: [['API address', '`http://127.0.0.1:8250`'], ['Static page', '`/frontend/index.html`']] },
     steps: [
       { actor: 'You', do: 'Run `curl -I http://127.0.0.1:8250/frontend/index.html` (capital I).', predict: 'Will you see the HTML?' },

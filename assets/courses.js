@@ -52,15 +52,19 @@ export const courses = [
     id: 'backend-basics',
     title: 'Backend Basics',
     lab: 'PHP + MySQL in Docker',
-    blurb: 'How a web backend works, layer by layer: PHP, a data access layer, services and a REST API, run for real in Docker.',
+    blurb: 'How a web backend works, layer by layer: PHP, a data access layer, services, a REST API with OpenAPI docs, login and permissions, tests and an Ajax front end, run for real in Docker.',
     weeks: [
       ['01-how-the-web-works', 'How the Web Works', 10],
       ['02-php-three-tier', 'PHP and the Three-Tier Backend', 13],
       ['03-dao-pdo', 'The Data Access Layer with PDO', 13],
       ['04-services', 'Business Logic and Services', 12],
       ['05-routes', 'Routes, JSON and Status Codes', 12],
-      [null, 'OpenAPI and External APIs'], [null, 'Authentication: Hashing and Tokens'], [null, 'Authorization and Logging'],
-      [null, 'API Testing'], [null, 'Connecting Frontend and Backend'], [null, 'Frontend MVC'],
+      ['06-openapi', 'OpenAPI and External APIs', 13],
+      ['07-authentication', 'Middleware and Authentication', 14],
+      ['08-authorization', 'Authorization and Logging', 13],
+      ['09-api-testing', 'API Testing', 12],
+      ['10-ajax', 'Ajax: Frontend Meets Backend', 13],
+      [null, 'Frontend MVC'],
       [null, 'Validation and Security'], [null, 'Configuration, Migrations and Deployment'], [null, 'Advanced Web Protocols'],
     ].map(([slug, title, minutes], i) => slug
       ? { week: i + 1, title, path: `backend-basics/${slug}/`, id: `backend-basics-${slug.slice(0, 2)}`, minutes }

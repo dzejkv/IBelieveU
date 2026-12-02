@@ -7,3 +7,4 @@ node_modules/
 
 # Composer downloads for the Backend Basics lab (composer install recreates them)
 backend-basics/lab/app/backend/vendor/
+backend-basics/lab/app/backend/.phpunit.result.cache

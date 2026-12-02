@@ -9,7 +9,7 @@ Each lesson has **Jenny**, a narrated instructor who explains every step while t
 |---|---|---|---|
 | Data Structures & Algorithms | 1–10 | [Weeks 1–10](dsa/01-introduction/): lists, stacks and queues, analysis, every sort, heaps and binary search trees, in tested C++ with Jenny animating each step | ✅ Available |
 | How Nummo Works (applied fintech) | 1–14 | [All 14 lessons](nummo/): a working payments app, from click to database | ✅ Available |
-| Backend Basics | 1–5 | [Weeks 1–5](backend-basics/01-how-the-web-works/): HTTP, PHP and the three layers, PDO, services and a REST API, on a PHP + MySQL lab in Docker | ✅ Available |
+| Backend Basics | 1–10 | [Weeks 1–10](backend-basics/01-how-the-web-works/): HTTP, PHP and the three layers, PDO, services, a REST API, OpenAPI and an external API, JWT login, roles and ownership, PHPUnit tests and an Ajax front end, on a PHP + MySQL lab in Docker | ✅ Available |
 | Intro to dB | 1–13 | [All 13 lessons](intro-db/): data, modeling, types, design, DDL, DCL/constraints/indexes, CRUD, joins, set operators and functions, aggregates, subqueries, window functions, transactions, on a real MySQL | ✅ Available |
 | Web Basics | 1–9 | [All 9 weeks](web-basics/): servers and git, HTML, forms, HTML5, CSS, Bootstrap, Tailwind and JavaScript, each with a Jenny animation checked against real Chrome, on an Apache lab in Docker | ✅ Available |
 | Data Structures & Algorithms | 11–14 | Balanced and red-black trees, graphs | Planned |

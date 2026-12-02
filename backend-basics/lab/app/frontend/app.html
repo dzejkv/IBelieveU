@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shelfie</title>
+<!-- Week 10: one page that stays loaded. Only JSON travels; JavaScript redraws the parts that changed. -->
+<style>
+  :root { --ink: #1d2433; --muted: #5b6475; --line: #d9dee8; --brand: #2f5bd3; --bad: #b42318; --bg: #f6f7fb; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+  header { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; padding: .75rem 1rem; background: #fff; border-bottom: 1px solid var(--line); }
+  h1 { font-size: 1.25rem; margin: 0; } h2 { font-size: 1.05rem; margin: 1.25rem 0 .5rem; }
+  main { max-width: 760px; margin: 0 auto; padding: 0 1rem 2rem; }
+  form, .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: .75rem 1rem; }
+  form { display: grid; gap: .5rem; max-width: 360px; margin-top: 1.5rem; }
+  input { font: inherit; padding: .5rem .6rem; border: 1px solid var(--line); border-radius: 8px; width: 100%; }
+  button { font: inherit; padding: .4rem .8rem; border-radius: 8px; border: 1px solid var(--brand); background: var(--brand); color: #fff; cursor: pointer; }
+  button.secondary { background: #fff; color: var(--brand); } button.danger { border-color: var(--bad); background: #fff; color: var(--bad); }
+  button:disabled { opacity: .5; cursor: default; }
+  ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
+  .card { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; }
+  .muted { color: var(--muted); font-size: .9rem; }
+  #toast { position: fixed; left: 1rem; right: 1rem; bottom: 1rem; max-width: 480px; margin: 0 auto; padding: .6rem 1rem; border-radius: 8px; background: var(--ink); color: #fff; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Shelfie</h1>
+  <div id="who" hidden><span id="who-name"></span> <button class="secondary" id="logout" type="button">Log out</button></div>
+</header>
+<main>
+  <form id="login-form">
+    <h2>Log in</h2>
+    <label>Email <input name="email" type="email" autocomplete="username" required></label>
+    <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+    <button type="submit">Log in</button>
+    <p class="muted">Lab accounts: lejla, omar, sara (members) and vedran (librarian) @shelfie.test, test-only password <code>shelfie-lab-pass</code>.</p>
+  </form>
+  <section id="library" hidden>
+    <h2>Books</h2>
+    <input id="search" type="search" placeholder="Filter by title (no request: filters the list already loaded)" aria-label="Filter books">
+    <ul id="book-list"></ul>
+    <h2 id="loans-title">My loans</h2>
+    <ul id="loan-list"></ul>
+  </section>
+</main>
+<div id="toast" role="status" hidden></div>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/rest-client.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

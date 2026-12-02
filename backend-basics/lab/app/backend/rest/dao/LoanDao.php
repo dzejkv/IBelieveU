@@ -16,6 +16,11 @@ class LoanDao extends BaseDao
         return $this->row(self::WITH_NAMES . ' WHERE l.id = :id', ['id' => $id]);
     }
 
+    public function findAllNamed(): array
+    {
+        return $this->rows(self::WITH_NAMES . ' ORDER BY l.id');
+    }
+
     public function findByMember(int $memberId): array
     {
         return $this->rows(self::WITH_NAMES . ' WHERE l.member_id = :member ORDER BY l.borrowed_on', ['member' => $memberId]);
