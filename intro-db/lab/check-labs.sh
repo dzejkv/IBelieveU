@@ -248,9 +248,10 @@ check "lesson 1: RANK 4, DENSE_RANK 3" "$(val "SELECT CONCAT(r, '/', d) FROM (SE
 check "lesson 2 vs lesson 1: +2.50" "$(val "SELECT diff FROM (SELECT id, price - LAG(price) OVER (ORDER BY starts_at) AS diff $D) x WHERE id = 2")" "2.50"
 
 echo "13 Transactions"; reset
-# --force keeps going after an error, like a client that does not stop; results and errors are read separately.
-out_f() { docker exec -i introdb-lab mysql -uroot -plab-only-password --default-character-set=utf8mb4 --force -N -B harmony -e "$1" 2>/dev/null; }
-err_f() { docker exec -i introdb-lab mysql -uroot -plab-only-password --default-character-set=utf8mb4 --force -N -B harmony -e "$1" 2>&1 >/dev/null | sed '/Using a password/d' | sed -E 's/^ERROR ([0-9]+).*/ERROR \1/'; }
+# --force keeps going after an error, like an open prompt does (it only works with the SQL on stdin, not with -e);
+# results and errors are read separately.
+out_f() { echo "$1" | docker exec -i introdb-lab mysql -uroot -plab-only-password --default-character-set=utf8mb4 --force -N -B harmony 2>/dev/null; }
+err_f() { echo "$1" | docker exec -i introdb-lab mysql -uroot -plab-only-password --default-character-set=utf8mb4 --force -N -B harmony 2>&1 >/dev/null | sed '/Using a password/d' | sed -E 's/^ERROR ([0-9]+).*/ERROR \1/'; }
 W13="CREATE TABLE wallets (student_id INT UNSIGNED PRIMARY KEY, balance DECIMAL(6,2) NOT NULL, CONSTRAINT wallets_students_fk FOREIGN KEY (student_id) REFERENCES students (id), CONSTRAINT wallets_not_negative CHECK (balance >= 0)) ENGINE=InnoDB; INSERT INTO wallets VALUES (1, 50.00), (3, 10.00)"
 FRESH="UPDATE wallets SET balance = 50.00 WHERE student_id = 1; UPDATE wallets SET balance = 10.00 WHERE student_id = 3; UPDATE lessons SET status = 'booked' WHERE id IN (9, 10)"
 BAL="SELECT balance FROM wallets WHERE student_id = 1"
