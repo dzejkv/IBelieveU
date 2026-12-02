@@ -684,8 +684,54 @@ const week13 = {
   },
 };
 
+// ---------- Week 14 ----------
+// Revision: the same three questions (group, compare with my group, rank in my group) for any grouping column.
+const w14 = setup('harmony', harmony('lessons', ['id', 'student_id', 'teacher_id', 'instrument_id', 'price']));
+const GROUP_COLS = ['teacher_id', 'student_id', 'instrument_id'];
+const pickCol = (v, then) => inRange(v, 1, 3, () => then(GROUP_COLS[v - 1]), 'a column: 1 teacher, 2 student, 3 instrument');
+const perGroup = by => ({ table: 'lessons', by, aggs: [{ fn: 'count', as: 'lessons' }, { fn: 'avg', col: 'price', as: 'avg_price' }] });
+const aboveGroup = by => ({ kind: 'correlated', outer: { table: 'lessons', col: 'price', select: ['id', by, 'price'] }, inner: { table: 'lessons', col: 'price', by } });
+const rankIn = by => ({ table: 'lessons', select: ['id', by, 'price'], fn: 'rank', partition: by, order: { col: 'price', desc: true }, as: 'rank_in_group' });
+const week14 = {
+  engine: lessonEngine({
+    look: () => say('All ten lessons. Pick a column (1 teacher, 2 student, 3 instrument) and ask the three classic exam questions about its groups.'),
+    groupBy: v => pickCol(v, by => ['group', perGroup(by)]),   // playground names must not reuse engine op names
+    aboveGroup: v => pickCol(v, by => ['subquery', aboveGroup(by)]),
+    rankInGroup: v => pickCol(v, by => ['window', rankIn(by)]),
+  }),
+  segments: [
+    { id: 'order', title: 'One query, thirteen weeks', setup: w14,
+      say: ['Most exam questions are one SELECT that uses several weeks at once.', 'Read it in the order MySQL does: FROM and JOIN, WHERE, GROUP BY, HAVING, the window functions, SELECT, then ORDER BY and LIMIT.'],
+      beginner: ['Before writing anything, say the question as "for every …, show …, only when …". Each part maps to a clause.'] },
+    { id: 'group', title: 'For every instrument…', setup: w14,
+      say: ['"For every instrument, how many lessons and what average price?" For every means GROUP BY.'],
+      run: { op: 'group', args: [perGroup('instrument_id')] },
+      after: ['Four groups. Piano is cheapest on average, 18.75; Drums has a single lesson at 25.00.'] },
+    { id: 'above', title: '…compared with its own group', setup: w14,
+      say: ['"Which lessons cost more than the average of their instrument?" Each lesson needs its own group\'s average: a correlated subquery.'],
+      run: { op: 'subquery', args: [aboveGroup('instrument_id')] },
+      after: ['Lessons 1, 2, 7, 9 and 10. The Drums lesson equals its own average, and equal is not more.'] },
+    { id: 'rank', title: '…ranked inside its group', setup: w14,
+      say: ['"Rank the lessons of each instrument by price." Keep every row and number it inside its group: a window function.'],
+      run: { op: 'window', args: [rankIn('instrument_id')] },
+      after: ['Ties share a rank: both 25.00 guitar lessons are first, the 18.75 one is third. Same groups, three different tools.'] },
+  ],
+  playground: {
+    intro: 'Choose the grouping column with the number (1 teacher_id, 2 student_id, 3 instrument_id), then ask each question. Predict the answer before you press.',
+    kinds: [{ label: 'Lessons', setup: w14, start: 'look' }],
+    fields: [{ name: 'value', label: 'Group by (1–3)', value: 3 }],
+    buttons: [{ op: 'groupBy', label: 'GROUP BY: count and average', args: 'value' }, { op: 'aboveGroup', label: 'Above my group\'s average', args: 'value' }, { op: 'rankInGroup', label: 'RANK inside my group', args: 'value' }],
+  },
+  predict: {
+    setup: w14, run: { op: 'subquery', args: [aboveGroup('instrument_id')] }, pauseAtLine: 2,
+    question: 'Each lesson is compared with the average price of its own instrument. Lesson 5 is the only Drums lesson, at 25.00. Will it be in the result?',
+    options: ['Yes, 25.00 is a high price', 'No, its group average is also 25.00, and 25.00 > 25.00 is false', 'Error: a group of one has no average'], answer: 1,
+    why: 'A group of one row has that row\'s value as its average. The test is strictly greater than, so lesson 5 is left out. Observed: 1, 2, 7, 9, 10.',
+  },
+};
+
 export const visuals = {
   'intro-db-01': week1, 'intro-db-02': week2, 'intro-db-03': week3, 'intro-db-04': week4,
   'intro-db-05': week5, 'intro-db-06': week6, 'intro-db-07': week7, 'intro-db-08': week8,
-  'intro-db-09': week9, 'intro-db-10': week10, 'intro-db-11': week11, 'intro-db-12': week12, 'intro-db-13': week13,
+  'intro-db-09': week9, 'intro-db-10': week10, 'intro-db-11': week11, 'intro-db-12': week12, 'intro-db-13': week13, 'intro-db-14': week14,
 };
