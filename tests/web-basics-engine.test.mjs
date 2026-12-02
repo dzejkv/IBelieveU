@@ -124,17 +124,20 @@ test('Week 9: every scenario ends with the values, result and sharing Chrome sho
   assert.deepEqual(copy.slice(0, 2), [['order', '→ #1'], ['copy', '→ #1']], 'one object, two arrows');
 });
 
-test('every operation runs on its kind, points only at real pseudocode lines, and keeps narration short', () => {
+test('every operation runs on its kind (for several inputs), points only at real pseudocode lines, keeps narration short and fits the playground', () => {
   for (const [kind, ops] of Object.entries(OPS)) {
     for (const [op, def] of Object.entries(ops)) {
-      const r = run(op, create({ kind }), [1]);
-      assert.ok(r.steps.length > 0, `${kind}.${op} has steps`);
-      for (const st of r.steps) {
-        assert.ok(st.line >= 0 && st.line < def.pseudocode.length, `${kind}.${op} line ${st.line}`);
-        assert.ok(st.text.length < 220, st.text);
-        assert.ok(st.state.view, `${kind}.${op} step has a view`);
+      for (const arg of [0, 1, 2, 3]) {
+        const r = run(op, create({ kind }), [arg]);
+        assert.ok(r.steps.length > 0, `${kind}.${op} has steps`);
+        for (const st of r.steps) {
+          assert.ok(st.line >= 0 && st.line < def.pseudocode.length, `${kind}.${op} line ${st.line}`);
+          assert.ok(st.text.length < 220, st.text);
+          assert.ok(st.state.view, `${kind}.${op} step has a view`);
+        }
+        assert.ok(Array.isArray(toArray(r.state)));
+        assert.ok(toArray(r.state).length <= 7, `${kind}.${op} stays under the playground's cap of 7`);
       }
-      assert.ok(Array.isArray(toArray(r.state)));
     }
   }
 });

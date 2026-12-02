@@ -247,7 +247,8 @@ export function create(setup = {}) {
 
 // What the stage currently reports (its output lines), for Jenny's context. Nothing here grows with user
 // input the way a linked list does, so the playground's size cap never has a reason to stop an operation.
-export const toArray = s => [...(s.out || [])];
+// Echoed console input ('> code', Weeks 8–9) is left out: a 5-line scenario would otherwise pass the cap of 7.
+export const toArray = s => (s.out || []).filter(l => !l.startsWith('> '));
 
 // ---------- operations ----------
 // title, the inputs it reads, the rule worth remembering (shown as "why"), and the pseudocode its steps point at
