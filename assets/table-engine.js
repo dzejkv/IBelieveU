@@ -649,6 +649,65 @@ const OPS = {
     r.complexity = { time: `${t.rows.length} rows`, space: `1 new column`, why: 'The first true WHEN wins: order the branches from the most specific.' };
     return r;
   },
+
+  // Week 10: WHERE filters rows, GROUP BY makes one group per value of `by` (or one group for the whole
+  // table), the aggregates collapse each group to one row, and HAVING filters those rows.
+  // aggs: [{ fn: count|sum|avg|min|max, col, as }] (count without col is COUNT(*)); having: { as, cmp, value }.
+  group(state, { table, by, aggs, where = [], having }) {
+    const t = tableOf(state, table);
+    const aggSql = a => `${a.fn.toUpperCase()}(${a.col || '*'})${a.as ? ` AS ${a.as}` : ''}`;
+    const name = a => a.as || `${a.fn.toUpperCase()}(${a.col || '*'})`;
+    const sql = [`SELECT ${[...(by ? [by] : []), ...aggs.map(aggSql)].join(', ')}`, `FROM ${table}`];
+    if (where.length) sql.push(whereSql(where));
+    if (by) sql.push(`GROUP BY ${by}`);
+    if (having) sql.push(`HAVING ${having.as} ${having.cmp} ${having.value}`);
+    sql[sql.length - 1] += ';';
+    const L = { where: 2, group: by ? sql.findIndex(s => s.startsWith('GROUP BY')) : 0, having: sql.length - 1 };
+    const r = recorder(state, 'group', by ? `GROUP BY ${by}` : aggs.map(name).join(', '), sql);
+    const scale = col => { const m = /decimal\(\d+,(\d+)\)/.exec(t.cols.find(c => c.name === col)?.type || ''); return m ? +m[1] : 0; };
+    const calc = (a, rows) => {
+      if (a.fn === 'count') return rows.filter(x => !a.col || x[a.col] !== null).length;
+      const vals = rows.map(x => x[a.col]).filter(v => v !== null);
+      if (!vals.length) return null;
+      const s = scale(a.col), units = vals.reduce((n, v) => n + Math.round(Number(v) * 10 ** s), 0);
+      if (a.fn === 'sum') return s ? (units / 10 ** s).toFixed(s) : units;
+      if (a.fn === 'avg') return (units / 10 ** s / vals.length).toFixed(s + 4);   // MySQL: AVG keeps 4 more decimals
+      return vals.reduce((m, v) => ((a.fn === 'min' ? Number(v) < Number(m) : Number(v) > Number(m)) ? v : m));
+    };
+    const kept = t.rows.map((row, i) => [row, i]).filter(([row]) => matches(t, row, where).ok);
+    if (where.length) r.step(`WHERE runs first, on single rows: ${kept.length} of ${t.rows.length} rows pass.`, L.where, { rows: { [table]: Object.fromEntries(t.rows.map((row, i) => [i, kept.some(([, k]) => k === i) ? 'match' : 'skip'])) } });
+    const groups = [];
+    for (const [row, i] of kept) {
+      const key = by ? row[by] : '*';
+      let g = groups.find(x => x.key === key);
+      if (!g) groups.push(g = { key, rows: [], idx: [] });
+      g.rows.push(row);
+      g.idx.push(i);
+    }
+    if (by) groups.sort((a, b) => (typeof a.key === 'number' ? a.key - b.key : COLLATIONS.utf8mb4_0900_ai_ci.compare(a.key, b.key)));
+    const cols = [...(by ? [by] : []), ...aggs.map(name)], out = [], om = {};
+    for (const g of groups) {
+      const row = { ...(by ? { [by]: g.key } : {}), ...Object.fromEntries(aggs.map(a => [name(a), calc(a, g.rows)])) };
+      out.push(row);
+      om[out.length - 1] = 'new';
+      state.output = { title: 'Groups', cols, rows: out.map(x => ({ ...x })) };
+      r.step(`${by ? `${by} = ${q(g.key)}: ` : 'No GROUP BY, so every row is in one group: '}${plural(g.rows.length, 'row')} collapse into one: ${aggs.map(a => `${name(a)} = ${row[name(a)]}`).join(', ')}.`, L.group, { rows: { [table]: Object.fromEntries(g.idx.map(i => [i, 'match'])) }, out: { ...om } });
+      om[out.length - 1] = 'match';
+    }
+    let result = out;
+    if (having) {
+      const ok = row => test({ cols: [] }, row, { col: having.as, cmp: having.cmp, value: having.value }).ok;
+      const marks = Object.fromEntries(out.map((row, k) => [k, ok(row) ? 'match' : 'skip']));
+      result = out.filter(ok);
+      r.step(`HAVING runs on the groups, after the aggregates: ${result.length} of ${out.length} have ${having.as} ${having.cmp} ${having.value}.`, L.having, { out: marks });
+      state.output = { title: 'Result', cols, rows: result.map(x => ({ ...x })) };
+    }
+    r.result = result;
+    r.step(`${plural(result.length, 'row')} from ${t.rows.length}: one per ${by ? 'group' : 'table'}.`, sql.length - 1, { out: Object.fromEntries(result.map((_, k) => [k, 'match'])) });
+    r.message = `${plural(result.length, 'row')}.`;
+    r.complexity = { time: `${t.rows.length} rows read`, space: plural(result.length, 'group'), why: 'Many rows in, one row per group out.' };
+    return r;
+  },
 };
 
 export const operations = Object.keys(OPS);

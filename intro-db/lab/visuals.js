@@ -458,8 +458,53 @@ const week9 = {
   },
 };
 
+// ---------- Week 10 ----------
+const w10 = setup('harmony', harmony('lessons', ['id', 'teacher_id', 'minutes', 'price', 'status']));
+const done = [{ col: 'status', cmp: '=', value: 'done' }];
+const perTeacher = (value = 50) => ({ table: 'lessons', by: 'teacher_id', aggs: [{ fn: 'count', as: 'lessons' }, { fn: 'sum', col: 'price', as: 'earned' }], where: done, ...(value !== null ? { having: { as: 'earned', cmp: '>', value } } : {}) });
+const week10 = {
+  engine: lessonEngine({
+    look: () => say('The ten lessons. Aggregate functions turn many rows into one value; GROUP BY does it once per group.'),
+    whole: () => ['group', { table: 'lessons', aggs: [{ fn: 'count' }, { fn: 'sum', col: 'price' }, { fn: 'avg', col: 'price' }, { fn: 'min', col: 'price' }, { fn: 'max', col: 'price' }] }],
+    byStatus: () => ['group', { table: 'lessons', by: 'status', aggs: [{ fn: 'count', as: 'lessons' }, { fn: 'sum', col: 'minutes', as: 'minutes' }] }],
+    byTeacher: () => ['group', perTeacher(null)],
+    having: v => inRange(v, 0, 200, () => ['group', perTeacher(v)], 'an amount'),
+  }),
+  segments: [
+    { id: 'collapse', title: 'Many rows, one value', setup: w10,
+      say: ['How many lessons are there, what do they add up to, and what does one cost on average?'],
+      run: { op: 'group', args: [{ table: 'lessons', aggs: [{ fn: 'count' }, { fn: 'sum', col: 'price' }, { fn: 'avg', col: 'price' }] }] },
+      after: ['Ten rows went in, one row came out: 10 lessons, 218.63 in total, 21.863 on average. MySQL keeps four extra decimals in an average.'],
+      beginner: ['An aggregate is like the total line under a column in a spreadsheet.'] },
+    { id: 'group', title: 'GROUP BY: one row per group', setup: w10,
+      say: ['Now the same per teacher, counting only finished lessons. WHERE removes the other rows first.'],
+      run: { op: 'group', args: [perTeacher(null)] },
+      after: ['Three groups, one row each. Lejla earned 52.50, Damir 68.75, Sara 28.50.'] },
+    { id: 'having', title: 'HAVING filters groups', setup: w10,
+      say: ['Which teachers earned more than 50? That is a question about a group, so it goes in HAVING, not WHERE.'],
+      run: { op: 'group', args: [perTeacher(50)] },
+      after: ['Two teachers. WHERE filters rows before grouping; HAVING filters the groups after. An aggregate in WHERE is an error.'] },
+    { id: 'status', title: 'Grouping by a text column', setup: w10,
+      say: ['Any column can define the groups. Here: how many lessons, and minutes, per status?'],
+      run: { op: 'group', args: [{ table: 'lessons', by: 'status', aggs: [{ fn: 'count', as: 'lessons' }, { fn: 'sum', col: 'minutes', as: 'minutes' }] }] },
+      after: ['Two booked, one cancelled, seven done. Every column in the SELECT is either grouped or inside an aggregate.'] },
+  ],
+  playground: {
+    intro: 'Collapse the whole table, group by status or teacher, or change the amount in HAVING and watch which teachers survive.',
+    kinds: [{ label: 'Lessons', setup: w10, start: 'look' }],
+    fields: [{ name: 'value', label: 'HAVING earned >', value: 50 }],
+    buttons: [{ op: 'whole', label: 'Whole table' }, { op: 'byStatus', label: 'GROUP BY status' }, { op: 'byTeacher', label: 'Done, per teacher' }, { op: 'having', label: 'HAVING earned >', args: 'value' }],
+  },
+  predict: {
+    setup: w10, run: { op: 'group', args: [perTeacher(50)] }, pauseAtLine: 3,
+    question: 'Lejla\'s group (3 done lessons, 52.50) is formed. Sara has one done lesson at 28.50. Will Sara\'s group survive HAVING earned > 50?',
+    options: ['Yes, every teacher gets a row', 'No, HAVING drops her group', 'Error: HAVING needs a WHERE'], answer: 1,
+    why: 'HAVING tests each group after the sums are made. 28.50 is not more than 50, so Sara\'s row is removed; Lejla (52.50) and Damir (68.75) stay.',
+  },
+};
+
 export const visuals = {
   'intro-db-01': week1, 'intro-db-02': week2, 'intro-db-03': week3, 'intro-db-04': week4,
   'intro-db-05': week5, 'intro-db-06': week6, 'intro-db-07': week7, 'intro-db-08': week8,
-  'intro-db-09': week9,
+  'intro-db-09': week9, 'intro-db-10': week10,
 };

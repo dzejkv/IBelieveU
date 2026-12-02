@@ -196,6 +196,22 @@ val "INSERT INTO students (first_name, last_name, email, birth_date, city) VALUE
 check "COALESCE on the LEFT JOIN: no lessons" "$(val "SELECT COALESCE(l.status, 'no lessons') FROM students s LEFT JOIN lessons l ON s.id = l.student_id WHERE s.id = 7")" "no lessons"
 check "FULL OUTER JOIN via UNION: 11 rows" "$(val 'SELECT COUNT(*) FROM (SELECT s.first_name, l.id FROM students s LEFT JOIN lessons l ON s.id = l.student_id UNION SELECT s.first_name, l.id FROM students s RIGHT JOIN lessons l ON s.id = l.student_id) x')" "11"
 
+echo "10 Aggregate functions"; reset
+check "whole table: 10, 218.63, 21.863000, 15.00, 28.50" "$(val 'SELECT COUNT(*), SUM(price), AVG(price), MIN(price), MAX(price) FROM lessons' | tr '\t' ' ')" "10 218.63 21.863000 15.00 28.50"
+check "done: 149.75, 21.392857" "$(val "SELECT SUM(price), AVG(price) FROM lessons WHERE status = 'done'" | tr '\t' ' ')" "149.75 21.392857"
+check "done per teacher" "$(val "SELECT CONCAT(teacher_id, ':', COUNT(*), ':', SUM(price)) FROM lessons WHERE status = 'done' GROUP BY teacher_id ORDER BY teacher_id" | joined)" "1:3:52.50,2:3:68.75,3:1:28.50"
+check "average per teacher, done" "$(val "SELECT AVG(price) FROM lessons WHERE status = 'done' GROUP BY teacher_id ORDER BY teacher_id" | joined)" "17.500000,22.916667,28.500000"
+check "HAVING > 50: teachers 1, 2" "$(val "SELECT teacher_id FROM lessons WHERE status = 'done' GROUP BY teacher_id HAVING SUM(price) > 50 ORDER BY teacher_id" | joined)" "1,2"
+check "by name, HAVING, ORDER BY earned DESC" "$(val "SELECT CONCAT(t.full_name, ' ', COUNT(*), ' ', SUM(l.price)) FROM lessons l JOIN teachers t ON t.id = l.teacher_id WHERE l.status = 'done' GROUP BY t.id, t.full_name HAVING SUM(l.price) > 50 ORDER BY SUM(l.price) DESC" | joined)" "Damir Kovač 3 68.75,Lejla Hodžić 3 52.50"
+check "aggregate in WHERE -> 1111" "$(val 'SELECT teacher_id FROM lessons WHERE SUM(price) > 50 GROUP BY teacher_id')" "ERROR 1111"
+check "ungrouped column -> 1055" "$(val 'SELECT teacher_id, student_id, COUNT(*) FROM lessons GROUP BY teacher_id')" "ERROR 1055"
+check "per status: count, minutes" "$(val "SELECT CONCAT(status, ' ', COUNT(*), ' ', SUM(minutes)) FROM lessons GROUP BY status ORDER BY CONCAT(status)" | joined)" "booked 2 105,cancelled 1 45,done 7 330"
+check "minutes per student, top 3" "$(val "SELECT CONCAT(s.first_name, ' ', SUM(l.minutes)) FROM lessons l JOIN students s ON s.id = l.student_id GROUP BY s.id, s.first_name ORDER BY SUM(l.minutes) DESC, s.id LIMIT 3" | joined)" "Amar 135,Ena 90,Kenan 90"
+check "COUNT(DISTINCT teacher_id): 3" "$(val 'SELECT COUNT(DISTINCT teacher_id) FROM lessons')" "3"
+check "students per city, GROUP_CONCAT" "$(val "SELECT CONCAT(city, ' ', COUNT(*), ' ', GROUP_CONCAT(first_name ORDER BY first_name)) FROM students GROUP BY city ORDER BY city" | joined)" "Mostar 1 Ena,Sarajevo 3 Amar,Kenan,Mirza,Tuzla 1 Lana,Zenica 1 Nina"
+val "INSERT INTO students (first_name, last_name, email, birth_date, city) VALUES ('Tarik', 'Mehić', 'tarik@mail.test', '2013-05-05', 'Bihać')" >/dev/null
+check "Tarik: COUNT(*) 1, COUNT(l.id) 0" "$(val 'SELECT COUNT(*), COUNT(l.id) FROM students s LEFT JOIN lessons l ON s.id = l.student_id WHERE s.id = 7 GROUP BY s.id' | tr '\t' ' ')" "1 0"
+
 reset
 echo; echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

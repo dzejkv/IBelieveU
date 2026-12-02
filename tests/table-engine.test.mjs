@@ -184,6 +184,16 @@ test('set operators and CASE match the lab', () => {
   assert.equal(band([...whens].reverse()), 'standard,standard,short,standard,standard,short,standard,short,standard,standard');
 });
 
+test('aggregates, GROUP BY and HAVING match the lab', () => {
+  const s = db(harmony('lessons'));
+  assert.deepEqual(run('group', s, [{ table: 'lessons', aggs: [{ fn: 'count' }, { fn: 'sum', col: 'price' }, { fn: 'avg', col: 'price' }, { fn: 'min', col: 'price' }, { fn: 'max', col: 'price' }] }]).result,
+    [{ 'COUNT(*)': 10, 'SUM(price)': '218.63', 'AVG(price)': '21.863000', 'MIN(price)': '15.00', 'MAX(price)': '28.50' }]);
+  const per = having => run('group', s, [{ table: 'lessons', by: 'teacher_id', aggs: [{ fn: 'count', as: 'n' }, { fn: 'sum', col: 'price', as: 'earned' }], where: [{ col: 'status', cmp: '=', value: 'done' }], having }]).result.map(x => `${x.teacher_id}:${x.n}:${x.earned}`);
+  assert.deepEqual(per(), ['1:3:52.50', '2:3:68.75', '3:1:28.50']);
+  assert.deepEqual(per({ as: 'earned', cmp: '>', value: 50 }), ['1:3:52.50', '2:3:68.75']);
+  assert.deepEqual(run('group', s, [{ table: 'lessons', by: 'status', aggs: [{ fn: 'count', as: 'n' }, { fn: 'sum', col: 'minutes', as: 'm' }] }]).result.map(x => `${x.status}:${x.n}:${x.m}`), ['booked:2:105', 'cancelled:1:45', 'done:7:330']);
+});
+
 test('every step is a snapshot and has text', () => {
   const r = run('where', db(harmony('students')), [{ table: 'students', conds: [{ col: 'city', cmp: '=', value: 'Sarajevo' }] }]);
   assert.ok(r.steps.every(s => s.text && s.state.kind === 'db'));
