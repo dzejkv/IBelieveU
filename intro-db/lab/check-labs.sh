@@ -212,6 +212,24 @@ check "students per city, GROUP_CONCAT" "$(val "SELECT CONCAT(city, ' ', COUNT(*
 val "INSERT INTO students (first_name, last_name, email, birth_date, city) VALUES ('Tarik', 'Mehić', 'tarik@mail.test', '2013-05-05', 'Bihać')" >/dev/null
 check "Tarik: COUNT(*) 1, COUNT(l.id) 0" "$(val 'SELECT COUNT(*), COUNT(l.id) FROM students s LEFT JOIN lessons l ON s.id = l.student_id WHERE s.id = 7 GROUP BY s.id' | tr '\t' ' ')" "1 0"
 
+echo "11 Subqueries"; reset
+val "INSERT INTO students (first_name, last_name, email, birth_date, city) VALUES ('Tarik', 'Mehić', 'tarik@mail.test', '2013-05-05', 'Bihać')" >/dev/null
+check "AVG(price) = 21.863000" "$(val 'SELECT AVG(price) FROM lessons')" "21.863000"
+check "above the average: 6 rows" "$(val 'SELECT id FROM lessons WHERE price > (SELECT AVG(price) FROM lessons) ORDER BY id' | joined)" "1,2,5,7,9,10"
+check "= with a list -> 1242" "$(val "SELECT first_name FROM students WHERE id = (SELECT student_id FROM lessons WHERE status = 'booked')")" "ERROR 1242"
+check "IN booked: Amar, Kenan" "$(val "SELECT first_name FROM students WHERE id IN (SELECT student_id FROM lessons WHERE status = 'booked') ORDER BY id" | joined)" "Amar,Kenan"
+check "same as a join" "$(val "SELECT DISTINCT s.first_name FROM students s JOIN lessons l ON l.student_id = s.id WHERE l.status = 'booked' ORDER BY s.first_name" | joined)" "Amar,Kenan"
+check "NOT EXISTS: Tarik" "$(val 'SELECT first_name FROM students o WHERE NOT EXISTS (SELECT 1 FROM lessons i WHERE i.student_id = o.id)')" "Tarik"
+check "EXISTS: 6 students" "$(val 'SELECT COUNT(*) FROM students o WHERE EXISTS (SELECT 1 FROM lessons i WHERE i.student_id = o.id)')" "6"
+check "NOT IN without NULL: Tarik" "$(val 'SELECT first_name FROM students WHERE id NOT IN (SELECT student_id FROM lessons)')" "Tarik"
+check "NOT IN with a NULL: 0 rows" "$(val 'SELECT COUNT(*) FROM students WHERE id NOT IN (SELECT student_id FROM lessons UNION SELECT NULL)')" "0"
+check "correlated: above own teacher's done average" "$(val "SELECT id FROM lessons o WHERE o.status = 'done' AND o.price > (SELECT AVG(i.price) FROM lessons i WHERE i.teacher_id = o.teacher_id AND i.status = 'done') ORDER BY id" | joined)" "1,2,5"
+check "< ALL of Damir: 3, 8" "$(val 'SELECT id FROM lessons WHERE price < ALL (SELECT price FROM lessons WHERE teacher_id = 2) ORDER BY id' | joined)" "3,8"
+check "> ANY of Damir: 7" "$(val 'SELECT COUNT(*) FROM lessons WHERE price > ANY (SELECT price FROM lessons WHERE teacher_id = 2)')" "7"
+check "derived table: 1.6667 lessons per student" "$(val 'SELECT AVG(n) FROM (SELECT student_id, COUNT(*) AS n FROM lessons GROUP BY student_id) AS per_student')" "1.6667"
+check "teachers with a booked lesson" "$(val "SELECT full_name FROM teachers WHERE id IN (SELECT teacher_id FROM lessons WHERE status = 'booked') ORDER BY full_name" | joined)" "Damir Kovač,Lejla Hodžić"
+check "most expensive lesson by subquery" "$(val 'SELECT CONCAT(id, " ", price) FROM lessons WHERE price = (SELECT MAX(price) FROM lessons)')" "7 28.50"
+
 reset
 echo; echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

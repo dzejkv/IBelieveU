@@ -708,6 +708,65 @@ const OPS = {
     r.complexity = { time: `${t.rows.length} rows read`, space: plural(result.length, 'group'), why: 'Many rows in, one row per group out.' };
     return r;
   },
+
+  // Week 11: a query inside a query. kind:
+  //  scalar      outer.col cmp (SELECT AVG(inner.col) FROM inner.table [WHERE inner.conds])      inner runs once
+  //  in / notIn  outer.col [NOT] IN (SELECT inner.col FROM inner.table WHERE inner.conds)       inner runs once
+  //  all         outer.col cmp ALL (SELECT inner.col …)                                          inner runs once
+  //  exists / notExists   [NOT] EXISTS (SELECT 1 FROM inner.table WHERE inner.col = outer.col …)  once per outer row
+  //  correlated  outer.col cmp (SELECT AVG(inner.col) … WHERE inner.by = outer row's inner.by)   once per outer row
+  subquery(state, { kind, outer, inner, cmp = '>' }) {
+    const O = tableOf(state, outer.table), I = tableOf(state, inner.table);
+    const scale = col => { const m = /decimal\(\d+,(\d+)\)/.exec(I.cols.find(c => c.name === col)?.type || ''); return m ? +m[1] : 0; };
+    const avg = rows => { const s = scale(inner.col); const u = rows.reduce((n, x) => n + Math.round(Number(x[inner.col]) * 10 ** s), 0); return (u / 10 ** s / rows.length).toFixed(s + 4); };
+    const iw = extra => whereSql([...(extra || []), ...(inner.conds || [])].length ? [...(extra || []), ...(inner.conds || [])] : []);
+    const innerRows = (extra = []) => I.rows.map((row, i) => [row, i]).filter(([row]) => matches(I, row, [...extra, ...(inner.conds || [])]).ok);
+    const word = { scalar: cmp, in: 'IN', notIn: 'NOT IN', all: `${cmp} ALL`, exists: 'EXISTS', notExists: 'NOT EXISTS', correlated: cmp }[kind];
+    const corr = kind === 'exists' || kind === 'notExists' || kind === 'correlated';
+    const innerSql = kind === 'exists' || kind === 'notExists' ? `SELECT 1 FROM ${inner.table} i WHERE i.${inner.col} = o.${outer.col}${(inner.conds || []).map(c => ` AND i.${condSql(c)}`).join('')}`
+      : kind === 'correlated' ? `SELECT AVG(i.${inner.col}) FROM ${inner.table} i WHERE i.${inner.by} = o.${inner.by}${(inner.conds || []).map(c => ` AND i.${condSql(c)}`).join('')}`
+      : `SELECT ${kind === 'scalar' ? `AVG(${inner.col})` : inner.col} FROM ${inner.table} ${iw()}`.trim();
+    const sql = [`SELECT ${outer.select.join(', ')} FROM ${outer.table}${corr ? ' o' : ''}`, `WHERE ${(outer.conds || []).map(c => `${corr ? 'o.' : ''}${condSql(c)} AND `).join('')}${kind.endsWith('xists') ? '' : `${corr ? 'o.' : ''}${outer.col} `}${word} (`, `  ${innerSql}`, ');'];
+    const r = recorder(state, 'subquery', `${word} (subquery)`, sql);
+    const out = [], om = {}, marks = {};
+    const keep = (row, i) => { out.push(Object.fromEntries(outer.select.map(c => [c, row[c]]))); om[out.length - 1] = 'new'; marks[i] = 'match'; state.output = { title: 'Result', cols: outer.select, rows: out.map(x => ({ ...x })) }; };
+    const outerRows = O.rows.map((row, i) => [row, i]).filter(([row]) => matches(O, row, outer.conds || []).ok);
+    let list, value;
+    if (!corr) {
+      const rows = innerRows();
+      if (kind === 'scalar') { value = avg(rows.map(([x]) => x)); r.step(`The inner query runs first, once: AVG(${inner.col}) = ${value}. The outer query now compares with that one number.`, 2, { rows: { [inner.table]: Object.fromEntries(rows.map(([, i]) => [i, 'parent'])) } }); }
+      else { list = rows.map(([x]) => x[inner.col]); r.step(`The inner query runs first, once, and returns a list: ${list.join(', ')}.`, 2, { rows: { [inner.table]: Object.fromEntries(rows.map(([, i]) => [i, 'parent'])) } }); }
+    } else r.step(`This subquery mentions o.${kind === 'correlated' ? inner.by : outer.col} from the outer row, so it cannot run on its own: it runs again for every outer row.`, 2, {});
+    for (const [row, i] of outerRows) {
+      let ok, why;
+      if (kind === 'scalar') { ok = test(O, row, { col: outer.col, cmp, value }).ok; why = `${row[outer.col]} ${cmp} ${value}?`; }
+      else if (kind === 'in' || kind === 'notIn') { const hit = list.some(v => eq(v, row[outer.col])); ok = kind === 'in' ? hit : !hit; why = `${outer.col} ${row[outer.col]} is ${hit ? '' : 'not '}in the list.`; }
+      else if (kind === 'all') { ok = list.every(v => test(O, row, { col: outer.col, cmp, value: v }).ok); why = `${row[outer.col]} ${cmp} every one of ${list.join(', ')}?`; }
+      else if (kind === 'correlated') {
+        const rows = innerRows([{ col: inner.by, cmp: '=', value: row[inner.by] }]);
+        value = avg(rows.map(([x]) => x));
+        ok = test(O, row, { col: outer.col, cmp, value }).ok;
+        why = `the inner query runs for ${inner.by} = ${row[inner.by]}: AVG = ${value}. ${row[outer.col]} ${cmp} ${value}?`;
+        r.step(`${label(row)}: ${why} ${ok ? 'Yes, keep it.' : 'No.'}`, 2, { rows: { [outer.table]: { ...marks, [i]: 'scan' }, ...(inner.table !== outer.table ? { [inner.table]: Object.fromEntries(rows.map(([, k]) => [k, 'parent'])) } : {}) }, out: { ...om } });
+        if (ok) keep(row, i); else marks[i] = 'skip';
+        continue;
+      } else {
+        const rows = innerRows([{ col: inner.col, cmp: '=', value: row[outer.col] }]);
+        ok = kind === 'exists' ? rows.length > 0 : rows.length === 0;
+        why = rows.length ? `${inner.table} ${rows.map(([x]) => x.id).join(', ')} match, so EXISTS is true.` : `no ${inner.table} row matches, so EXISTS is false.`;
+        r.step(`${row.first_name || label(row)}: ${why} ${ok ? 'Keep.' : 'Skip.'}`, 2, { rows: { [outer.table]: { ...marks, [i]: 'scan' }, [inner.table]: Object.fromEntries(rows.map(([, k]) => [k, 'parent'])) }, out: { ...om } });
+        if (ok) keep(row, i); else marks[i] = 'skip';
+        continue;
+      }
+      r.step(`${row.first_name || label(row)}: ${why} ${ok ? 'Keep.' : 'Skip.'}`, 1, { rows: { [outer.table]: { ...marks, [i]: 'scan' } }, out: { ...om } });
+      if (ok) keep(row, i); else marks[i] = 'skip';
+    }
+    r.result = out;
+    r.step(`${plural(out.length, 'row')}. The inner query ran ${corr ? `${outerRows.length} times, once per outer row` : 'once'}.`, 3, { rows: { [outer.table]: { ...marks } }, out: Object.fromEntries(out.map((_, k) => [k, 'match'])) });
+    r.message = `${plural(out.length, 'row')}.`;
+    r.complexity = { time: corr ? `inner query × ${outerRows.length}` : 'inner query × 1', space: plural(out.length, 'row'), why: corr ? 'Correlated: it depends on the outer row.' : 'Not correlated: runs once.' };
+    return r;
+  },
 };
 
 export const operations = Object.keys(OPS);

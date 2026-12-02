@@ -503,8 +503,66 @@ const week10 = {
   },
 };
 
+// ---------- Week 11 ----------
+const w11 = setup('harmony', withTarik(['id', 'first_name']), harmony('lessons', ['id', 'student_id', 'teacher_id', 'price', 'status']));
+const LP = { table: 'lessons', col: 'price', select: ['id', 'price'] };
+const SID = { table: 'students', col: 'id', select: ['first_name'] };
+const doneOnly = [{ col: 'status', cmp: '=', value: 'done' }];
+const aboveAvg = { kind: 'scalar', outer: LP, inner: { table: 'lessons', col: 'price' } };
+const bookedIn = { kind: 'in', outer: SID, inner: { table: 'lessons', col: 'student_id', conds: [booked] } };
+const noLessons = { kind: 'notExists', outer: SID, inner: { table: 'lessons', col: 'student_id' } };
+const aboveTeacher = { kind: 'correlated', outer: { ...LP, conds: doneOnly }, inner: { table: 'lessons', col: 'price', by: 'teacher_id', conds: doneOnly } };
+const cheaperThanAll = t => ({ kind: 'all', cmp: '<', outer: LP, inner: { table: 'lessons', col: 'price', conds: [{ col: 'teacher_id', cmp: '=', value: t }] } });
+const week11 = {
+  engine: lessonEngine({
+    look: () => say('Students (with Tarik) and lessons. Ask questions whose answer needs another question first.'),
+    aboveAvg: () => ['subquery', aboveAvg],
+    bookedIn: () => ['subquery', bookedIn],
+    noLessons: () => ['subquery', noLessons],
+    hasLessons: () => ['subquery', { ...noLessons, kind: 'exists' }],
+    aboveTeacher: () => ['subquery', aboveTeacher],
+    cheaperThanAll: v => inRange(v, 1, 3, () => ['subquery', cheaperThanAll(v)], 'a teacher'),
+  }),
+  segments: [
+    { id: 'inner-first', title: 'Inner first, outer second', setup: w11,
+      say: ['Which lessons cost more than the average lesson? You need the average before you can compare.', 'A subquery in brackets answers the inner question first.'],
+      run: { op: 'subquery', args: [aboveAvg] },
+      after: ['The average is 21.863. Six lessons cost more. Lesson 4, at 21.38, just misses.'],
+      beginner: ['It is like asking a friend for the class average, then checking your own mark against it.'] },
+    { id: 'in', title: 'A list: IN', setup: w11,
+      say: ['Which students have a booked lesson? The inner query returns a list of ids, so compare with IN, not =.'],
+      run: { op: 'subquery', args: [bookedIn] },
+      after: ['Amar and Kenan. With = MySQL would refuse, because the subquery returns more than one row.'] },
+    { id: 'not-exists', title: 'NOT EXISTS: nothing found', setup: w11,
+      say: ['Who has no lessons at all? NOT EXISTS asks, for each student, whether the inner query finds anything.'],
+      run: { op: 'subquery', args: [noLessons] },
+      after: ['Only Tarik. The inner query ran once per student, seven times: that is a correlated subquery.'] },
+    { id: 'correlated', title: 'Compared with your own group', setup: w11,
+      say: ['Which finished lessons cost more than the average of the same teacher\'s finished lessons?'],
+      run: { op: 'subquery', args: [aboveTeacher] },
+      after: ['Lessons 1, 2 and 5. Each lesson was compared with its own teacher\'s average, recomputed for every row.'] },
+    { id: 'all', title: 'ALL: beat every value', setup: w11,
+      say: ['Which lessons are cheaper than every one of Damir\'s lessons?'],
+      run: { op: 'subquery', args: [cheaperThanAll(2)] },
+      after: ['Damir\'s cheapest is 18.75, so only the two 15.00 lessons, 3 and 8, are cheaper than all of them.'] },
+  ],
+  playground: {
+    intro: 'Run each kind of subquery and count how often the inner query runs: once for a plain subquery, once per row for a correlated one.',
+    kinds: [{ label: 'Students and lessons', setup: w11, start: 'look' }],
+    fields: [{ name: 'value', label: 'Teacher (1–3)', value: 2 }],
+    buttons: [{ op: 'aboveAvg', label: 'Above the average' }, { op: 'bookedIn', label: 'IN: booked students' }, { op: 'hasLessons', label: 'EXISTS' }, { op: 'noLessons', label: 'NOT EXISTS' },
+      { op: 'aboveTeacher', label: 'Correlated: above own teacher' }, { op: 'cheaperThanAll', label: '< ALL of teacher', args: 'value' }],
+  },
+  predict: {
+    setup: w11, run: { op: 'subquery', args: [noLessons] }, pauseAtLine: 2,
+    question: 'NOT EXISTS (SELECT 1 FROM lessons i WHERE i.student_id = o.id) is about to start. There are 7 students. How many times will the inner query run?',
+    options: ['Once, like any subquery', '7 times, once per student', '10 times, once per lesson'], answer: 1,
+    why: 'The inner query uses o.id from the outer row, so it is correlated: it has to run again for every student. Seven runs, and only Tarik\'s finds nothing.',
+  },
+};
+
 export const visuals = {
   'intro-db-01': week1, 'intro-db-02': week2, 'intro-db-03': week3, 'intro-db-04': week4,
   'intro-db-05': week5, 'intro-db-06': week6, 'intro-db-07': week7, 'intro-db-08': week8,
-  'intro-db-09': week9, 'intro-db-10': week10,
+  'intro-db-09': week9, 'intro-db-10': week10, 'intro-db-11': week11,
 };

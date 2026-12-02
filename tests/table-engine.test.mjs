@@ -194,6 +194,19 @@ test('aggregates, GROUP BY and HAVING match the lab', () => {
   assert.deepEqual(run('group', s, [{ table: 'lessons', by: 'status', aggs: [{ fn: 'count', as: 'n' }, { fn: 'sum', col: 'minutes', as: 'm' }] }]).result.map(x => `${x.status}:${x.n}:${x.m}`), ['booked:2:105', 'cancelled:1:45', 'done:7:330']);
 });
 
+test('subqueries: scalar, IN, NOT EXISTS, correlated and ALL match the lab', () => {
+  const s = db(plusTarik(), harmony('lessons'));
+  const sub = a => run('subquery', s, [a]).result.map(x => x.id ?? x.first_name);
+  const LP = { table: 'lessons', col: 'price', select: ['id', 'price'] }, SID = { table: 'students', col: 'id', select: ['first_name'] };
+  const doneOnly = [{ col: 'status', cmp: '=', value: 'done' }];
+  assert.deepEqual(sub({ kind: 'scalar', outer: LP, inner: { table: 'lessons', col: 'price' } }), [1, 2, 5, 7, 9, 10]);
+  assert.deepEqual(sub({ kind: 'in', outer: SID, inner: { table: 'lessons', col: 'student_id', conds: [{ col: 'status', cmp: '=', value: 'booked' }] } }), ['Amar', 'Kenan']);
+  assert.deepEqual(sub({ kind: 'notExists', outer: SID, inner: { table: 'lessons', col: 'student_id' } }), ['Tarik']);
+  assert.equal(sub({ kind: 'exists', outer: SID, inner: { table: 'lessons', col: 'student_id' } }).length, 6);
+  assert.deepEqual(sub({ kind: 'correlated', outer: { ...LP, conds: doneOnly }, inner: { table: 'lessons', col: 'price', by: 'teacher_id', conds: doneOnly } }), [1, 2, 5]);
+  assert.deepEqual(sub({ kind: 'all', cmp: '<', outer: LP, inner: { table: 'lessons', col: 'price', conds: [{ col: 'teacher_id', cmp: '=', value: 2 }] } }), [3, 8]);
+});
+
 test('every step is a snapshot and has text', () => {
   const r = run('where', db(harmony('students')), [{ table: 'students', conds: [{ col: 'city', cmp: '=', value: 'Sarajevo' }] }]);
   assert.ok(r.steps.every(s => s.text && s.state.kind === 'db'));
