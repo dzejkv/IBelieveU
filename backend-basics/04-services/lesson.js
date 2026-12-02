@@ -1,5 +1,5 @@
 // Week 4 of "Backend Basics". Every result here was observed in the lab (backend-basics/lab/check-labs.sh, section 04).
-import { PREREQS } from '../lab/prereqs.js';
+import { prereqs } from '../lab/prereqs.js';
 
 export default {
   id: 'backend-basics-04', course: 'backend-basics', notes: 'notes.md',
@@ -88,7 +88,7 @@ $service->borrow(['member_id' => 1, 'book_id' => 1]);   // throws Conflict, save
     ],
   },
   lab: {
-    prerequisites: PREREQS,
+    prerequisites: prereqs(4),
     start: { head: ['Member', 'Open loans'], rows: [['Lejla', '2 (Dune, Matilda): at the limit'], ['Omar', '0 (returned The Hobbit)'], ['Sara', '1 (Coraline, due 2026-11-03)'], ['Vedran', '0']] },
     steps: [
       { actor: 'You', do: 'Before running `try-services.php`, write the status you expect next to each of its 15 attempts.', predict: 'Which attempts end in 409 rather than 400?' },

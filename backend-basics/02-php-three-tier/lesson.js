@@ -1,5 +1,5 @@
 // Week 2 of "Backend Basics". Every result here was observed in the lab (backend-basics/lab/check-labs.sh, section 02).
-import { PREREQS } from '../lab/prereqs.js';
+import { prereqs } from '../lab/prereqs.js';
 
 export default {
   id: 'backend-basics-02', course: 'backend-basics', notes: 'notes.md',
@@ -72,7 +72,7 @@ lateFee("10"): TypeError
     ],
   },
   lab: {
-    prerequisites: PREREQS,
+    prerequisites: prereqs(2),
     start: { head: ['File', 'What it does'], rows: [['`week2/counter.php`', 'counts visits two ways'], ['`week2/compare.php`', 'six comparisons, `==` and `===`'], ['`week2/late-fee.php`', 'the late fee for six cases, then JSON']] },
     steps: [
       { actor: 'You', do: 'Before running `compare.php`, write down true or false for each `==`.', predict: 'How many of the six `==` comparisons are true?' },

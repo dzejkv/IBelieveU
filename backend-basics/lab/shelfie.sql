@@ -9,6 +9,8 @@ CREATE TABLE members (
   name      VARCHAR(80)  NOT NULL,
   email     VARCHAR(120) NOT NULL,
   joined_on DATE         NOT NULL,
+  password_hash VARCHAR(255) NULL,                                 -- Week 7: NULL = joined at the desk, cannot log in
+  role      ENUM('member', 'librarian') NOT NULL DEFAULT 'member', -- Week 8
   CONSTRAINT members_email_uq UNIQUE (email)
 ) ENGINE=InnoDB;
 
@@ -31,11 +33,13 @@ CREATE TABLE loans (
   CONSTRAINT loans_books_fk   FOREIGN KEY (book_id)   REFERENCES books (id)
 ) ENGINE=InnoDB;
 
-INSERT INTO members (name, email, joined_on) VALUES
-  ('Lejla Hadžić',  'lejla@shelfie.test',  '2026-09-01'),
-  ('Omar Kurtović', 'omar@shelfie.test',   '2026-09-14'),
-  ('Sara Jukić',    'sara@shelfie.test',   '2026-10-02'),
-  ('Vedran Marić',  'vedran@shelfie.test', '2026-11-10');
+-- TEST-ONLY lab accounts: every seeded member's password is shelfie-lab-pass (never use it anywhere real).
+-- Four bcrypt hashes of the same password, all different: each has its own random salt inside it.
+INSERT INTO members (name, email, joined_on, password_hash, role) VALUES
+  ('Lejla Hadžić',  'lejla@shelfie.test',  '2026-09-01', '$2y$12$DsW8XOiea89sZZuCNIivCui6UQNxtX/RwdoaCetO9qjKpXU1pjIs.', 'member'),
+  ('Omar Kurtović', 'omar@shelfie.test',   '2026-09-14', '$2y$12$qj5v18AvzzTLXeE5UOANNenfERbjZiZnHObNvHAt7iIMVMVr8Wi.W', 'member'),
+  ('Sara Jukić',    'sara@shelfie.test',   '2026-10-02', '$2y$12$CHsgl9q.hJUdjwGVLezwhOXMiwMABWnsHmclFc6cYgB/HPPAiDpKW', 'member'),
+  ('Vedran Marić',  'vedran@shelfie.test', '2026-11-10', '$2y$12$RiAOnHw22GLc2gW.m32g4uP3h3U5QnHkvreVCg0UppLPAK.hUJIVW', 'librarian');
 
 INSERT INTO books (title, author, year, on_loan) VALUES
   ('Dune',             'Frank Herbert',              1965, 1),

@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../../utils/Validator.php';
 require_once __DIR__ . '/../../utils/clock.php';
 require_once __DIR__ . '/../../utils/fees.php';
+require_once __DIR__ . '/../../utils/Roles.php';
 require_once __DIR__ . '/../dao/MemberDao.php';
 require_once __DIR__ . '/../dao/BookDao.php';
 require_once __DIR__ . '/../dao/LoanDao.php';
@@ -22,8 +23,17 @@ class LoanService
         return $this->loans->findById($id) ?? throw new NotFound("Loan $id not found");
     }
 
-    public function borrow(array $data): array
+    /** Week 8: same URL, different data. A librarian sees every loan, a member only their own. */
+    public function list(?array $actor = null): array
     {
+        return $actor === null || $actor['role'] === Roles::LIBRARIAN ? $this->loans->findAllNamed() : $this->loans->findByMember((int) $actor['id']);
+    }
+
+    public function borrow(array $data, ?array $actor = null): array
+    {
+        if ($actor !== null && $actor['role'] !== Roles::LIBRARIAN) {
+            $data['member_id'] = $actor['id'];   // Week 8: a member always borrows for themselves; overwrite, do not trust the body
+        }
         $memberId = Validator::id($data['member_id'] ?? null, 'member_id');
         $bookId = Validator::id($data['book_id'] ?? null, 'book_id');
 
@@ -50,9 +60,10 @@ class LoanService
     }
 
     /** Returns the loan with the late fee the member owes (0 within the grace days). */
-    public function giveBack(int $id): array
+    public function giveBack(int $id, ?array $actor = null): array
     {
         $loan = $this->get($id);
+        requireOwner($loan['member_id'], $actor, 'You can only return your own loans');
         if ($loan['returned_on'] !== null) {
             throw new Conflict("Loan $id was already returned on {$loan['returned_on']}");
         }

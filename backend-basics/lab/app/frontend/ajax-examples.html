@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shelfie · four ways to send one request</title>
+<!-- Week 10: the same GET /books four times. Log in on app.html first (the token is in localStorage),
+     open DevTools → Network, and click v1 to v4: same request, same answer, less code each time. -->
+<style>body { font: 16px/1.5 system-ui, sans-serif; margin: 1rem; } pre { white-space: pre-wrap; background: #f4f5f8; padding: .5rem; }</style>
+</head>
+<body>
+<h1>GET /books, four ways</h1>
+<p><button id="v1">v1 XMLHttpRequest</button> <button id="v2">v2 fetch()</button> <button id="v3">v3 $.ajax</button> <button id="v4">v4 RestClient</button></p>
+<pre id="out">Log in on app.html first, then click a button.</pre>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/rest-client.js"></script>
+<script>
+  const show = (version, status, data) =>
+    $('#out').text(`${version}: ${status}, ${Array.isArray(data) ? data.length + ' books' : JSON.stringify(data)}`);
+
+  $('#v1').on('click', () => {                       // v1: the original browser API (2000s)
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', '/books');
+    xhr.setRequestHeader('Authorization', 'Bearer ' + Auth.getToken());
+    xhr.onload = () => show('v1', xhr.status, JSON.parse(xhr.responseText));
+    xhr.send();
+  });
+
+  $('#v2').on('click', () => {                       // v2: fetch() and Promises, no library
+    fetch('/books', { headers: { Authorization: 'Bearer ' + Auth.getToken() } })
+      .then(response => response.json().then(data => show('v2', response.status, data)));   // a 401 is NOT a rejected Promise
+  });
+
+  $('#v3').on('click', () => {                       // v3: jQuery
+    $.ajax({
+      url: '/books', type: 'GET', dataType: 'json',
+      beforeSend: xhr => xhr.setRequestHeader('Authorization', 'Bearer ' + Auth.getToken()),
+      success: (books, text, xhr) => show('v3', xhr.status, books),
+      error: xhr => show('v3', xhr.status, xhr.responseJSON),
+    });
+  });
+
+  $('#v4').on('click', () => RestClient.get('books', books => show('v4', 200, books)));   // v4: written once in js/rest-client.js
+</script>
+</body>
+</html>

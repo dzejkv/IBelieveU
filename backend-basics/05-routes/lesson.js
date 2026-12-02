@@ -1,5 +1,5 @@
 // Week 5 of "Backend Basics". Every result here was observed in the lab (backend-basics/lab/check-labs.sh, section 05).
-import { PREREQS } from '../lab/prereqs.js';
+import { prereqs } from '../lab/prereqs.js';
 
 export default {
   id: 'backend-basics-05', course: 'backend-basics', notes: 'notes.md',
@@ -75,7 +75,7 @@ RewriteRule ^(.*)$ index.php [QSA,L]` },
     ],
   },
   lab: {
-    prerequisites: [...PREREQS, 'Postman, or `curl` in a terminal.'],
+    prerequisites: prereqs(5, 'Postman, or `curl` in a terminal.'),
     start: { head: ['Book', 'State'], rows: [['1 Dune, 3 Matilda, 5 Coraline', 'on loan'], ['2 The Hobbit', 'on the shelf, lent before (loan history)'], ['4 The Little Prince', 'on the shelf'], ['6 Frankenstein', 'on the shelf, never lent']] },
     steps: [
       { actor: 'You', do: 'Send `DELETE /books/2`, `DELETE /books/3` and `DELETE /books/6`.', predict: 'Write the status of each before you send it.' },

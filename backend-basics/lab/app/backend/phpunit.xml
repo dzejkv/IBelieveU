@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Week 9: two suites. unit runs anywhere in under a second; api needs the running lab (server + MySQL). -->
+<phpunit bootstrap="tests/bootstrap.php" colors="true">
+  <testsuites>
+    <testsuite name="unit">
+      <directory>tests/unit</directory>
+    </testsuite>
+    <testsuite name="api">
+      <directory>tests/api</directory>
+    </testsuite>
+  </testsuites>
+</phpunit>

@@ -2,10 +2,15 @@
 require_once __DIR__ . '/../../utils/Validator.php';
 require_once __DIR__ . '/../dao/BookDao.php';
 require_once __DIR__ . '/../dao/LoanDao.php';
+require_once __DIR__ . '/CatalogueService.php';
 
 class BookService
 {
-    public function __construct(private BookDao $books = new BookDao(), private LoanDao $loans = new LoanDao()) {}
+    public function __construct(
+        private BookDao $books = new BookDao(),
+        private LoanDao $loans = new LoanDao(),
+        private CatalogueService $catalogue = new CatalogueService(),
+    ) {}
 
     public function list(?string $search = null, bool $availableOnly = false): array
     {
@@ -31,5 +36,13 @@ class BookService
             throw new Conflict("{$book['title']} has loan history and cannot be deleted");
         }
         $this->books->delete($id);
+    }
+
+    /** Week 6: what the shared catalogue knows about the book. 404 for our missing book, 503 when the catalogue fails. */
+    public function catalogue(int $id): array
+    {
+        $book = $this->get($id);
+        $entry = $this->catalogue->lookup($book['title']);
+        return ['book_id' => $id, 'title' => $book['title'], 'found' => $entry !== null] + ($entry ?? []);
     }
 }

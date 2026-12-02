@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../../utils/Validator.php';
 require_once __DIR__ . '/../../utils/clock.php';
+require_once __DIR__ . '/../../utils/Roles.php';
 require_once __DIR__ . '/../dao/MemberDao.php';
 require_once __DIR__ . '/../dao/LoanDao.php';
 
@@ -25,8 +26,9 @@ class MemberService
         return $this->get($id);
     }
 
-    public function loans(int $id): array
+    public function loans(int $id, ?array $actor = null): array
     {
+        requireOwner($id, $actor, 'You can only see your own loans');   // Week 8: before the lookup, so it reveals nothing
         $this->get($id);   // 404 for an unknown member, [] for a member without loans
         return $this->loans->findByMember($id);
     }

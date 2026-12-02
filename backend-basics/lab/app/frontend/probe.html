@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>probe</title>
+<!-- Used by check-labs.sh (headless Chrome): runs the Week 10 scenarios with the real RestClient and writes one
+     line per result into #out. Not part of the app; reset the lab before opening it. -->
+</head>
+<body>
+<pre id="out"></pre>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/rest-client.js"></script>
+<script>
+  const lines = [];
+  const log = s => { lines.push(s); document.getElementById('out').textContent = lines.join('\n'); };
+  const notes = [];
+  document.addEventListener('shelfie:notify', e => notes.push(e.detail.message));
+  // RestClient with Promises, so the scenarios can run one after another
+  const call = (method, url, data) => new Promise(done =>
+    RestClient.request(method, url, data, body => done({ ok: true, body }), (message, status) => done({ ok: false, status, message })));
+  const login = who => call('POST', 'auth/login', { email: `${who}@shelfie.test`, password: 'shelfie-lab-pass' }).then(r => Auth.saveToken(r.body.token));
+
+  (async () => {
+    localStorage.clear();
+    const order = [];
+    order.push('A'); const pending = call('GET', 'books').then(() => order.push('B')); order.push('C');
+    await pending; log('order: ' + order.join(' '));
+
+    let r = await call('GET', 'books');
+    log(`no token: ${r.status} ${r.message}`);
+    r = await call('POST', 'auth/login', { email: 'lejla@shelfie.test', password: 'wrong' });
+    log(`wrong password: ${r.status} ${r.message}, token saved: ${Auth.getToken() !== null}`);
+
+    await login('lejla');
+    log(`member from token: ${Auth.member().name} (${Auth.member().role})`);
+    r = await call('GET', 'books'); log(`books: ${r.body.length}`);
+    r = await call('DELETE', 'books/6'); log(`member deletes: ${r.status} ${r.message}`);
+    r = await call('POST', 'loans', { book_id: 4 }); log(`third loan: ${r.status} ${r.message}`);
+
+    await login('omar');
+    r = await call('POST', 'loans', { book_id: 2 }); log(`omar borrows: ${r.body.book}, due ${r.body.due_on}`);
+    r = await call('GET', 'loans'); log(`omar's loans: ${r.body.map(l => l.book).join(', ')}`);
+
+    const [h, p, s] = Auth.getToken().split('.');
+    Auth.saveToken([h, btoa(JSON.stringify({ member: { id: 2, name: 'Omar', role: 'librarian' }, exp: 4102444800 })).replace(/=+$/, ''), s].join('.'));
+    notes.length = 0;
+    await new Promise(done => { RestClient.get('books', done); setTimeout(done, 1500); });
+    log(`changed token: notice "${notes[0]}", token removed: ${Auth.getToken() === null}`);
+
+    await login('sara');
+    const wrongHeader = await new Promise(done => $.ajax({ url: '/books', dataType: 'json',
+      headers: { Authentication: 'Bearer ' + Auth.getToken() }, complete: x => done({ status: x.status, error: x.responseJSON.error }) }));   // a jqXHR is a thenable, so pass plain values; the header is called Authorization
+    log(`header named Authentication: ${wrongHeader.status} ${wrongHeader.error}`);
+    document.title = 'done';
+  })().catch(e => { log('probe error: ' + (e.stack || JSON.stringify(e))); document.title = 'done'; });
+</script>
+</body>
+</html>
