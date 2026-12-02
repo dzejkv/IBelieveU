@@ -207,6 +207,19 @@ test('subqueries: scalar, IN, NOT EXISTS, correlated and ALL match the lab', () 
   assert.deepEqual(sub({ kind: 'all', cmp: '<', outer: LP, inner: { table: 'lessons', col: 'price', conds: [{ col: 'teacher_id', cmp: '=', value: 2 }] } }), [3, 8]);
 });
 
+test('window functions: running totals, ranks, LAG and the two frames match the lab', () => {
+  const s = db(harmony('lessons'));
+  const w = a => run('window', s, [{ table: 'lessons', where: [{ col: 'status', cmp: '=', value: 'done' }], select: ['id'], as: 'v', ...a }]).result.map(x => `${x.id}:${x.v}`).join(' ');
+  assert.equal(w({ fn: 'sum', col: 'price', order: { col: 'starts_at' } }), '1:22.50 2:47.50 3:62.50 5:87.50 6:106.25 7:134.75 8:149.75');
+  assert.equal(w({ fn: 'rank', partition: 'teacher_id', order: { col: 'price', desc: true } }), '1:1 3:2 8:2 2:1 5:1 6:3 7:1');
+  assert.equal(w({ fn: 'dense_rank', partition: 'teacher_id', order: { col: 'price', desc: true } }), '1:1 3:2 8:2 2:1 5:1 6:2 7:1');
+  assert.equal(w({ fn: 'row_number', partition: 'teacher_id', order: { col: 'price', desc: true, then: 'id' } }), '1:1 3:2 8:3 2:1 5:2 6:3 7:1');
+  assert.equal(w({ fn: 'lag', col: 'price', order: { col: 'starts_at' } }), '1:null 2:22.50 3:25.00 5:15.00 6:25.00 7:18.75 8:28.50');
+  assert.equal(w({ fn: 'sum', col: 'price', order: { col: 'price' } }), '3:30.00 8:30.00 6:48.75 1:71.25 2:121.25 5:121.25 7:149.75');
+  assert.equal(w({ fn: 'sum', col: 'price', order: { col: 'price', then: 'id' }, frame: 'rows' }), '3:15.00 8:30.00 6:48.75 1:71.25 2:96.25 5:121.25 7:149.75');
+  assert.equal(w({ fn: 'sum', col: 'price', partition: 'teacher_id' }), '1:52.50 3:52.50 8:52.50 2:68.75 5:68.75 6:68.75 7:28.50');
+});
+
 test('every step is a snapshot and has text', () => {
   const r = run('where', db(harmony('students')), [{ table: 'students', conds: [{ col: 'city', cmp: '=', value: 'Sarajevo' }] }]);
   assert.ok(r.steps.every(s => s.text && s.state.kind === 'db'));

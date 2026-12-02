@@ -230,6 +230,23 @@ check "derived table: 1.6667 lessons per student" "$(val 'SELECT AVG(n) FROM (SE
 check "teachers with a booked lesson" "$(val "SELECT full_name FROM teachers WHERE id IN (SELECT teacher_id FROM lessons WHERE status = 'booked') ORDER BY full_name" | joined)" "Damir Kovač,Lejla Hodžić"
 check "most expensive lesson by subquery" "$(val 'SELECT CONCAT(id, " ", price) FROM lessons WHERE price = (SELECT MAX(price) FROM lessons)')" "7 28.50"
 
+echo "12 Window functions"; reset
+D="FROM lessons WHERE status = 'done'"
+check "teacher total on every row: 7 rows" "$(val "SELECT CONCAT(id, ':', SUM(price) OVER (PARTITION BY teacher_id)) $D ORDER BY id" | joined)" "1:52.50,2:68.75,3:52.50,5:68.75,6:68.75,7:28.50,8:52.50"
+check "running total by date" "$(val "SELECT SUM(price) OVER (ORDER BY starts_at) $D ORDER BY starts_at" | joined)" "22.50,47.50,62.50,87.50,106.25,134.75,149.75"
+check "RANK / DENSE_RANK per teacher" "$(val "SELECT CONCAT(id, ':', RANK() OVER w, '/', DENSE_RANK() OVER w) $D WINDOW w AS (PARTITION BY teacher_id ORDER BY price DESC) ORDER BY teacher_id, price DESC, id" | joined)" "1:1/1,3:2/2,8:2/2,2:1/1,5:1/1,6:3/2,7:1/1"
+check "ROW_NUMBER with tie-breaker" "$(val "SELECT CONCAT(id, ':', ROW_NUMBER() OVER (PARTITION BY teacher_id ORDER BY price DESC, id)) $D ORDER BY teacher_id, price DESC, id" | joined)" "1:1,3:2,8:3,2:1,5:2,6:3,7:1"
+check "LAG(price) by date" "$(val "SELECT IFNULL(LAG(price) OVER (ORDER BY starts_at), 'NULL') $D ORDER BY starts_at" | joined)" "NULL,22.50,25.00,15.00,25.00,18.75,28.50"
+check "by price, default RANGE frame" "$(val "SELECT CONCAT(id, ':', SUM(price) OVER (ORDER BY price)) $D ORDER BY price, id" | joined)" "3:30.00,8:30.00,6:48.75,1:71.25,2:121.25,5:121.25,7:149.75"
+check "by price, ROWS frame" "$(val "SELECT CONCAT(id, ':', SUM(price) OVER (ORDER BY price, id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)) $D ORDER BY price, id" | joined)" "3:15.00,8:30.00,6:48.75,1:71.25,2:96.25,5:121.25,7:149.75"
+check "window function in WHERE -> 3593" "$(val 'SELECT id FROM lessons WHERE RANK() OVER (ORDER BY price) = 1')" "ERROR 3593"
+check "top lesson per teacher" "$(val "SELECT id FROM (SELECT id, ROW_NUMBER() OVER (PARTITION BY teacher_id ORDER BY price DESC, id) AS rn $D) AS ranked WHERE rn = 1 ORDER BY id" | joined)" "1,2,7"
+check "share of Damir's total" "$(val "SELECT CONCAT(id, ':', ROUND(100 * price / SUM(price) OVER (PARTITION BY teacher_id), 1)) $D AND teacher_id = 2 ORDER BY id" | joined)" "2:36.4,5:36.4,6:27.3"
+check "Amar's lessons numbered" "$(val "SELECT CONCAT(id, ':', ROW_NUMBER() OVER (PARTITION BY student_id ORDER BY starts_at)) FROM lessons WHERE student_id = 1 ORDER BY starts_at" | joined)" "1:1,4:2,9:3"
+check "Lejla's running total" "$(val "SELECT SUM(price) OVER (PARTITION BY teacher_id ORDER BY starts_at) $D AND teacher_id = 1 ORDER BY starts_at" | joined)" "22.50,37.50,52.50"
+check "lesson 1: RANK 4, DENSE_RANK 3" "$(val "SELECT CONCAT(r, '/', d) FROM (SELECT id, RANK() OVER (ORDER BY price DESC) r, DENSE_RANK() OVER (ORDER BY price DESC) d $D) x WHERE id = 1")" "4/3"
+check "lesson 2 vs lesson 1: +2.50" "$(val "SELECT diff FROM (SELECT id, price - LAG(price) OVER (ORDER BY starts_at) AS diff $D) x WHERE id = 2")" "2.50"
+
 reset
 echo; echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

@@ -767,6 +767,62 @@ const OPS = {
     r.complexity = { time: corr ? `inner query × ${outerRows.length}` : 'inner query × 1', space: plural(out.length, 'row'), why: corr ? 'Correlated: it depends on the outer row.' : 'Not correlated: runs once.' };
     return r;
   },
+
+  // Week 12: a window function. Unlike GROUP BY, every row stays; each one gets a value computed over its
+  // window: the rows of its partition, in the window's order, limited by the frame.
+  // fn: row_number | rank | dense_rank | sum | lag; order: { col, desc, then }; frame: 'rows' (ROWS … CURRENT ROW),
+  // otherwise MySQL's default RANGE frame (all peers with the same order value count as the current row).
+  window(state, { table, where = [], partition, order, fn, col, as, frame, select }) {
+    const t = tableOf(state, table);
+    const over = [partition && `PARTITION BY ${partition}`, order && `ORDER BY ${order.col}${order.desc ? ' DESC' : ''}${order.then ? `, ${order.then}` : ''}`, frame === 'rows' && 'ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW'].filter(Boolean).join(' ');
+    const sql = [`SELECT ${select.join(', ')},`, `  ${fn.toUpperCase()}(${col && fn !== 'rank' && fn !== 'dense_rank' && fn !== 'row_number' ? col : ''}) OVER (${over}) AS ${as}`, `FROM ${table}${where.length ? ` ${whereSql(where)}` : ''};`];
+    const r = recorder(state, 'window', `${fn.toUpperCase()}() OVER (…)`, sql);
+    const scale = c => { const m = /decimal\(\d+,(\d+)\)/.exec(t.cols.find(x => x.name === c)?.type || ''); return m ? +m[1] : 0; };
+    const s = scale(col), units = v => Math.round(Number(v) * 10 ** s), fmt = u => (s ? (u / 10 ** s).toFixed(s) : u);
+    const kept = t.rows.map((row, i) => [row, i]).filter(([row]) => matches(t, row, where).ok);
+    if (where.length) r.step(`WHERE runs first: ${kept.length} of ${t.rows.length} rows. Window functions only see these.`, 2, { rows: { [table]: Object.fromEntries(t.rows.map((_, i) => [i, kept.some(([, k]) => k === i) ? 'match' : 'skip'])) } });
+    const key = row => (order ? row[order.col] : null);
+    const cmpRows = (a, b) => {
+      if (!order) return 0;
+      const num = x => (typeof x === 'number' || /^-?\d+(\.\d+)?$/.test(x));
+      const d = num(a[order.col]) ? Number(a[order.col]) - Number(b[order.col]) : String(a[order.col]).localeCompare(String(b[order.col]));
+      return (order.desc ? -d : d) || (order.then ? a[order.then] - b[order.then] : 0);
+    };
+    const parts = [];
+    for (const [row, i] of kept) { const k = partition ? row[partition] : '*'; let p = parts.find(x => x.k === k); if (!p) parts.push(p = { k, rows: [] }); p.rows.push([row, i]); }
+    parts.sort((a, b) => (a.k > b.k ? 1 : a.k < b.k ? -1 : 0));
+    const cols = [...select, as], out = [], om = {};
+    if (!partition) r.step(`No PARTITION BY: the window is all ${kept.length} rows${order ? `, in ORDER BY ${order.col} order` : ''}.`, 1, {});
+    for (const p of parts) {
+      p.rows.sort(([a], [b]) => cmpRows(a, b));
+      if (partition) r.step(`Partition ${partition} = ${q(p.k)}: ${plural(p.rows.length, 'row')}${order ? `, sorted by ${order.col}${order.desc ? ' DESC' : ''}` : ''}. The numbering starts again here.`, 1, { rows: { [table]: Object.fromEntries(p.rows.map(([, i]) => [i, 'parent'])) } });
+      p.rows.forEach(([row, i], k) => {
+        const peers = p.rows.filter(([x]) => key(x) === key(row));
+        const firstPeer = p.rows.findIndex(([x]) => key(x) === key(row));
+        const lastPeer = firstPeer + peers.length - 1;
+        let v, why;
+        if (fn === 'row_number') { v = k + 1; why = `position ${v} in its window`; }
+        else if (fn === 'rank') { v = firstPeer + 1; why = peers.length > 1 ? `ties with ${peers.length - 1} other row${peers.length > 2 ? 's' : ''}, so it shares rank ${v}${k > firstPeer ? ', and the next rank will skip' : ''}` : `rank ${v}`; }
+        else if (fn === 'dense_rank') { v = new Set(p.rows.slice(0, k + 1).map(([x]) => key(x))).size; why = `${v} different ${order.col} value${v > 1 ? 's' : ''} so far, no gaps`; }
+        else if (fn === 'lag') { v = k ? p.rows[k - 1][0][col] : null; why = k ? `the previous row's ${col}` : 'there is no previous row, so NULL'; }
+        else {
+          const upto = !order ? p.rows.length - 1 : frame === 'rows' ? k : lastPeer;
+          v = fmt(p.rows.slice(0, upto + 1).reduce((n, [x]) => n + units(x[col]), 0));
+          why = !order ? `the whole partition, the same for every row in it` : frame === 'rows' ? `rows 1 to ${k + 1} of the window` : `rows 1 to ${upto + 1}${upto > k ? `: the RANGE frame also takes the ${upto - k} later row${upto - k > 1 ? 's' : ''} with the same ${order.col}` : ''}`;
+        }
+        out.push({ ...Object.fromEntries(select.map(c => [c, row[c]])), [as]: v });
+        om[out.length - 1] = 'new';
+        state.output = { title: 'Result: every row kept', cols, rows: out.map(x => ({ ...x })) };
+        r.step(`${label(row)} (${order ? `${order.col} ${row[order.col]}` : `${col} ${row[col]}`}): ${as} = ${v ?? 'NULL'}, ${why}.`, 1, { rows: { [table]: { ...Object.fromEntries(p.rows.map(([, j]) => [j, 'parent'])), [i]: 'scan' } }, out: { ...om } });
+        om[out.length - 1] = 'match';
+      });
+    }
+    r.result = out;
+    r.step(`${plural(out.length, 'row')} in, ${plural(out.length, 'row')} out. GROUP BY would have collapsed them; a window keeps every row.`, 2, { out: Object.fromEntries(out.map((_, k) => [k, 'match'])) });
+    r.message = `${plural(out.length, 'row')}, each with its ${as}.`;
+    r.complexity = { time: `${kept.length} rows`, space: `${plural(out.length, 'row')} kept`, why: 'A window adds a column; it never removes rows.' };
+    return r;
+  },
 };
 
 export const operations = Object.keys(OPS);

@@ -561,8 +561,64 @@ const week11 = {
   },
 };
 
+// ---------- Week 12 ----------
+const w12 = setup('harmony', harmony('lessons', ['id', 'teacher_id', 'starts_at', 'price', 'status']));
+const win = more => ({ table: 'lessons', where: doneOnly, select: ['id', 'teacher_id', 'price'], ...more });
+const running = win({ fn: 'sum', col: 'price', order: { col: 'starts_at' }, as: 'running' });
+const rankBy = fn => win({ fn, partition: 'teacher_id', order: { col: 'price', desc: true, ...(fn === 'row_number' ? { then: 'id' } : {}) }, as: fn });
+const byPrice = frame => win({ fn: 'sum', col: 'price', order: { col: 'price', ...(frame ? { then: 'id' } : {}) }, ...(frame ? { frame } : {}), as: 'running' });
+const week12 = {
+  engine: lessonEngine({
+    look: () => say('The lessons. A window function adds a value to every row, computed over the rows around it, and keeps them all.'),
+    running: () => ['window', running],
+    share: () => ['window', win({ fn: 'sum', col: 'price', partition: 'teacher_id', as: 'teacher_total' })],
+    rowNumber: () => ['window', rankBy('row_number')],
+    rank: () => ['window', rankBy('rank')],
+    denseRank: () => ['window', rankBy('dense_rank')],
+    lag: () => ['window', win({ fn: 'lag', col: 'price', order: { col: 'starts_at' }, as: 'previous' })],
+    range: () => ['window', byPrice()],
+    rows: () => ['window', byPrice('rows')],
+  }),
+  segments: [
+    { id: 'keep', title: 'GROUP BY collapses, a window keeps', setup: w12,
+      say: ['Last week, GROUP BY turned seven finished lessons into one row per teacher.', 'A window function computes the same kind of value, but writes it next to every row instead.'],
+      run: { op: 'window', args: [win({ fn: 'sum', col: 'price', partition: 'teacher_id', as: 'teacher_total' })] },
+      after: ['Seven rows in, seven rows out, each with its teacher\'s total. Now you can compare a lesson with its group in the same row.'],
+      beginner: ['Imagine every row looking through a window at its neighbours, and writing down what it sees.'] },
+    { id: 'running', title: 'ORDER BY inside OVER: a running total', setup: w12,
+      say: ['Add ORDER BY inside OVER, and the sum only counts the rows up to this one: a running total, in date order.'],
+      run: { op: 'window', args: [running] },
+      after: ['The total grows lesson by lesson, from 22.50 to 149.75, the same 149.75 as last week\'s SUM.'] },
+    { id: 'ranks', title: 'ROW_NUMBER, RANK, DENSE_RANK', setup: w12,
+      say: ['Rank each teacher\'s lessons by price. Damir has two lessons at 25.00: watch the tie.'],
+      run: { op: 'window', args: [rankBy('rank')] },
+      after: ['RANK gives both 25.00 lessons rank 1, then skips to 3. DENSE_RANK would say 2, ROW_NUMBER would number them 1, 2, 3 anyway.'] },
+    { id: 'lag', title: 'LAG: the previous row', setup: w12,
+      say: ['LAG reads a column from the previous row in the window. What did the lesson before this one cost?'],
+      run: { op: 'window', args: [win({ fn: 'lag', col: 'price', order: { col: 'starts_at' }, as: 'previous' })] },
+      after: ['The first lesson has no previous row, so it gets NULL. LEAD does the same with the next row.'] },
+    { id: 'frame', title: 'The default frame and ties', setup: w12,
+      say: ['A running total ordered by price. Two lessons cost 15.00. With the default frame, they are peers.'],
+      run: { op: 'window', args: [byPrice()] },
+      after: ['Both 15.00 lessons show 30.00: the default RANGE frame includes every row with the same price. ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW counts row by row: 15.00, then 30.00.'] },
+  ],
+  playground: {
+    intro: 'Compare the three ranking functions on the same tie, a running total with the RANGE and the ROWS frame, or look back one row with LAG.',
+    kinds: [{ label: 'Finished lessons', setup: w12, start: 'look' }],
+    fields: [],
+    buttons: [{ op: 'share', label: 'SUM per teacher' }, { op: 'running', label: 'Running total' }, { op: 'rowNumber', label: 'ROW_NUMBER' }, { op: 'rank', label: 'RANK' }, { op: 'denseRank', label: 'DENSE_RANK' },
+      { op: 'lag', label: 'LAG(price)' }, { op: 'range', label: 'By price, RANGE' }, { op: 'rows', label: 'By price, ROWS' }],
+  },
+  predict: {
+    setup: w12, run: { op: 'window', args: [byPrice()] }, pauseAtLine: 1,
+    question: 'SUM(price) OVER (ORDER BY price), default frame. Lessons 3 and 8 both cost 15.00 and come first. What running total does lesson 3 get?',
+    options: ['15.00, only itself so far', '30.00, both 15.00 lessons', 'NULL, there is no previous row'], answer: 1,
+    why: 'With ORDER BY and no frame, MySQL uses RANGE: all rows with the same price as the current one are inside the frame. So both 15.00 lessons get 30.00. With ROWS … CURRENT ROW, lesson 3 would get 15.00.',
+  },
+};
+
 export const visuals = {
   'intro-db-01': week1, 'intro-db-02': week2, 'intro-db-03': week3, 'intro-db-04': week4,
   'intro-db-05': week5, 'intro-db-06': week6, 'intro-db-07': week7, 'intro-db-08': week8,
-  'intro-db-09': week9, 'intro-db-10': week10, 'intro-db-11': week11,
+  'intro-db-09': week9, 'intro-db-10': week10, 'intro-db-11': week11, 'intro-db-12': week12,
 };
