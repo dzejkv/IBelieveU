@@ -151,7 +151,7 @@ for _ in $(seq 1 60); do docker exec backend-lab-db mysql -h127.0.0.1 -uroot -pl
 
 echo "06 OpenAPI and external APIs"; ./lab.sh week 6 >/dev/null; reset
 check "the document: OpenAPI 3.0.0, 11 paths" "$(curl -s $B/backend/docs/openapi.php | json 'echo $d["openapi"], " ", count($d["paths"]);')" "3.0.0 11"
-check "the document: five tags" "$(curl -s $B/backend/docs/openapi.php | json '$t = []; foreach ($d["paths"] as $ops) foreach ($ops as $op) $t[] = $op["tags"][0]; echo implode(",", array_unique($t));')" "api,books,auth,loans,members"
+check "the document: five tags" "$(curl -s $B/backend/docs/openapi.php | json '$t = []; foreach ($d["paths"] as $ops) foreach ($ops as $op) $t[] = $op["tags"][0]; echo implode(",", array_unique($t));')" "auth,api,books,loans,members"
 check "GET /books/{id} documents 200 and 404" "$(curl -s $B/backend/docs/openapi.php | json 'echo implode(",", array_diff(array_keys($d["paths"]["/books/{id}"]["get"]["responses"]), [401]));')" "200,404"
 check "Swagger UI page: 200" "$(curl -s -o /dev/null -w '%{http_code}' $B/backend/docs/index.html)" "200"
 check "routes and docs agree" "$(run backend/scripts/check-docs.php)" "13 routes, 13 documented operations
@@ -161,7 +161,7 @@ check "an undocumented route is reported (exit 1)" "$(in_app "printf '%s\n' '<?p
 Not documented: GET /members/{id}
 Documented, no route: none
 exit=1"
-check "Try it out on GET /books/2 (no token in week 6)" "$(call GET /books/2 | cut -c1-30)" '200 {"id":2,"title":"The Hobbit"'
+check "Try it out on GET /books/2 (no token in week 6)" "$(call GET /books/2 | cut -c1-32)" '200 {"id":2,"title":"The Hobbit"'
 check "catalogue: Dune" "$(call GET /books/1/catalogue)" '200 {"book_id":1,"title":"Dune","found":true,"language":"English","subjects":["science fiction","ecology"]}'
 check "catalogue: Coraline not in it" "$(call GET /books/5/catalogue)" '200 {"book_id":5,"title":"Coraline","found":false}'
 check "catalogue: book 99" "$(call GET /books/99/catalogue)" '404 {"error":"Book 99 not found"}'
@@ -185,26 +185,26 @@ echo "07 Middleware and authentication"; ./lab.sh week 7 >/dev/null; reset
 check "four bcrypt hashes, cost 12, 60 characters" "$(./lab.sh sql "SELECT CONCAT(id, ' ', role, ' ', LEFT(password_hash, 7), ' ', LENGTH(password_hash)) AS r FROM members" | grep -oE '[0-9] (member|librarian) \$2y\$12\$ 60' | tr '\n' '|')" '1 member $2y$12$ 60|2 member $2y$12$ 60|3 member $2y$12$ 60|4 librarian $2y$12$ 60|'
 check "same password, 4 different hashes" "$(./lab.sh sql 'SELECT COUNT(DISTINCT password_hash) AS different FROM members' | grep -oE '^\| +[0-9]+' | tr -d '| ')" "4"
 login=$(call POST /auth/login '{"email":"Lejla@shelfie.test","password":"shelfie-lab-pass"}')
-check "login: 200 and the member" "$(echo "$login" | cut -d' ' -f1)|$(echo "$login" | cut -d' ' -f2- | json 'echo json_encode($d["member"]);')" '200|{"id":1,"name":"Lejla Hadžić","email":"lejla@shelfie.test","role":"member"}'
+check "login: 200 and the member" "$(echo "$login" | cut -d' ' -f1)|$(echo "$login" | cut -d' ' -f2- | json 'echo json_encode($d["member"]);')" '200|{"id":1,"name":"Lejla Had\u017ei\u0107","email":"lejla@shelfie.test","role":"member"}'
 L=$(echo "$login" | cut -d' ' -f2- | json 'echo $d["token"];')
 check "the token has three parts and starts eyJ0eXAiOiJKV1Qi" "$(echo "$L" | awk -F. '{print NF}')|$(echo "$L" | cut -c1-16)" "3|eyJ0eXAiOiJKV1Qi"
 check "wrong password" "$(call POST /auth/login '{"email":"lejla@shelfie.test","password":"x"}')" '401 {"error":"Invalid email or password"}'
 check "unknown email: the same answer" "$(call POST /auth/login '{"email":"nobody@shelfie.test","password":"x"}')" '401 {"error":"Invalid email or password"}'
-check "payload: member, exp - iat = 3600, nothing else" "$(echo "$L" | cut -d. -f2 | php -r '$d = json_decode(base64_decode(strtr(stream_get_contents(STDIN), "-_", "+/")), true); echo json_encode($d["member"]), " ", $d["exp"] - $d["iat"], " ", implode(",", array_keys($d));')" '{"id":1,"name":"Lejla Hadžić","role":"member"} 3600 member,iat,exp'
+check "payload: member, exp - iat = 3600, nothing else" "$(echo "$L" | cut -d. -f2 | php -r '$d = json_decode(base64_decode(strtr(stream_get_contents(STDIN), "-_", "+/")), true); echo json_encode($d["member"]), " ", $d["exp"] - $d["iat"], " ", implode(",", array_keys($d));')" '{"id":1,"name":"Lejla Had\u017ei\u0107","role":"member"} 3600 member,iat,exp'
 check "no token: 401" "$(call GET /books)" '401 {"error":"Missing authentication token"}'
 check "with the token: 6 books" "$(curl -s -H "Authorization: Bearer $L" $B/books | json 'echo count($d);')" "6"
-check "GET /auth/me" "$(call GET /auth/me '' "$L")" '200 {"id":1,"name":"Lejla Hadžić","role":"member"}'
+check "GET /auth/me" "$(call GET /auth/me '' "$L")" '200 {"id":1,"name":"Lejla Had\u017ei\u0107","role":"member"}'
 T=$(php -r '[$h,$p,$s]=explode(".",$argv[1]); $d=json_decode(base64_decode(strtr($p,"-_","+/")),true); $d["member"]["role"]="librarian"; echo $h,".",rtrim(strtr(base64_encode(json_encode($d)),"+/","-_"),"="),".",$s;' "$L")
 check "role changed in the payload: 401" "$(call GET /books '' "$T")" '401 {"error":"Invalid authentication token"}'
 check "expired token: 401" "$(call GET /books '' "$(run backend/scripts/expired-token.php)")" '401 {"error":"Your session has expired. Please log in again"}'
-check "register ignores role" "$(call POST /auth/register '{"name":"Ana Perić","email":"ana@shelfie.test","password":"ana-secret-1","role":"librarian"}')" '201 {"id":5,"name":"Ana Perić","email":"ana@shelfie.test","joined_on":"2026-11-13"}'
+check "register ignores role" "$(call POST /auth/register '{"name":"Ana Perić","email":"ana@shelfie.test","password":"ana-secret-1","role":"librarian"}')" '201 {"id":5,"name":"Ana Peri\u0107","email":"ana@shelfie.test","joined_on":"2026-11-13"}'
 check "Ana logs in as a member" "$(call POST /auth/login '{"email":"ana@shelfie.test","password":"ana-secret-1"}' | cut -d' ' -f2- | json 'echo $d["member"]["role"];')" "member"
 check "short password: 400" "$(call POST /auth/register '{"name":"Ana","email":"ana3@shelfie.test","password":"short"}')" '400 {"error":"password must be 8 to 72 characters"}'
 check "log: LOGIN, LOGIN FAILED, 401 line" "$(applog | grep -c 'LOGIN member=1 role=member')$(applog | grep -c 'LOGIN FAILED email=nobody@shelfie.test')$(applog | grep -c 'ERROR GET /books 401 member=- role=- Missing authentication token')" "111"
 check "log: never the password or the token" "$(applog | grep -c -e 'shelfie-lab-pass' -e 'ana-secret-1' -e "${L:0:40}")" "0"
-check "lab: Lejla borrows in Omar's name (the gap)" "$(call POST /loans '{"member_id":2,"book_id":4}' "$L" | grep -oE '^201|"member_id":2|"member":"Omar Kurtovi\\u0107"' | tr '\n' ' ')" '201 "member_id":2 "member":"Omar Kurtović" '
+check "lab: Lejla borrows in Omar's name (the gap)" "$(call POST /loans '{"member_id":2,"book_id":4}' "$L" | grep -oE '^201|"member_id":2|"member":"Omar Kurtovi\\u0107"' | tr '\n' ' ')" '201 "member_id":2 "member":"Omar Kurtovi\u0107" '
 check "lab: Lejla deletes book 6 (the gap)" "$(call DELETE /books/6 '' "$L")" '200 {"message":"Book deleted"}'
-check "lab: Lejla reads Sara's loans (the gap)" "$(call GET /members/3/loans '' "$L" | cut -c1-36)" '200 [{"id":4,"member_id":3,"book_id":5'
+check "lab: Lejla reads Sara's loans (the gap)" "$(call GET /members/3/loans '' "$L" | cut -c1-38)" '200 [{"id":4,"member_id":3,"book_id":5'
 check "lab: token without Bearer" "$(curl -s -w ' %{http_code}' -H "Authorization: $L" $B/books)" '{"error":"Missing authentication token"} 401'
 
 echo "08 Authorization and logging"; ./lab.sh week 8 >/dev/null; reset
@@ -218,10 +218,10 @@ check "Lejla reads member 3's loans: 403" "$(call GET /members/3/loans '' "$L")"
 check "Lejla reads member 9's loans: also 403" "$(call GET /members/9/loans '' "$L")" '403 {"error":"You can only see your own loans"}'
 check "Lejla's own loans: Dune, Matilda" "$(curl -s -H "Authorization: Bearer $L" $B/members/1/loans | json 'echo implode(", ", array_column($d, "book"));')" "Dune, Matilda"
 check "librarian, member 9: 404" "$(call GET /members/9/loans '' "$V")" '404 {"error":"Member 9 not found"}'
-check "Omar asks for Sara's id: the loan is his" "$(call POST /loans '{"member_id":3,"book_id":4}' "$O" | grep -oE '^201|"member_id":2|"member":"Omar Kurtovi\\u0107"' | tr '\n' ' ')" '201 "member_id":2 "member":"Omar Kurtović" '
+check "Omar asks for Sara's id: the loan is his" "$(call POST /loans '{"member_id":3,"book_id":4}' "$O" | grep -oE '^201|"member_id":2|"member":"Omar Kurtovi\\u0107"' | tr '\n' ' ')" '201 "member_id":2 "member":"Omar Kurtovi\u0107" '
 check "GET /loans: Sara 1, Vedran 5" "$(curl -s -H "Authorization: Bearer $S" $B/loans | json 'echo count($d);') $(curl -s -H "Authorization: Bearer $V" $B/loans | json 'echo count($d);')" "1 5"
 check "Sara's list is only hers (SQL filter)" "$(curl -s -H "Authorization: Bearer $S" $B/loans | json 'echo implode(",", array_unique(array_column($d, "member_id")));')" "3"
-check "librarian registers a walk-in" "$(call POST /members '{"name":"Ana Perić","email":"ana@shelfie.test"}' "$V")" '201 {"id":5,"name":"Ana Perić","email":"ana@shelfie.test","joined_on":"2026-11-13"}'
+check "librarian registers a walk-in" "$(call POST /members '{"name":"Ana Perić","email":"ana@shelfie.test"}' "$V")" '201 {"id":5,"name":"Ana Peri\u0107","email":"ana@shelfie.test","joined_on":"2026-11-13"}'
 check "a member cannot" "$(call POST /members '{"name":"Ana Perić","email":"ana2@shelfie.test"}' "$L")" '403 {"error":"You do not have permission to do this"}'
 check "the walk-in has no password: 401" "$(call POST /auth/login '{"email":"ana@shelfie.test","password":"anything"}')" '401 {"error":"Invalid email or password"}'
 check "log: one line per refusal" "$(applog | grep -c 'ERROR DELETE /books/6 403 member=1 role=member You do not have permission to do this')$(applog | grep -c 'ERROR PUT /loans/4/return 403 member=1 role=member You can only return your own loans')" "11"
@@ -233,7 +233,7 @@ check "lab: Omar promoted, old token" "$(call DELETE /books/6 '' "$O")" '403 {"e
 check "lab: Omar promoted, new token" "$(call DELETE /books/6 '' "$(token omar)")" '200 {"message":"Book deleted"}'
 check "lab: return without a token" "$(call PUT /loans/4/return)" '401 {"error":"Missing authentication token"}'
 check "lab: Lejla returns loan 4" "$(call PUT /loans/4/return '' "$L")" '403 {"error":"You can only return your own loans"}'
-check "lab: Vedran lends to Sara" "$(call POST /loans '{"member_id":3,"book_id":4}' "$V" | grep -oE '^201|"member_id":3|"member":"Sara Juki\\u0107"' | tr '\n' ' ')" '201 "member_id":3 "member":"Sara Jukić" '
+check "lab: Vedran lends to Sara" "$(call POST /loans '{"member_id":3,"book_id":4}' "$V" | grep -oE '^201|"member_id":3|"member":"Sara Juki\\u0107"' | tr '\n' ' ')" '201 "member_id":3 "member":"Sara Juki\u0107" '
 
 echo "09 API testing"; ./lab.sh week 9 >/dev/null; reset
 check "composer test" "$(in_app 'composer test 2>&1' | plain | tail -1)" "OK (13 tests, 21 assertions)"
@@ -255,7 +255,7 @@ check "bug: no RoleMiddleware -> API red" "$(in_app 'composer test:api 2>&1' | p
 in_app "sed -i '/Book deleted/{n;s/^});$/})->addMiddleware(onlyFor([Roles::LIBRARIAN]));/;}' rest/routes/routes.php"
 check "the planted bugs are undone" "$(git diff --stat -- app/backend/rest | tail -1)" ""
 check "lab: one day late -> the test is wrong" "$(in_app "sed 's/\x27capped\x27 => \[40, 5.0\]\]/\x27capped\x27 => [40, 5.0], \x27one day late\x27 => [1, 0.25]]/' tests/unit/LateFeeTest.php > /tmp/LateFeeTest.php && vendor/bin/phpunit --bootstrap tests/bootstrap.php /tmp/LateFeeTest.php 2>&1" | plain | grep -E '^Failed asserting')" "Failed asserting that 0.0 is identical to 0.25."
-check "lab: no server -> skipped, not failed" "$(docker exec -e API_URL=http://127.0.0.1:9 -w /app/backend backend-lab-app vendor/bin/phpunit --testsuite api --display-skipped 2>&1 | plain | grep -E 'not running|^Tests:' | sort -u | tr '\n' '|')" "The API is not running at http://127.0.0.1:9|Tests: 7, Assertions: 0, Skipped: 7.|"
+check "lab: no server -> skipped, not failed" "$(docker exec -e API_URL=http://127.0.0.1:9 -w /app/backend backend-lab-app vendor/bin/phpunit --testsuite api --display-skipped 2>&1 | plain | grep -E 'not running|^Tests:' | sort -u | tr '\n' '|')" "Tests: 7, Assertions: 0, Skipped: 7.|The API is not running at http://127.0.0.1:9|"
 reset
 
 echo "10 Ajax: frontend meets backend"; ./lab.sh week 10 >/dev/null; reset

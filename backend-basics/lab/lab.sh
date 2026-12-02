@@ -42,7 +42,7 @@ run_app() { # week catalogue-url
   docker run -d --name "$APP" --network "$NET" -p 127.0.0.1:8250:80 -v "$PWD/app:/app" -w /app \
     -e DB_HOST="$DB" -e DB_NAME=shelfie -e DB_USER=shelfie_app -e DB_PASSWORD=lab-only-app -e SHELFIE_TODAY="$TODAY" \
     -e PHP_CLI_SERVER_WORKERS=4 -e SHELFIE_WEEK="$1" -e CATALOGUE_URL="$2" -e CATALOGUE_TIMEOUT=3 -e JWT_SECRET="$JWT_SECRET" \
-    --entrypoint php backend-lab-app -S 0.0.0.0:80 server.php >/dev/null
+    --entrypoint php backend-lab-app -d opcache.revalidate_freq=0 -S 0.0.0.0:80 server.php >/dev/null   # edits count at once
   for _ in $(seq 1 20); do curl -s -o /dev/null http://127.0.0.1:8250/ && return 0; sleep 0.3; done
 }
 
