@@ -195,6 +195,31 @@ export const SCENARIOS = {
   ],
 };
 
+// ---------- Week 10: asynchronous JavaScript (lab/site/today.html and js/menu.js) ----------
+// The event loop. Each scenario's code is what probe.html runs in Chrome; program is the same code as data for the model:
+//   ['log', text] · ['timeout', [statements]] · ['then', [statements]] · ['async', [before await], [after await]] (called once)
+export const LOOPS = [
+  { title: 'A timer of 0 ms', code: "console.log('Order placed');\nsetTimeout(() => console.log('Bread ready'), 0);\nconsole.log('Next customer');",
+    program: [['log', 'Order placed'], ['timeout', [['log', 'Bread ready']]], ['log', 'Next customer']] },
+  { title: 'A promise and a timer', code: "console.log('Shop open');\nsetTimeout(() => console.log('Timer: rye'), 0);\nPromise.resolve().then(() => console.log('Promise: card paid'));\nconsole.log('Next customer');",
+    program: [['log', 'Shop open'], ['timeout', [['log', 'Timer: rye']]], ['then', [['log', 'Promise: card paid']]], ['log', 'Next customer']] },
+  { title: 'await pauses only its own function', code: "async function bake() {\n  console.log('Oven on');\n  await null;\n  console.log('Loaf out');\n}\nbake();\nconsole.log('Serving');",
+    program: [['async', [['log', 'Oven on']], [['log', 'Loaf out']]], ['log', 'Serving']] },
+];
+// fetch: what the lab's Apache answers for each address loadMenu() asks for (checked by probe.html)
+export const MENU_URLS = ['data/menu.json', 'data/cakes.json', 'http://127.0.0.1:9/menu.json'];
+export const MENU = [
+  { name: 'Rye', price: 3.5, available: true },
+  { name: 'Spelt', price: 4, available: false },
+  { name: 'Sourdough', price: 4.5, available: true },
+  { name: 'Croissant', price: 1.5, available: true },
+];
+const ANSWERS = { 'data/menu.json': 200, 'data/cakes.json': 404 };   // anything else: nobody answers
+// Promise combinators over three pretend ovens (bake() in js/menu.js)
+export const COMBINATORS = ['all', 'allSettled', 'any', 'race'];
+const OVENS = [{ name: 'rye', ms: 300, ok: true }, { name: 'spelt', ms: 100, ok: false }, { name: 'croissant', ms: 200, ok: true }];
+const reasonOf = o => `${o.name}: oven too cold`;
+
 const REF_PSEUDO = ['run the next line', 'a primitive (string, number, boolean) is copied as a value', 'an object, array, Set or Map lives once; a variable holds a reference (→ #1)', 'a change through any reference changes that one object', 'the line gives back a value'];
 
 // ---------- create ----------
@@ -241,6 +266,9 @@ export function create(setup = {}) {
   }
   if (kind === 'basket') return { kind, view: 'table', head: ['i', 'item', 'price × qty', 'total after'], rows: BASKET.map((b, i) => [String(i), b.name, `${b.price} × ${b.qty}`, '']), caption: 'basketTotal(BASKET) · js/basket.js', out: [] };
   if (kind === 'fee') return { kind, view: 'table', head: ['Condition', 'Checked', 'Returns'], rows: [['total >= 20', '', '0'], ['total >= 10', '', '2'], ['else', '', '4']], caption: 'deliveryFee(total) · an arrow function', out: [] };
+  if (kind === 'eventloop') return { kind, view: 'table', head: ['Where', 'What is in it'], rows: loopRows('—', [], [], []), caption: 'The call stack, the two queues and the console', out: [] };
+  if (kind === 'fetch') return { kind, view: 'table', head: ['Step', 'Value'], rows: [], caption: 'loadMenu(url) · js/menu.js', out: [] };
+  if (kind === 'combine') return { kind, view: 'table', head: ['Oven', 'Takes', 'Ends', 'Seen by the combinator'], rows: OVENS.map(o => [o.name, `${o.ms} ms`, '', '']), caption: 'Three ovens at once: bake(\'rye\', 300), bake(\'spelt\', 100, false), bake(\'croissant\', 200)', out: [] };
   if (kind === 'refs' || kind === 'collect') return { kind, view: 'table', head: ['Name', 'Holds'], rows: [], caption: 'Variables, and the objects they point at (#1, #2)', out: [] };
   throw new Error(`Unknown kind: ${kind}`);
 }
@@ -363,6 +391,24 @@ export const OPS = {
     fee: {
       title: 'deliveryFee(total)', args: ['total'], complexity: { why: 'if / else if / else checks top to bottom and runs only the first branch that is true. return ends the function.' },
       pseudocode: ['const deliveryFee = total => {', '  if (total >= 20) return 0;', '  else if (total >= 10) return 2;', '  else return 4;', '};'],
+    },
+  },
+  eventloop: {
+    run: {
+      title: 'The event loop runs a script', args: ['loop'], complexity: { why: 'The script runs to the end first. Then every microtask (promises, await), and only then the next timer, even one of 0 ms.' },
+      pseudocode: ['run the script from top to bottom', 'console.log: print at once', 'setTimeout: the callback joins the task queue (even after 0 ms)', '.then: the callback joins the microtask queue', 'await: the rest of the async function waits as a microtask', 'the script ends: the call stack is empty', 'event loop: run every microtask first', 'then one task (a timer) from the task queue', 'both queues empty: done'],
+    },
+  },
+  fetch: {
+    load: {
+      title: 'loadMenu(url)', args: ['url'], complexity: { why: 'fetch only rejects when no answer comes back. A 404 is an answer: check response.ok yourself. Reading the body is a second await.' },
+      pseudocode: ['const response = await fetch(url);', 'if (!response.ok) throw new Error(`HTTP ${response.status}`);', 'const loaves = await response.json();', 'return loaves.filter(l => l.available).map(l => l.name);', 'catch (err) { return `Menu unavailable (${err.message})`; }'],
+    },
+  },
+  combine: {
+    wait: {
+      title: 'Waiting for several promises', args: ['combinator'], complexity: { why: 'all: every result, or the first failure. allSettled: every outcome. any: the first success. race: whatever settles first.' },
+      pseudocode: ['start all three ovens at once', 'time passes: the next oven settles', 'does the combinator settle now?', 'yes: its promise settles with this value', 'the other ovens keep going, but nobody waits for them'],
     },
   },
   refs: { run: { title: 'Run the lines', args: ['scenario'], complexity: { why: 'Primitives are copied. Objects are shared: = copies the reference, { ...obj } makes a new object.' }, pseudocode: REF_PSEUDO } },
@@ -893,9 +939,109 @@ const IMPL = {
     return { fee: 4 };
   } },
 
+  eventloop: { run(s, [i = 0], push) {
+    const sc = LOOPS[i % LOOPS.length];
+    const micro = [], tasks = [], logged = [];
+    const show = now => { s.rows = loopRows(now, micro, tasks, logged); s.out = [...logged]; };
+    const first = body => body.find(st => st[0] === 'log')?.[1];
+    s.caption = sc.title;
+    show('the script');
+    push(0, `${sc.title}. The script starts running from the top.`, { row: 0 });
+    const exec = (stmts, where) => {
+      for (const st of stmts) {
+        if (st[0] === 'log') { logged.push(st[1]); show(where); push(1, `console.log prints "${st[1]}" right away.`, { row: 3, ok: [3] }); }
+        else if (st[0] === 'timeout') { tasks.push({ label: `timer → '${first(st[1])}'`, body: st[1] }); show(where); push(2, 'setTimeout gives the callback to the browser. Even with 0 ms it has to wait in the task queue.', { row: 2 }); }
+        else if (st[0] === 'then') { micro.push({ label: `then → '${first(st[1])}'`, body: st[1] }); show(where); push(3, 'The promise is already resolved, but .then still waits: its callback joins the microtask queue.', { row: 1 }); }
+        else { show('bake()'); push(0, 'bake() is called. An async function runs normally until its first await.', { row: 0 }); exec(st[1], 'bake()'); micro.push({ label: 'the rest of bake()', body: st[2] }); show(where); push(4, 'await pauses bake() here. The rest of it waits as a microtask, and the code after the call carries on.', { row: 1 }); }
+      }
+    };
+    exec(sc.program, 'the script');
+    show('—');
+    push(5, 'The script has finished, so nothing is running. Now the event loop looks at the queues.', { row: 0 });
+    while (micro.length || tasks.length) {
+      const isMicro = micro.length > 0, job = (isMicro ? micro : tasks).shift();
+      show(job.label);
+      push(isMicro ? 6 : 7, isMicro ? `Microtasks come first: ${job.label}.` : `No microtasks are left, so the next timer runs: ${job.label}.`, { row: 0 });
+      exec(job.body, job.label);
+    }
+    show('—');
+    push(8, `Both queues are empty. Printed order: ${logged.join(', ')}.`, { row: 3, ok: [3] });
+    return { order: logged };
+  } },
+
+  fetch: { load(s, [i = 0], push) {
+    const url = MENU_URLS[i % MENU_URLS.length], status = ANSWERS[url];
+    s.caption = `loadMenu('${url}')`;
+    s.rows = [['fetch(url)', 'promise: pending']];
+    s.out = [];
+    push(0, `fetch sends the request for ${url} and gives back a promise. While it is pending, the page keeps working.`, { row: 0 });
+    const fail = message => {
+      const result = `Menu unavailable (${message})`;
+      s.rows.push(['caught', message]);
+      s.out = [result];
+      push(4, `catch receives the error, and loadMenu returns: ${result}.`, { row: s.rows.length - 1, bad: [s.rows.length - 1] });
+      return { result };
+    };
+    if (!status) {
+      s.rows[0][1] = 'promise: rejected (TypeError: Failed to fetch)';
+      push(0, 'Nobody answers at that address, so the promise is rejected. await turns that into a thrown error.', { row: 0, bad: [0] });
+      return fail('Failed to fetch');
+    }
+    s.rows[0][1] = `promise: fulfilled with a Response, status ${status}`;
+    push(0, status === 200 ? 'The server answers 200 OK, so the promise is fulfilled with a Response.' : `The server answers ${status} Not Found. The promise is still fulfilled: an HTTP error is an answer, not a failure.`, { row: 0, ok: [0] });
+    const ok = status >= 200 && status < 300;
+    s.rows.push(['response.ok', String(ok)]);
+    if (!ok) {
+      push(1, `response.ok is false for status ${status}, so the code throws an error itself.`, { row: 1, bad: [1] });
+      return fail(`HTTP ${status}`);
+    }
+    push(1, 'response.ok is true for any status from 200 to 299.', { row: 1, ok: [1] });
+    s.rows.push(['await response.json()', `${MENU.length} loaves`]);
+    push(2, 'The body arrives separately, so reading it as JSON is a second await.', { row: 2, ok: [2] });
+    const result = MENU.filter(l => l.available).map(l => l.name);
+    s.rows.push(['return', result.join(', ')]);
+    s.out = [JSON.stringify(result)];
+    push(3, `filter keeps the available loaves and map takes their names: ${result.join(', ')}.`, { row: 3, ok: [3] });
+    return { result };
+  } },
+
+  combine: { wait(s, [i = 0], push) {
+    const c = COMBINATORS[i % COMBINATORS.length];
+    s.caption = `await Promise.${c}(ovens())`;
+    s.out = [];
+    s.rows.forEach(r => { r[2] = ''; r[3] = ''; });
+    push(0, `Promise.${c} starts all three ovens at the same time.`);
+    const done = [];
+    let settled = null;
+    for (const o of [...OVENS].sort((a, b) => a.ms - b.ms)) {
+      const k = OVENS.indexOf(o);
+      done.push(o);
+      s.rows[k][2] = o.ok ? `fulfilled: '${o.name}'` : `rejected: ${reasonOf(o)}`;
+      if (settled) { s.rows[k][3] = 'ignored'; push(4, `${o.name} finishes at ${o.ms} ms, but Promise.${c} has already settled.`, { row: k, dim: [k] }); continue; }
+      push(1, `At ${o.ms} ms, ${o.name} ${o.ok ? 'is ready' : 'fails: the oven is too cold'}.`, { row: k, [o.ok ? 'ok' : 'bad']: [k] });
+      s.rows[k][3] = 'seen';
+      const last = done.length === OVENS.length;
+      if (c === 'all' && !o.ok) settled = { rejected: reasonOf(o) };
+      else if (c === 'all' && last) settled = { fulfilled: OVENS.map(x => x.name) };
+      else if (c === 'allSettled' && last) settled = { fulfilled: OVENS.map(x => (x.ok ? { status: 'fulfilled', value: x.name } : { status: 'rejected', reason: reasonOf(x) })) };
+      else if (c === 'any' && o.ok) settled = { fulfilled: o.name };
+      else if (c === 'race') settled = o.ok ? { fulfilled: o.name } : { rejected: reasonOf(o) };
+      if (!settled) { push(2, { all: 'all needs every oven, so it keeps waiting.', allSettled: 'allSettled waits until every oven has finished, one way or the other.', any: 'any ignores failures and waits for the first success.' }[c], { row: k }); continue; }
+      settled = { at: o.ms, ...settled };
+      const text = settled.rejected ? `rejected: ${settled.rejected}` : `fulfilled: ${JSON.stringify(settled.fulfilled)}`;
+      s.out = [`${o.ms} ms · ${text}`];
+      push(3, `So Promise.${c} settles at ${o.ms} ms, ${settled.rejected ? `rejected with "${settled.rejected}"` : 'fulfilled'}.`, { row: k, ok: settled.rejected ? [] : [k], bad: settled.rejected ? [k] : [] });
+    }
+    return { outcome: settled };
+  } },
+
   refs: { run: runScenario },
   collect: { run: runScenario },
 };
+
+function loopRows(now, micro, tasks, logged) {
+  return [['Running now', now], ['Microtask queue', micro.map(j => j.label).join(' · ') || '—'], ['Task queue (timers)', tasks.map(j => j.label).join(' · ') || '—'], ['Console', logged.join(' → ') || '—']];
+}
 
 // ---------- Week 9: run a scenario's lines for real and take a snapshot after each one ----------
 const show = v => (typeof v === 'string' ? `'${v}'` : String(v));

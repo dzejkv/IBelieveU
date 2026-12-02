@@ -660,5 +660,71 @@
       "spelt: 1",
       "croissant: 1"
     ]
+  },
+  "eventloop": {
+    "console.log('Order placed');\nsetTimeout(() => console.log('Bread ready'), 0);\nconsole.log('Next customer');": [
+      "Order placed",
+      "Next customer",
+      "Bread ready"
+    ],
+    "console.log('Shop open');\nsetTimeout(() => console.log('Timer: rye'), 0);\nPromise.resolve().then(() => console.log('Promise: card paid'));\nconsole.log('Next customer');": [
+      "Shop open",
+      "Next customer",
+      "Promise: card paid",
+      "Timer: rye"
+    ],
+    "async function bake() {\n  console.log('Oven on');\n  await null;\n  console.log('Loaf out');\n}\nbake();\nconsole.log('Serving');": [
+      "Oven on",
+      "Serving",
+      "Loaf out"
+    ]
+  },
+  "today": {
+    "status": "3 loaves today",
+    "loaves": [
+      "Rye",
+      "Sourdough",
+      "Croissant"
+    ],
+    "load": {
+      "data/menu.json": [
+        "Rye",
+        "Sourdough",
+        "Croissant"
+      ],
+      "data/cakes.json": "Menu unavailable (HTTP 404)",
+      "http://127.0.0.1:9/menu.json": "Menu unavailable (Failed to fetch)"
+    }
+  },
+  "combine": {
+    "all": {
+      "at": 100,
+      "rejected": "spelt: oven too cold"
+    },
+    "allSettled": {
+      "at": 300,
+      "fulfilled": [
+        {
+          "status": "fulfilled",
+          "value": "rye"
+        },
+        {
+          "status": "rejected",
+          "reason": "spelt: oven too cold"
+        },
+        {
+          "status": "fulfilled",
+          "value": "croissant"
+        }
+      ]
+    },
+    "any": {
+      "at": 200,
+      "fulfilled": "croissant"
+    },
+    "race": {
+      "at": 100,
+      "rejected": "spelt: oven too cold"
+    }
   }
 }

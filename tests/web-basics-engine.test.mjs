@@ -3,7 +3,7 @@
 // Apache, git and headless Chrome answered (recorded and replayed by web-basics/lab/check-labs.sh).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { create, run, toArray, OPS, REQUESTS, HREFS, SAMPLES, HEADINGS, COLORS, SIZINGS, FLEX_MODES, WIDTHS, UTILITIES, TW_WIDTHS, TW_CLASSES, EXPRESSIONS, TOTALS, SCENARIOS } from '../assets/web-basics-engine.js';
+import { create, run, toArray, OPS, REQUESTS, HREFS, SAMPLES, HEADINGS, COLORS, SIZINGS, FLEX_MODES, WIDTHS, UTILITIES, TW_WIDTHS, TW_CLASSES, EXPRESSIONS, TOTALS, SCENARIOS, LOOPS, MENU, MENU_URLS, COMBINATORS } from '../assets/web-basics-engine.js';
 
 const lab = JSON.parse(readFileSync(new URL('../web-basics/lab/expected.json', import.meta.url), 'utf8'));
 let passed = 0;
@@ -122,6 +122,23 @@ test('Week 9: every scenario ends with the values, result and sharing Chrome sho
   }
   const copy = go('refs', 'run', [1]).state.rows;
   assert.deepEqual(copy.slice(0, 2), [['order', '→ #1'], ['copy', '→ #1']], 'one object, two arrows');
+});
+
+test('Week 10: every event-loop scenario prints in the order Chrome printed', () => {
+  assert.deepEqual(LOOPS.map(l => l.code), Object.keys(lab.eventloop));
+  LOOPS.forEach((l, i) => assert.deepEqual(go('eventloop', 'run', [i]).order, lab.eventloop[l.code], l.title));
+});
+
+test('Week 10: loadMenu gives what menu.js gave against Apache: the menu, a 404 message, a network failure', () => {
+  assert.deepEqual(JSON.parse(readFileSync(new URL('../web-basics/lab/site/data/menu.json', import.meta.url), 'utf8')), MENU, 'the engine reads the same menu file');
+  assert.deepEqual(Object.keys(lab.today.load), MENU_URLS);
+  MENU_URLS.forEach((u, i) => assert.deepEqual(go('fetch', 'load', [i]).result, lab.today.load[u], u));
+  assert.deepEqual(lab.today.loaves, lab.today.load['data/menu.json'], 'the page lists the same loaves');
+});
+
+test('Week 10: each combinator settles when and how Chrome said, over the same three ovens', () => {
+  assert.deepEqual(Object.keys(lab.combine), COMBINATORS);
+  COMBINATORS.forEach((c, i) => assert.deepEqual(go('combine', 'wait', [i]).outcome, lab.combine[c], c));
 });
 
 test('every operation runs on its kind (for several inputs), points only at real pseudocode lines, keeps narration short and fits the playground', () => {
