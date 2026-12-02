@@ -617,8 +617,75 @@ const week12 = {
   },
 };
 
+// ---------- Week 13 ----------
+// The Week 13 lab creates harmony.wallets (prepaid lesson credit) with CHECK (balance >= 0): Amar 50.00, Kenan 10.00.
+const WALLETS = { name: 'wallets', key: 'student_id', min: 0, check: 'wallets_not_negative', cols: [{ name: 'student_id', type: 'int unsigned', pk: true }, { name: 'balance', type: 'decimal(6,2)', notNull: true }], rows: [{ student_id: 1, balance: '50.00' }, { student_id: 3, balance: '10.00' }] };
+const booked13 = () => { const t = harmony('lessons', ['id', 'student_id', 'price', 'status']); t.rows = t.rows.filter(x => x.id >= 9); t.key = 'id'; return t; };
+const w13 = setup('harmony', structuredClone(WALLETS), booked13());
+const w13two = setup('harmony', structuredClone(WALLETS));
+const A = (verb, more = {}) => ({ s: 'A', do: verb, ...more });
+const pay = (key, add, s = 'A') => ({ s, do: 'update', table: 'wallets', key, col: 'balance', add });
+const mark = (id, value) => ({ s: 'A', do: 'update', table: 'lessons', key: id, col: 'status', value });
+const peek = s => ({ s, do: 'read', table: 'wallets', key: 1, col: 'balance' });
+const SCENES = {
+  pay: { script: [A('begin'), pay(1, -22.5), mark(9, 'done'), A('commit')] },
+  fail: { script: [A('begin'), mark(10, 'done'), pay(3, -25), A('rollback')] },
+  autocommit: { script: [mark(10, 'done'), pay(3, -25)] },
+  savepoint: { script: [A('begin'), pay(1, -22.5), A('savepoint', { name: 'paid' }), pay(1, -10), A('rollbackTo', { name: 'paid' }), A('commit')] },
+  lock: { sessions: ['A', 'B'], script: [A('begin'), pay(1, -22.5), peek('B'), pay(1, 1, 'B'), A('commit'), peek('B')] },
+  repeatable: { sessions: ['A', 'B'], script: [{ s: 'B', do: 'begin' }, peek('B'), pay(1, -22.5), peek('B'), { s: 'B', do: 'commit' }, peek('B')] },
+  readCommitted: { sessions: ['A', 'B'], script: [{ s: 'B', do: 'level', level: 'rc' }, { s: 'B', do: 'begin' }, peek('B'), pay(1, -22.5), peek('B'), { s: 'B', do: 'commit' }, peek('B')] },
+};
+const week13 = {
+  engine: lessonEngine({
+    look: () => say('Prepaid credit in wallets, and the two booked lessons. Paying is two changes that must happen together.'),
+    lookTwo: () => say('One wallet, two sessions: A and B are two separate connections to the same database.'),
+    ...Object.fromEntries(Object.entries(SCENES).map(([k, v]) => [k, () => ['txn', v]])),
+  }),
+  segments: [
+    { id: 'unit', title: 'One unit of work', setup: w13,
+      say: ['Amar pays for lesson 9: take 22.50 from his wallet, and mark the lesson done.', 'Those are two statements, but one piece of work. Either both happen, or neither.'],
+      run: { op: 'txn', args: [SCENES.pay] },
+      after: ['After COMMIT both changes are permanent together: 27.50 left, lesson 9 done. Until then, only Amar\'s session could see them.'],
+      beginner: ['A transaction is like a shopping basket: nothing is yours until you pay at the till, and you can still put everything back.'] },
+    { id: 'rollback', title: 'An error does not undo itself', setup: w13,
+      say: ['Kenan tries to pay 25.00 for lesson 10, but has only 10.00. The lesson is marked first.'],
+      run: { op: 'txn', args: [SCENES.fail] },
+      after: ['The CHECK refused the wallet update, but the lesson was still marked done inside the transaction. Only ROLLBACK put it back. Always end a failed transaction with ROLLBACK.'] },
+    { id: 'autocommit', title: 'Without a transaction', setup: w13,
+      say: ['The same two statements with autocommit, the default: every statement commits on its own.'],
+      run: { op: 'txn', args: [SCENES.autocommit] },
+      after: ['Now lesson 10 is done, and Kenan never paid. Half a payment was committed. That is exactly what transactions prevent.'] },
+    { id: 'savepoint', title: 'SAVEPOINT: undo only part', setup: w13,
+      say: ['Inside a transaction, a savepoint lets you undo just the last steps.'],
+      run: { op: 'txn', args: [SCENES.savepoint] },
+      after: ['The extra 10.00 was undone, the 22.50 payment stayed and was committed: 27.50.'] },
+    { id: 'two-sessions', title: 'Two sessions, one row', setup: w13two,
+      say: ['Now two connections at once. A starts paying and has not committed yet. What does B see, and can B change the same row?'],
+      run: { op: 'txn', args: [SCENES.lock] },
+      after: ['B still saw 50.00: no dirty reads. B\'s update had to wait for A\'s lock and timed out. After A committed, B saw 27.50. That is the I in ACID: isolation.'] },
+    { id: 'isolation', title: 'REPEATABLE READ keeps a snapshot', setup: w13two,
+      say: ['B opens a transaction and reads. Meanwhile A pays and commits. B reads again.'],
+      run: { op: 'txn', args: [SCENES.repeatable] },
+      after: ['B saw 50.00 twice: MySQL\'s default level, REPEATABLE READ, keeps the snapshot of the first read until the transaction ends. Under READ COMMITTED the second read would show 27.50.'] },
+  ],
+  playground: {
+    intro: 'Replay each scene and watch the committed tables next to what each session sees. Scenes continue from what the last one committed; Reset goes back to Amar 50.00 and Kenan 10.00.',
+    kinds: [{ label: 'One session: wallets and lessons', setup: w13, start: 'look' }, { label: 'Two sessions: one wallet', setup: { ...w13two, kind: 'two' }, start: 'lookTwo' }],
+    fields: [],
+    buttons: [{ op: 'pay', label: 'Pay lesson 9', kinds: 'harmony' }, { op: 'fail', label: 'Failed payment + ROLLBACK', kinds: 'harmony' }, { op: 'autocommit', label: 'Same, with autocommit', kinds: 'harmony' }, { op: 'savepoint', label: 'SAVEPOINT', kinds: 'harmony' },
+      { op: 'lock', label: 'Lock and no dirty read', kinds: 'two' }, { op: 'repeatable', label: 'REPEATABLE READ', kinds: 'two' }, { op: 'readCommitted', label: 'READ COMMITTED', kinds: 'two' }],
+  },
+  predict: {
+    setup: w13two, run: { op: 'txn', args: [SCENES.lock] }, pauseAtLine: 2,
+    question: 'A changed Amar\'s balance to 27.50 and has not committed. B just read 50.00. Now B runs UPDATE wallets SET balance = balance + 1.00 on the same row. What happens?',
+    options: ['It works: 28.50', 'B waits for A\'s lock, then gives up with Error 1205', 'B overwrites A: 51.00'], answer: 1,
+    why: 'A row changed by an open transaction stays locked until COMMIT or ROLLBACK. B waits (innodb_lock_wait_timeout) and then fails with Error 1205; nothing is overwritten.',
+  },
+};
+
 export const visuals = {
   'intro-db-01': week1, 'intro-db-02': week2, 'intro-db-03': week3, 'intro-db-04': week4,
   'intro-db-05': week5, 'intro-db-06': week6, 'intro-db-07': week7, 'intro-db-08': week8,
-  'intro-db-09': week9, 'intro-db-10': week10, 'intro-db-11': week11, 'intro-db-12': week12,
+  'intro-db-09': week9, 'intro-db-10': week10, 'intro-db-11': week11, 'intro-db-12': week12, 'intro-db-13': week13,
 };

@@ -220,6 +220,30 @@ test('window functions: running totals, ranks, LAG and the two frames match the 
   assert.equal(w({ fn: 'sum', col: 'price', partition: 'teacher_id' }), '1:52.50 3:52.50 8:52.50 2:68.75 5:68.75 6:68.75 7:28.50');
 });
 
+test('transactions: commit, rollback after an error, autocommit, savepoints and two sessions match the lab', () => {
+  const wallets = { name: 'wallets', key: 'student_id', min: 0, check: 'wallets_not_negative', cols: [{ name: 'student_id', type: 'int unsigned' }, { name: 'balance', type: 'decimal(6,2)' }], rows: [{ student_id: 1, balance: '50.00' }, { student_id: 3, balance: '10.00' }] };
+  const lessons = { name: 'lessons', key: 'id', cols: [{ name: 'id', type: 'int unsigned' }, { name: 'status', type: 'varchar(10)' }], rows: [{ id: 9, status: 'booked' }, { id: 10, status: 'booked' }] };
+  const s = db(wallets, lessons);
+  const A = d => ({ s: 'A', do: d }), pay = (key, add, who = 'A') => ({ s: who, do: 'update', table: 'wallets', key, col: 'balance', add });
+  const mark = (id, value) => ({ s: 'A', do: 'update', table: 'lessons', key: id, col: 'status', value });
+  const peek = who => ({ s: who, do: 'read', table: 'wallets', key: 1, col: 'balance' });
+  const t = (script, sessions) => run('txn', s, [{ script, sessions }]);
+  const state = r => `${r.committed.wallets.map(x => x.balance).join('/')} ${r.committed.lessons.map(x => x.status).join('/')}`;
+  assert.equal(state(t([A('begin'), pay(1, -22.5), mark(9, 'done'), A('commit')])), '27.50/10.00 done/booked');
+  const fail = t([A('begin'), mark(10, 'done'), pay(3, -25), A('rollback')]);
+  assert.deepEqual(fail.errors, ['ERROR 3819']);
+  assert.equal(state(fail), '50.00/10.00 booked/booked');
+  assert.equal(state(t([A('begin'), mark(10, 'done'), pay(3, -25), A('commit')])), '50.00/10.00 booked/done');
+  assert.equal(state(t([mark(10, 'done'), pay(3, -25)])), '50.00/10.00 booked/done');
+  assert.equal(state(t([A('begin'), pay(1, -22.5), { s: 'A', do: 'savepoint', name: 'p' }, pay(1, -10), { s: 'A', do: 'rollbackTo', name: 'p' }, A('commit')])), '27.50/10.00 booked/booked');
+  assert.equal(state(t([A('begin'), pay(1, -10), { s: 'A', do: 'commit', chain: true }, pay(1, -5), A('rollback')])), '40.00/10.00 booked/booked');
+  assert.equal(state(t([A('begin'), pay(1, -10), { s: 'A', do: 'ddl', sql: 'CREATE TABLE notes (id INT);' }, A('rollback')])), '40.00/10.00 booked/booked');
+  const lock = t([A('begin'), pay(1, -22.5), peek('B'), pay(1, 1, 'B'), A('commit'), peek('B')], ['A', 'B']);
+  assert.deepEqual([lock.reads, lock.errors], [['50.00', '27.50'], ['ERROR 1205']]);
+  assert.deepEqual(t([{ s: 'B', do: 'begin' }, peek('B'), pay(1, -22.5), peek('B'), { s: 'B', do: 'commit' }, peek('B')], ['A', 'B']).reads, ['50.00', '50.00', '27.50']);
+  assert.deepEqual(t([{ s: 'B', do: 'level', level: 'rc' }, { s: 'B', do: 'begin' }, peek('B'), pay(1, -22.5), peek('B'), { s: 'B', do: 'commit' }, peek('B')], ['A', 'B']).reads, ['50.00', '27.50', '27.50']);
+});
+
 test('every step is a snapshot and has text', () => {
   const r = run('where', db(harmony('students')), [{ table: 'students', conds: [{ col: 'city', cmp: '=', value: 'Sarajevo' }] }]);
   assert.ok(r.steps.every(s => s.text && s.state.kind === 'db'));

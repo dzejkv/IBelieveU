@@ -85,7 +85,8 @@ export const courses = [
       ['10-aggregates', 'Aggregate Functions', 12],
       ['11-subqueries', 'Subqueries', 13],
       ['12-window-functions', 'Window Functions', 13],
-      [null, 'Transactions'], [null, 'Exam Preparation'],
+      ['13-transactions', 'Transactions', 13],
+      [null, 'Exam Preparation'],
     ].map(([slug, title, minutes], i) => slug
       ? { week: i + 1, title, path: `intro-db/${slug}/`, id: `intro-db-${slug.slice(0, 2)}`, minutes }
       : { week: i + 1, title }),

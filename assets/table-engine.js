@@ -823,6 +823,131 @@ const OPS = {
     r.complexity = { time: `${kept.length} rows`, space: `${plural(out.length, 'row')} kept`, why: 'A window adds a column; it never removes rows.' };
     return r;
   },
+
+  // Week 13: transactions, in one or two sessions. `script` is a list of statements, each { s: 'A'|'B', do, … }:
+  //   begin · commit (chain: true for COMMIT AND CHAIN) · rollback · savepoint/rollbackTo { name } · level { level: 'rc'|'rr' }
+  //   update { table, key, add | value, col } · read { table, key, col } · ddl { sql } (an implicit COMMIT)
+  // Each table in the setup names its key column (`key`) and may carry `min` (a CHECK col >= min).
+  // The stage shows each table as committed, and as every session sees it. InnoDB rules modelled:
+  // a session sees its own uncommitted changes; others never do (no dirty reads); under REPEATABLE READ a
+  // transaction keeps the snapshot of its first read, under READ COMMITTED every read is fresh; a row changed
+  // by an open transaction is locked, so another session's UPDATE waits and gives up (Error 1205);
+  // a failed statement changes nothing but leaves the transaction open; DDL commits first.
+  txn(state, { script, sessions = ['A'] }) {
+    const base = clone(state.txnBase || state.tables);
+    state.txnBase = base;
+    const committed = Object.fromEntries(base.map(t => [t.name, clone(t.rows)]));
+    const meta = Object.fromEntries(base.map(t => [t.name, t]));
+    const S = Object.fromEntries(sessions.map(s => [s, { inTx: false, changes: [], snap: null, save: {}, level: 'rr' }]));
+    const locks = {};
+    const sqlOf = st => {
+      const t = st.table, m = meta[t] || {};
+      switch (st.do) {
+        case 'begin': return 'START TRANSACTION;';
+        case 'commit': return st.chain ? 'COMMIT AND CHAIN;' : 'COMMIT;';
+        case 'rollback': return 'ROLLBACK;';
+        case 'savepoint': return `SAVEPOINT ${st.name};`;
+        case 'rollbackTo': return `ROLLBACK TO SAVEPOINT ${st.name};`;
+        case 'level': return `SET SESSION TRANSACTION ISOLATION LEVEL ${st.level === 'rc' ? 'READ COMMITTED' : 'REPEATABLE READ'};`;
+        case 'update': return `UPDATE ${t} SET ${st.col} = ${st.add !== undefined ? `${st.col} ${st.add < 0 ? '-' : '+'} ${Math.abs(st.add).toFixed(2)}` : q(st.value)} WHERE ${m.key} = ${st.key};`;
+        case 'read': return `SELECT ${st.col} FROM ${t} WHERE ${m.key} = ${st.key};`;
+        case 'ddl': return st.sql;
+        default: throw new Error(`unknown transaction step ${st.do}`);
+      }
+    };
+    const sql = script.map(st => `${sessions.length > 1 ? `${st.s}> ` : ''}${sqlOf(st)}`);
+    const r = recorder(state, 'txn', sessions.length > 1 ? 'Two sessions' : 'One transaction', sql);
+    const apply = (rows, changes, table) => {
+      const out = clone(rows);
+      for (const c of changes.filter(c => c.table === table)) {
+        const row = out.find(x => x[meta[table].key] === c.key);
+        row[c.col] = c.add !== undefined ? (Number(row[c.col]) + c.add).toFixed(2) : c.value;
+      }
+      return out;
+    };
+    const view = (s, table) => apply(S[s].snap && S[s].level === 'rr' ? S[s].snap[table] : committed[table], S[s].changes, table);
+    const render = hot => {
+      state.tables = [];
+      for (const t of base) {
+        state.tables.push({ ...meta[t.name], name: `${t.name} · committed`, rows: clone(committed[t.name]) });
+        for (const s of sessions) state.tables.push({ ...meta[t.name], name: `${t.name} · ${s} sees`, rows: view(s, t.name) });
+      }
+      const roles = { rows: {} };
+      for (const [k, owner] of Object.entries(locks)) {
+        const [table, key] = k.split(':');
+        const i = committed[table].findIndex(x => String(x[meta[table].key]) === key);
+        roles.rows[`${table} · ${owner} sees`] = { ...(roles.rows[`${table} · ${owner} sees`] || {}), [i]: 'conflict' };
+      }
+      if (hot) { const i = committed[hot.table].findIndex(x => x[meta[hot.table].key] === hot.key); roles.rows[hot.name] = { ...(roles.rows[hot.name] || {}), [i]: hot.mark }; }
+      return roles;
+    };
+    const startTx = s => { Object.assign(S[s], { inTx: true, changes: [], snap: null, save: {} }); };
+    const endTx = (s, keep) => {
+      if (keep) for (const t of base) committed[t.name] = apply(committed[t.name], S[s].changes, t.name);
+      for (const k of Object.keys(locks)) if (locks[k] === s) delete locks[k];
+      Object.assign(S[s], { inTx: false, changes: [], snap: null, save: {} });
+    };
+    r.reads = [];
+    r.errors = [];
+    script.forEach((st, line) => {
+      const me = S[st.s], who = sessions.length > 1 ? `Session ${st.s}` : 'The session';
+      let text, hot, error;
+      if (st.do === 'begin') { startTx(st.s); text = `${who} starts a transaction. Its changes stay private until COMMIT.`; }
+      else if (st.do === 'level') { me.level = st.level; text = `${who} switches to ${st.level === 'rc' ? 'READ COMMITTED: every read sees the latest committed data' : 'REPEATABLE READ: a transaction keeps the snapshot of its first read'}.`; }
+      else if (st.do === 'savepoint') { me.save[st.name] = me.changes.length; text = `SAVEPOINT ${st.name} marks this point inside the transaction.`; }
+      else if (st.do === 'rollbackTo') { const n = me.changes.length - me.save[st.name]; me.changes.length = me.save[st.name]; text = `Undo back to ${st.name}: ${plural(n, 'change')} after it ${n === 1 ? 'is' : 'are'} gone, the earlier ones stay, and the transaction is still open.`; }
+      else if (st.do === 'commit') {
+        const n = me.changes.length;
+        endTx(st.s, true);
+        if (st.chain) startTx(st.s);
+        text = `COMMIT makes ${plural(n, 'change')} permanent and visible to everyone, and releases the locks.${st.chain ? ' AND CHAIN starts the next transaction straight away.' : ''}`;
+      } else if (st.do === 'rollback') {
+        const n = me.changes.length;
+        endTx(st.s, false);
+        text = n ? `ROLLBACK throws away ${plural(n, 'change')}: everything since START TRANSACTION is undone.` : 'ROLLBACK has nothing left to undo.';
+      } else if (st.do === 'ddl') {
+        const n = me.changes.length;
+        if (me.inTx) endTx(st.s, true);
+        text = `${st.sql.split(' ').slice(0, 2).join(' ')} is DDL: MySQL commits the open transaction first (${plural(n, 'change')}), so a later ROLLBACK cannot undo ${n === 1 ? 'it' : 'them'}.`;
+      } else if (st.do === 'read') {
+        if (me.inTx && me.level === 'rr' && !me.snap) me.snap = clone(committed);
+        const v = view(st.s, st.table).find(x => x[meta[st.table].key] === st.key)[st.col];
+        r.reads.push(v);
+        state.output = { title: `${st.s} reads`, cols: [st.col], rows: [{ [st.col]: v }] };
+        const others = Object.entries(locks).some(([k, o]) => k === `${st.table}:${st.key}` && o !== st.s);
+        text = `${who} reads ${st.col} = ${v}.${others ? ' The other session has changed this row but not committed, so its new value is invisible here: no dirty read.' : me.inTx && me.level === 'rr' && me.snap ? ' (from this transaction\'s snapshot)' : ''}`;
+        hot = { table: st.table, key: st.key, name: `${st.table} · ${st.s} sees`, mark: 'match' };
+      } else if (st.do === 'update') {
+        const lk = `${st.table}:${st.key}`;
+        if (locks[lk] && locks[lk] !== st.s) {
+          error = 'ERROR 1205: Lock wait timeout exceeded; try restarting transaction';
+          text = `${who} wants the same row, but session ${locks[lk]} holds its lock until it commits or rolls back. ${who} waits, then gives up.`;
+        } else {
+          const cur = view(st.s, st.table).find(x => x[meta[st.table].key] === st.key);
+          const next = st.add !== undefined ? Number(cur[st.col]) + st.add : st.value;
+          const m = meta[st.table];
+          if (m.min !== undefined && st.add !== undefined && next < m.min) {
+            error = `ERROR 3819: Check constraint '${m.check}' is violated`;
+            text = `${st.col} would become ${next.toFixed(2)}, below ${m.min}. This statement changes nothing${me.inTx ? ', but the transaction is still open and its earlier changes are still there' : ''}.`;
+          } else {
+            const change = { table: st.table, key: st.key, col: st.col, ...(st.add !== undefined ? { add: st.add } : { value: st.value }) };
+            if (me.inTx) { me.changes.push(change); locks[lk] = st.s; text = `${who} changes ${st.col} to ${st.add !== undefined ? next.toFixed(2) : q(next)} inside its transaction. Nobody else sees it yet, and the row is now locked.`; }
+            else { committed[st.table] = apply(committed[st.table], [change], st.table); text = `No transaction is open, so autocommit makes this change permanent at once: ${st.col} = ${st.add !== undefined ? next.toFixed(2) : q(next)}.`; }
+            hot = { table: st.table, key: st.key, name: `${st.table} · ${me.inTx ? `${st.s} sees` : 'committed'}`, mark: 'new' };
+          }
+        }
+      }
+      if (error) r.errors.push(error.slice(0, 10));
+      const roles = render(hot);
+      if (error) roles.error = error;
+      r.step(text, line, roles);
+    });
+    r.committed = committed;
+    state.txnBase = base.map(t => ({ ...t, rows: clone(committed[t.name]) }));   // the next run continues from what was committed
+    r.message = `Committed: ${base.map(t => `${t.name} ${committed[t.name].map(x => `${x[t.key]} → ${x[t.show?.at(-1) ?? Object.keys(x).at(-1)]}`).join(', ')}`).join('; ')}.`;
+    r.complexity = { time: `${script.length} statements`, space: `${sessions.length} session${sessions.length > 1 ? 's' : ''}`, why: 'All or nothing: COMMIT keeps every change, ROLLBACK none.' };
+    return r;
+  },
 };
 
 export const operations = Object.keys(OPS);

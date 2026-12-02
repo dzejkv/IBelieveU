@@ -247,6 +247,51 @@ check "Lejla's running total" "$(val "SELECT SUM(price) OVER (PARTITION BY teach
 check "lesson 1: RANK 4, DENSE_RANK 3" "$(val "SELECT CONCAT(r, '/', d) FROM (SELECT id, RANK() OVER (ORDER BY price DESC) r, DENSE_RANK() OVER (ORDER BY price DESC) d $D) x WHERE id = 1")" "4/3"
 check "lesson 2 vs lesson 1: +2.50" "$(val "SELECT diff FROM (SELECT id, price - LAG(price) OVER (ORDER BY starts_at) AS diff $D) x WHERE id = 2")" "2.50"
 
+echo "13 Transactions"; reset
+# --force keeps going after an error, like a client that does not stop; results and errors are read separately.
+out_f() { docker exec -i introdb-lab mysql -uroot -plab-only-password --default-character-set=utf8mb4 --force -N -B harmony -e "$1" 2>/dev/null; }
+err_f() { docker exec -i introdb-lab mysql -uroot -plab-only-password --default-character-set=utf8mb4 --force -N -B harmony -e "$1" 2>&1 >/dev/null | sed '/Using a password/d' | sed -E 's/^ERROR ([0-9]+).*/ERROR \1/'; }
+W13="CREATE TABLE wallets (student_id INT UNSIGNED PRIMARY KEY, balance DECIMAL(6,2) NOT NULL, CONSTRAINT wallets_students_fk FOREIGN KEY (student_id) REFERENCES students (id), CONSTRAINT wallets_not_negative CHECK (balance >= 0)) ENGINE=InnoDB; INSERT INTO wallets VALUES (1, 50.00), (3, 10.00)"
+FRESH="UPDATE wallets SET balance = 50.00 WHERE student_id = 1; UPDATE wallets SET balance = 10.00 WHERE student_id = 3; UPDATE lessons SET status = 'booked' WHERE id IN (9, 10)"
+BAL="SELECT balance FROM wallets WHERE student_id = 1"
+val "$W13" >/dev/null
+check "autocommit 1, REPEATABLE-READ" "$(val 'SELECT @@autocommit, @@transaction_isolation' | tr '\t' ' ')" "1 REPEATABLE-READ"
+check "payment in one transaction" "$(val "START TRANSACTION; UPDATE wallets SET balance = balance - 22.50 WHERE student_id = 1; SELECT balance FROM wallets WHERE student_id = 1; UPDATE lessons SET status = 'done' WHERE id = 9; COMMIT; SELECT status FROM lessons WHERE id = 9" | joined)" "27.50,done"
+val "$FRESH" >/dev/null
+FAIL="START TRANSACTION; UPDATE lessons SET status = 'done' WHERE id = 10; UPDATE wallets SET balance = balance - 25.00 WHERE student_id = 3; SELECT status FROM lessons WHERE id = 10;"
+check "failed payment: Error 3819" "$(err_f "$FAIL ROLLBACK")" "ERROR 3819"
+check "failed payment: done inside, booked after ROLLBACK" "$(out_f "$FAIL ROLLBACK; SELECT status FROM lessons WHERE id = 10" | joined)" "done,booked"
+out_f "$FAIL COMMIT" >/dev/null
+check "failed payment + COMMIT: lesson 10 done, wallet 10.00" "$(val "SELECT status FROM lessons WHERE id = 10; SELECT balance FROM wallets WHERE student_id = 3" | joined)" "done,10.00"
+val "$FRESH" >/dev/null
+out_f "UPDATE lessons SET status = 'done' WHERE id = 10; UPDATE wallets SET balance = balance - 25.00 WHERE student_id = 3" >/dev/null
+check "autocommit: lesson 10 done, wallet 10.00" "$(val "SELECT status FROM lessons WHERE id = 10; SELECT balance FROM wallets WHERE student_id = 3" | joined)" "done,10.00"
+val "$FRESH" >/dev/null
+check "SAVEPOINT: 27.50, lesson 9 done" "$(val "START TRANSACTION; UPDATE wallets SET balance = balance - 22.50 WHERE student_id = 1; UPDATE lessons SET status = 'done' WHERE id = 9; SAVEPOINT paid; UPDATE wallets SET balance = balance - 10.00 WHERE student_id = 1; ROLLBACK TO SAVEPOINT paid; COMMIT; $BAL; SELECT status FROM lessons WHERE id = 9" | joined)" "27.50,done"
+val "$FRESH" >/dev/null
+check "COMMIT AND CHAIN: 40.00" "$(val "START TRANSACTION; UPDATE wallets SET balance = balance - 10.00 WHERE student_id = 1; COMMIT AND CHAIN; UPDATE wallets SET balance = balance - 5.00 WHERE student_id = 1; ROLLBACK; $BAL")" "40.00"
+val "$FRESH" >/dev/null
+check "DDL commits first: 40.00" "$(val "START TRANSACTION; UPDATE wallets SET balance = balance - 10.00 WHERE student_id = 1; CREATE TABLE sandbox.notes (id INT); ROLLBACK; $BAL")" "40.00"
+# Two real sessions. A runs in the background and keeps its transaction open with DO SLEEP; B works meanwhile.
+val "$FRESH" >/dev/null
+( val "START TRANSACTION; UPDATE wallets SET balance = balance - 22.50 WHERE student_id = 1; DO SLEEP(4); COMMIT" >/dev/null ) &
+sleep 1
+B1=$(val "$BAL"); B2=$(val "SET innodb_lock_wait_timeout = 1; UPDATE wallets SET balance = balance + 1.00 WHERE student_id = 1"); wait; B3=$(val "$BAL")
+check "two sessions: no dirty read, Error 1205, then 27.50" "$B1,$B2,$B3" "50.00,ERROR 1205,27.50"
+TMP13=$(mktemp)
+twice() { # level A-amount -> B's three reads while A commits in the middle
+  ( val "SET SESSION TRANSACTION ISOLATION LEVEL $1; START TRANSACTION; $BAL; DO SLEEP(3); $BAL; COMMIT; $BAL" | joined > "$TMP13" ) &
+  sleep 1.5; val "UPDATE wallets SET balance = balance - $2 WHERE student_id = 1" >/dev/null; wait; cat "$TMP13"
+}
+val "$FRESH" >/dev/null
+check "REPEATABLE READ keeps the snapshot" "$(twice 'REPEATABLE READ' 22.50)" "50.00,50.00,27.50"
+val "$FRESH" >/dev/null
+check "READ COMMITTED reads fresh" "$(twice 'READ COMMITTED' 22.50)" "50.00,27.50,27.50"
+val "UPDATE wallets SET balance = 27.50 WHERE student_id = 1" >/dev/null
+check "lab: REPEATABLE READ, A takes 5.00" "$(twice 'REPEATABLE READ' 5.00)" "27.50,27.50,22.50"
+check "lab: then READ COMMITTED, A takes 5.00" "$(twice 'READ COMMITTED' 5.00)" "22.50,17.50,17.50"
+rm -f "$TMP13"
+
 reset
 echo; echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]
