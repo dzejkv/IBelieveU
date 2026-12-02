@@ -11,7 +11,7 @@ Each lesson has **Jenny**, a narrated instructor who explains every step while t
 | How Nummo Works (applied fintech) | 1–14 | [All 14 lessons](nummo/): a working payments app, from click to database | ✅ Available |
 | Backend Basics | 1–5 | [Weeks 1–5](backend-basics/01-how-the-web-works/): HTTP, PHP and the three layers, PDO, services and a REST API, on a PHP + MySQL lab in Docker | ✅ Available |
 | Intro to dB | 1–7 | [All 7 lessons](intro-db/): data, modeling, types, design, DDL, DCL/constraints/indexes, CRUD, on a real MySQL | ✅ Available |
-| Web Basics | 1–6 | [All 6 weeks](web-basics/): servers and git, HTML, forms, HTML5, CSS and Bootstrap, each with a Jenny animation checked against real Chrome, on an Apache lab in Docker | ✅ Available |
+| Web Basics | 1–9 | [All 9 weeks](web-basics/): servers and git, HTML, forms, HTML5, CSS, Bootstrap, Tailwind and JavaScript, each with a Jenny animation checked against real Chrome, on an Apache lab in Docker | ✅ Available |
 | Data Structures & Algorithms | 11–14 | Balanced and red-black trees, graphs | Planned |
 | Systems Analysis & Design | 1–10 | [Weeks 1–10](systems-analysis/01-what-analysts-do/): the SDLC, methodologies and UP, feasibility and requirements, use-case, activity, class, sequence, communication, state machine and package diagrams, CRUDE matrices and data management layer design, each with Jenny animating the analyst's rule on a made-up dog-walking service | ✅ Available |
 
@@ -38,7 +38,7 @@ assets/
   lesson.css                lesson layout: sidebar, classroom, playground, quiz
   linked-list-engine.js     the algorithms: each operation returns the exact steps to show (no drawing)
   stack-queue-engine.js     the same for stacks and queues (linked, resizing array, circular buffer)
-  web-basics-engine.js      the same for the web: server requests, git, HTML parsing, forms, storage, the cascade, flexbox, the Bootstrap grid
+  web-basics-engine.js      the same for the web: server requests, git, HTML parsing, forms, storage, the cascade, flexbox, the Bootstrap and Tailwind grids, JavaScript expressions, loops and references
   web-view.js               draws web-basics-engine states (tree, table or layout); StageView picks it when state.view is set
   tree-engine.js            the same for trees: binary heap (swim, sink, build, heap sort) and binary search tree (get, put, rank, Hibbard deletion, traversals)
   tree-view.js              draws tree-engine states as SVG (a heap also shows its array); StageView picks it when state.kind is 'heap' or 'bst'

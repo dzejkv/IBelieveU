@@ -90,7 +90,7 @@ export const courses = [
     id: 'web-basics',
     title: 'Web Basics',
     lab: 'Apache in Docker + your browser',
-    blurb: 'How a page reaches your browser and how it is built: servers and git, HTML, forms, HTML5, CSS and Bootstrap, animated step by step.',
+    blurb: 'How a page reaches your browser and how it is built: servers and git, HTML, forms, HTML5, CSS, Bootstrap and Tailwind, then JavaScript, animated step by step.',
     weeks: [
       ['01-web-and-tools', 'The Web and Your Tools', 12],
       ['02-html-basics', 'HTML Basics', 13],
@@ -98,7 +98,10 @@ export const courses = [
       ['04-html5', 'HTML5 Advanced Features', 13],
       ['05-css-sass', 'CSS and Sass', 14],
       ['06-bootstrap', 'CSS Libraries I: Bootstrap', 12],
-      [null, 'CSS Libraries II'], [null, 'JavaScript Fundamentals'], [null, 'Advanced JavaScript Data Types'], [null, 'Asynchronous JavaScript'],
+      ['07-tailwind', 'CSS Libraries II: Tailwind CSS', 13],
+      ['08-javascript', 'JavaScript Fundamentals', 15],
+      ['09-js-data-types', 'Advanced JavaScript Data Types', 15],
+      [null, 'Asynchronous JavaScript'],
       [null, 'Client-Side Routing'], [null, 'Single-Page Web Apps'], [null, 'TypeScript'], [null, 'Modern JavaScript Frameworks'],
     ].map(([slug, title, minutes], i) => slug
       ? { week: i + 1, title, path: `web-basics/${slug}/`, id: `web-basics-${slug.slice(0, 2)}`, minutes }

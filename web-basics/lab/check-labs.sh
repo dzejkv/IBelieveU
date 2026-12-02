@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Replays every result the Web Basics lessons show, against the real tools, and compares with expected.json:
 #   01  Apache's status codes (curl) and git's status after add / commit / push (a throwaway repo)
-#   02–06  what headless Chrome does with the Crumb pages (probe.html)
+#   02–09  what headless Chrome does with the Crumb pages and their JavaScript (probe.html)
 # The engine tests (tests/web-basics-engine.test.mjs) check the animations against the same expected.json.
-#   ./web-basics/lab/check-labs.sh           compare      (needs ./web-basics/lab/lab.sh start, Chrome, git, internet for Bootstrap's CDN)
+#   ./web-basics/lab/check-labs.sh           compare      (needs ./web-basics/lab/lab.sh start, Chrome, git, internet for the Bootstrap and Tailwind CDNs)
 #   ./web-basics/lab/check-labs.sh --record  write expected.json from what the tools answer now
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -32,7 +32,7 @@ echo "01 Web and tools: HTTP status codes and git"
   git add .; st
 ) > "$TMP/git.txt"
 
-echo "02 HTML basics · 03 Forms · 04 HTML5 · 05 CSS · 06 Bootstrap: the browser probe"
+echo "02 HTML basics · 03 Forms · 04 HTML5 · 05 CSS · 06 Bootstrap · 07 Tailwind · 08 JavaScript · 09 Data types: the browser probe"
 "$CHROME" --headless=new --disable-gpu --user-data-dir="$TMP/chrome" --virtual-time-budget=15000 \
   --dump-dom "$BASE/_lab/probe.html" 2>/dev/null > "$TMP/probe.html"
 

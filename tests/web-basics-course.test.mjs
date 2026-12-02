@@ -12,9 +12,9 @@ const course = courses.find(c => c.id === 'web-basics');
 const weeks = course.weeks.filter(w => w.path);
 const lessons = await Promise.all(weeks.map(async w => ({ w, l: (await import(`../${w.path}lesson.js`)).default })));
 
-await test('14 weeks in the syllabus, weeks 1–6 available, each with its id and folder', () => {
+await test('14 weeks in the syllabus, weeks 1–9 available, each with its id and folder', () => {
   assert.equal(course.weeks.length, 14);
-  assert.deepEqual(weeks.map(w => w.week), [1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(weeks.map(w => w.week), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
   for (const { w, l } of lessons) {
     assert.equal(l.id, w.id, w.path);
     assert.equal(l.course, 'web-basics');
@@ -62,7 +62,7 @@ await test('tables are rectangular (every row has one cell per column)', () => {
 });
 
 await test('the lab files exist, and check-labs has a section per week', () => {
-  for (const f of ['lab.sh', 'check-labs.sh', 'probe.html', 'expected.json', 'site/index.html', 'site/order.html', 'site/cake.html', 'site/tray.html', 'site/style-lab.html', 'site/specials.html']) {
+  for (const f of ['lab.sh', 'check-labs.sh', 'probe.html', 'expected.json', 'site/index.html', 'site/order.html', 'site/cake.html', 'site/tray.html', 'site/style-lab.html', 'site/specials.html', 'site/tailwind.html', 'site/basket.html', 'site/js/basket.js', 'site/pantry.html', 'site/js/pantry.js']) {
     assert.ok(existsSync(new URL(`../web-basics/lab/${f}`, import.meta.url)), f);
   }
   const checker = read('web-basics/lab/check-labs.sh');

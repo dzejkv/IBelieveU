@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your basket · Crumb</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <main>
+        <h1>Your basket</h1>
+        <p id="total"></p>
+        <p id="fee"></p>
+        <button id="add-rye" type="button">Add a rye loaf</button>
+
+        <h2>How many?</h2>
+        <label>Quantity <input id="qty" type="number" value="15"></label>
+        <button id="check" type="button">Check</button>
+        <p id="qty-msg"></p>
+    </main>
+    <!-- At the end of body, so the elements above already exist when the script runs -->
+    <script src="js/basket.js"></script>
+</body>
+</html>

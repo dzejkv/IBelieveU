@@ -27,6 +27,37 @@ const SAMPLES = [
 // The links the Week 2 lesson resolves, all written inside pages/visit.html
 const HREFS = ['../menu.html', 'menu.html', '../images/loaf.svg', 'images/loaf.svg', '/images/loaf.svg'];
 
+// Weeks 8–9: the expressions the lessons evaluate (the keys of expected.json "expr"); the last line is the value shown
+const EXPRESSIONS = [
+  "'2' + 1", "'2' * 3", '0.1 + 0.2', "2 == '2'", "2 === '2'", '0 || 5', '0 ?? 5', 'typeof null',
+  'const price = 2.5;\nprice = 3', 'let total = 0;\ntotl + 1',
+  'Math.round(2.5)', 'Math.round(-2.5)', 'Math.max(3.5, 4, 1.5)', 'new Date(2026, 11, 5).getMonth()', 'new Date(2026, 11, 5).getDay()',
+  'typeof []', 'Array.isArray([])', "JSON.stringify({ loaf: 'rye', qty: 2 })",
+];
+const evaluate = code => {
+  const lines = code.split('\n');
+  try { const value = new Function(`${lines.slice(0, -1).join('\n')}\nreturn (${lines.at(-1)});`)(); return { value, type: typeof value }; }
+  catch (e) { return { error: e.name, message: e.message }; }
+};
+// Week 9: the lines each scenario runs, in order (the keys of expected.json "scenarios"); every last line is an expression
+const SCENARIOS = {
+  'refs:0': [['a', 'b'], ["let a = 'rye'", 'let b = a', "b = 'spelt'"]],
+  'refs:1': [['order', 'copy'], ["const order = { loaf: 'rye', qty: 2 }", 'const copy = order', 'copy.qty = 5']],
+  'refs:2': [['order', 'copy'], ["const order = { loaf: 'rye', qty: 2 }", 'const copy = { ...order }', 'copy.qty = 5']],
+  'collect:0': [['tray'], ["const tray = ['rye', 'spelt']", "tray.push('croissant')", 'tray.pop()', "tray.unshift('bagel')", "tray.includes('rye')"]],
+  'collect:1': [['orders', 'kinds'], ["const orders = ['rye', 'spelt', 'rye', 'croissant', 'rye']", 'const kinds = new Set(orders)', "kinds.add('spelt')", 'kinds.size']],
+  'collect:2': [['orders', 'count'], ["const orders = ['rye', 'spelt', 'rye', 'croissant', 'rye']", 'const count = new Map()', 'for (const o of orders) count.set(o, (count.get(o) ?? 0) + 1)', "count.get('rye')"]],
+  'collect:3': [['loaf'], ["const loaf = { name: 'Rye', price: 3.5 }", "loaf['gluten free'] = false", 'delete loaf.price', 'Object.keys(loaf)']],
+};
+const plain = v => v instanceof Set ? { set: [...v] } : v instanceof Map ? { map: Object.fromEntries(v) } : v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v;
+const runLines = ([vars, lines]) => new Function('plain', `${lines.slice(0, -1).join(';\n')};
+  const last = (${lines.at(-1)});
+  return { values: { ${vars.map(v => `${v}: plain(${v})`).join(', ')} }, last: plain(last), same: ${vars.length > 1 ? `typeof ${vars[0]} === 'object' && ${vars[0]} === ${vars[1]}` : 'false'} };`)(plain);
+const until = async (ok, what) => {
+  for (let i = 0; i < 100; i++) { if (ok()) return; await new Promise(r => setTimeout(r, 100)); }
+  throw new Error(`timed out waiting for ${what}`);
+};
+
 async function run() {
   const r = {};
 
@@ -113,6 +144,47 @@ async function run() {
       }
     }
   }
+  // Week 7: Tailwind's browser build writes its CSS after the page loads, so wait for it
+  r.twgrid = {};
+  for (const w of [375, 800, 1100]) {
+    const f = (await open('/tailwind.html', w)).contentWindow;
+    f.document.documentElement.style.overflow = 'hidden';
+    await until(() => f.getComputedStyle(f.document.querySelector('#utilities .p-4')).paddingTop === '16px', 'Tailwind');
+    const row = f.document.getElementById('loaves').getBoundingClientRect();
+    const tops = [];
+    r.twgrid[w] = [...f.document.querySelectorAll('#loaves > article')].map(c => {
+      const b = c.getBoundingClientRect();
+      if (!tops.includes(Math.round(b.top))) tops.push(Math.round(b.top));
+      return { x: Math.round(b.left - row.left), w: Math.round(b.width), line: tops.indexOf(Math.round(b.top)) };
+    });
+    if (w === 1100) {
+      r.tailwind = {};
+      for (const p of f.document.querySelectorAll('#utilities p')) {
+        const cs = f.getComputedStyle(p);
+        r.tailwind[p.className] = { margin: [cs.marginTop, cs.marginRight, cs.marginBottom, cs.marginLeft], padding: [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft], width: cs.width, fontSize: cs.fontSize, lineHeight: cs.lineHeight, borderRadius: cs.borderRadius };
+      }
+    }
+  }
+
+  // Week 8: the expressions, and the basket page's own functions and buttons
+  r.expr = {};
+  for (const code of EXPRESSIONS) r.expr[code] = evaluate(code);
+  const bw = (await open('/basket.html')).contentWindow, bd = bw.document;
+  const text = () => [bd.getElementById('total').textContent, bd.getElementById('fee').textContent];
+  r.basket = { total: bw.eval('basketTotal(BASKET)'), fees: [8, 11.5, 25].map(t => bw.eval(`deliveryFee(${t})`)), shown: text() };
+  bd.getElementById('add-rye').click();
+  r.basket.afterClick = text();
+  bd.getElementById('check').click();
+  r.basket.qty15 = bd.getElementById('qty-msg').textContent;
+  bd.getElementById('qty').value = '3';
+  bd.getElementById('check').click();
+  r.basket.qty3 = bd.getElementById('qty-msg').textContent;
+
+  // Week 9: every scenario, and the orders page
+  r.scenarios = {};
+  for (const [k, sc] of Object.entries(SCENARIOS)) r.scenarios[k] = runLines(sc);
+  const pd = (await open('/pantry.html')).contentWindow.document;
+  r.pantry = { kinds: pd.getElementById('kinds').textContent, counts: [...pd.querySelectorAll('#counts li')].map(li => li.textContent) };
   return r;
 }
 

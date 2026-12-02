@@ -3,7 +3,7 @@
 // Apache, git and headless Chrome answered (recorded and replayed by web-basics/lab/check-labs.sh).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { create, run, toArray, OPS, REQUESTS, HREFS, SAMPLES, HEADINGS, COLORS, SIZINGS, FLEX_MODES, WIDTHS, UTILITIES } from '../assets/web-basics-engine.js';
+import { create, run, toArray, OPS, REQUESTS, HREFS, SAMPLES, HEADINGS, COLORS, SIZINGS, FLEX_MODES, WIDTHS, UTILITIES, TW_WIDTHS, TW_CLASSES, EXPRESSIONS, TOTALS, SCENARIOS } from '../assets/web-basics-engine.js';
 
 const lab = JSON.parse(readFileSync(new URL('../web-basics/lab/expected.json', import.meta.url), 'utf8'));
 let passed = 0;
@@ -84,17 +84,60 @@ test('Week 6: spacing classes give the computed margin and padding Bootstrap gav
   UTILITIES.forEach((c, i) => { const r = go('utility', 'decode', [i]); assert.deepEqual({ margin: r.margin, padding: r.padding }, lab.utilities[c], c); });
 });
 
-test('every operation runs on its kind, points only at real pseudocode lines, and keeps narration short', () => {
+test('Week 7: the Tailwind grid puts the cards where Tailwind 4 did, at every window width', () => {
+  assert.deepEqual(Object.keys(lab.twgrid).map(Number), TW_WIDTHS);
+  TW_WIDTHS.forEach((w, i) => assert.deepEqual(go('twgrid', 'layout', [i]).cols, lab.twgrid[w], `${w}px`));
+});
+
+test('Week 7: every Tailwind class gives the computed values Chrome gave', () => {
+  assert.deepEqual(Object.keys(lab.tailwind), TW_CLASSES);
+  TW_CLASSES.forEach((c, i) => {
+    const { computed } = go('tailwind', 'decode', [i]);
+    for (const [k, v] of Object.entries(computed)) assert.deepEqual(v, lab.tailwind[c][k], `${c} ${k}`);
+  });
+});
+
+test('Weeks 8–9: every expression has the value, type or error Chrome gave', () => {
+  const all = [...EXPRESSIONS.basics.map((e, i) => ['basics', e, i]), ...EXPRESSIONS.builtins.map((e, i) => ['builtins', e, i])];
+  assert.deepEqual(all.map(([, e]) => e.code), Object.keys(lab.expr));
+  for (const [set, e, i] of all) {
+    const { value, type, error, message } = go('expr', 'evaluate', [i], { set });
+    assert.deepEqual(error ? { error, message } : { value, type }, lab.expr[e.code], e.code);
+  }
+});
+
+test("Week 8: the basket loop and the delivery fee give what basket.js gives in the browser", () => {
+  assert.equal(go('basket', 'total').total, lab.basket.total);
+  assert.deepEqual(TOTALS.map((t, i) => go('fee', 'fee', [i]).fee), lab.basket.fees);
+  assert.deepEqual(lab.basket.shown, ['Total: €11.50', 'Delivery: €2.00']);
+  assert.deepEqual(lab.basket.afterClick, ['Total: €15.00', 'Delivery: €2.00']);
+});
+
+test('Week 9: every scenario ends with the values, result and sharing Chrome showed', () => {
+  const keys = Object.entries(SCENARIOS).flatMap(([kind, list]) => list.map((_, i) => `${kind}:${i}`));
+  assert.deepEqual(keys, Object.keys(lab.scenarios));
+  for (const k of keys) {
+    const [kind, i] = k.split(':');
+    assert.deepEqual(go(kind, 'run', [Number(i)]).final, lab.scenarios[k], k);
+  }
+  const copy = go('refs', 'run', [1]).state.rows;
+  assert.deepEqual(copy.slice(0, 2), [['order', '→ #1'], ['copy', '→ #1']], 'one object, two arrows');
+});
+
+test('every operation runs on its kind (for several inputs), points only at real pseudocode lines, keeps narration short and fits the playground', () => {
   for (const [kind, ops] of Object.entries(OPS)) {
     for (const [op, def] of Object.entries(ops)) {
-      const r = run(op, create({ kind }), [1]);
-      assert.ok(r.steps.length > 0, `${kind}.${op} has steps`);
-      for (const st of r.steps) {
-        assert.ok(st.line >= 0 && st.line < def.pseudocode.length, `${kind}.${op} line ${st.line}`);
-        assert.ok(st.text.length < 220, st.text);
-        assert.ok(st.state.view, `${kind}.${op} step has a view`);
+      for (const arg of [0, 1, 2, 3]) {
+        const r = run(op, create({ kind }), [arg]);
+        assert.ok(r.steps.length > 0, `${kind}.${op} has steps`);
+        for (const st of r.steps) {
+          assert.ok(st.line >= 0 && st.line < def.pseudocode.length, `${kind}.${op} line ${st.line}`);
+          assert.ok(st.text.length < 220, st.text);
+          assert.ok(st.state.view, `${kind}.${op} step has a view`);
+        }
+        assert.ok(Array.isArray(toArray(r.state)));
+        assert.ok(toArray(r.state).length <= 7, `${kind}.${op} stays under the playground's cap of 7`);
       }
-      assert.ok(Array.isArray(toArray(r.state)));
     }
   }
 });
