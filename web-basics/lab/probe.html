@@ -53,6 +53,12 @@ const plain = v => v instanceof Set ? { set: [...v] } : v instanceof Map ? { map
 const runLines = ([vars, lines]) => new Function('plain', `${lines.slice(0, -1).join(';\n')};
   const last = (${lines.at(-1)});
   return { values: { ${vars.map(v => `${v}: plain(${v})`).join(', ')} }, last: plain(last), same: ${vars.length > 1 ? `typeof ${vars[0]} === 'object' && ${vars[0]} === ${vars[1]}` : 'false'} };`)(plain);
+// Week 10: the event-loop scenarios (the keys of expected.json "eventloop")
+const LOOPS = [
+  "console.log('Order placed');\nsetTimeout(() => console.log('Bread ready'), 0);\nconsole.log('Next customer');",
+  "console.log('Shop open');\nsetTimeout(() => console.log('Timer: rye'), 0);\nPromise.resolve().then(() => console.log('Promise: card paid'));\nconsole.log('Next customer');",
+  "async function bake() {\n  console.log('Oven on');\n  await null;\n  console.log('Loaf out');\n}\nbake();\nconsole.log('Serving');",
+];
 const until = async (ok, what) => {
   for (let i = 0; i < 100; i++) { if (ok()) return; await new Promise(r => setTimeout(r, 100)); }
   throw new Error(`timed out waiting for ${what}`);
@@ -185,6 +191,28 @@ async function run() {
   for (const [k, sc] of Object.entries(SCENARIOS)) r.scenarios[k] = runLines(sc);
   const pd = (await open('/pantry.html')).contentWindow.document;
   r.pantry = { kinds: pd.getElementById('kinds').textContent, counts: [...pd.querySelectorAll('#counts li')].map(li => li.textContent) };
+  // Week 10: the event loop's order, the menu page's loadMenu() and the promise combinators over its ovens
+  r.eventloop = {};
+  for (const code of LOOPS) {
+    const printed = [];
+    new Function('console', code)({ log: x => printed.push(x) });
+    await new Promise(res => setTimeout(res, 50));
+    r.eventloop[code] = printed;
+  }
+  const tw = (await open('/today.html')).contentWindow;
+  await until(() => tw.document.getElementById('status').textContent !== 'Loading…', 'the menu');
+  r.today = { status: tw.document.getElementById('status').textContent, loaves: [...tw.document.querySelectorAll('#loaves li')].map(li => li.textContent), load: {} };
+  for (const url of ['data/menu.json', 'data/cakes.json', 'http://127.0.0.1:9/menu.json']) r.today.load[url] = await tw.loadMenu(url);
+  r.combine = {};
+  for (const c of ['all', 'allSettled', 'any', 'race']) {
+    const t0 = performance.now();
+    let outcome;
+    try {
+      const v = await Promise[c](tw.eval('ovens()'));
+      outcome = { fulfilled: c === 'allSettled' ? v.map(x => (x.status === 'fulfilled' ? x : { status: x.status, reason: x.reason.message })) : v };
+    } catch (e) { outcome = { rejected: e.message }; }
+    r.combine[c] = { at: Math.round((performance.now() - t0) / 100) * 100, ...outcome };
+  }
   return r;
 }
 

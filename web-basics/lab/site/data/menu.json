@@ -1,0 +1,6 @@
+[
+    { "name": "Rye", "price": 3.5, "available": true },
+    { "name": "Spelt", "price": 4, "available": false },
+    { "name": "Sourdough", "price": 4.5, "available": true },
+    { "name": "Croissant", "price": 1.5, "available": true }
+]
