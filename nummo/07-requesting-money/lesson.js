@@ -74,6 +74,8 @@ Only when **Tarik** clicks **Pay** does money move. Then Nummo does two things i
     ],
     expected: [
       { head: ['After', 'Amina', 'Tarik', 'Transactions', 'Requests'], rows: [['creating #3', '€250.00', '€120.00', '5', '#3 pending'], ['Tarik pays #3', '€258.00', '€112.00', '6 (id 6: 3 → 2, €8.00)', '#3 paid'], ['#4 created + declined', '€258.00', '€112.00', '6', '#4 declined']] },
+      {"caption":"Answer key","head":["After","Amina","Tarik","Transactions","Requests"],"rows":[["create #3","250.00","120.00","5","#3 pending"],["Tarik pays #3","258.00","112.00","6 (id 6: sender 3 → receiver 2, 8.00, “Payment request #3: Coffee”, category NULL)","#3 paid"],["#4 created + declined","258.00","112.00","6","#4 declined"]]},
+      {"caption":"Good to know","head":["Note"],"rows":[["Paying twice → `409 {\"error\":\"This request is already paid\"}`."],["The requester can delete a request in any status, even after it is paid; the transaction stays, and its note then points to a deleted request."],["The seed’s request #2 is “paid” but has no matching transaction: seed data written directly, not through the app (good for the reconciliation discussion in lesson 14)."]]},
     ],
     explain: 'Settlement goes from the **payer** to the **requester**: `sender_id = 3`, `receiver_id = 2`. A declined request leaves only its own row behind.',
     links: [{ label: 'Amina: Requests', hash: '/#requests' }, { label: 'Tarik: Requests', hash: '/#requests', as: 'tarik' }],

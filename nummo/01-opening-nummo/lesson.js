@@ -64,7 +64,10 @@ The browser never reads the database. It asks the API, the API asks MySQL, and t
       { actor: 'Amina', do: 'Reload the dashboard. Click the `me` request and open its **Response** tab.' },
       { actor: 'You', do: 'Pick one number on the screen and find it in a response.', predict: 'Which request holds “€250.00”, and which request holds “€48.40”?' },
     ],
-    expected: [{ head: ['Number on screen', 'Where you find it'], rows: [['€250.00', '`"balance":"250.00"` in `me`'], ['€48.40', 'in no response: the browser adds 12.50 + 35.90 from `transactions`']] }],
+    expected: [{ head: ['Number on screen', 'Where you find it'], rows: [['€250.00', '`"balance":"250.00"` in `me`'], ['€48.40', 'in no response: the browser adds 12.50 + 35.90 from `transactions`']] },
+      {"caption":"Answer key","head":["Number on screen","Where it comes from"],"rows":[["€250.00","`GET /api/me` → `\"balance\":\"250.00\"` (stored in `users.balance`)"],["€20.00 received","calculated in the browser from `GET /api/transactions`: row 2 (Tarik → Amina, completed)"],["€48.40 spent","calculated in the browser: rows 1 (12.50) + 3 (35.90); row 5 (40.00) is pending and excluded"],["Chart","`GET /api/me/spending` → Shopping 35.90, Food 12.50 (summed by MySQL)"],["Converter","`GET /api/rates/convert?amount=100&from=EUR&to=USD` (live rate, changes daily)"]]},
+      {"caption":"Good to know","head":["Note"],"rows":[["`GET /api` on the deployed image returns `{\"error\":\"Endpoint not found\"}`; the API’s welcome route only answers at `/` when the backend runs on its own."],["The converter result will differ from the lesson text because the rate is live."]]},
+    ],
     explain: 'The balance is stored. “Spent this month” is never stored anywhere: it is worked out in your browser every time the dashboard loads. Lesson 10 shows the exact rules.',
   },
   checks: [

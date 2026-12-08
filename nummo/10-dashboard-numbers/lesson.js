@@ -56,7 +56,10 @@ So the cards and the chart can disagree, and both are right by their own rule.`,
       { actor: 'Amina', do: '**Send now** the pending €40 bill.', predict: 'The new Spent total and the new chart slices.' },
       { actor: 'You', do: 'Explain any difference between the cards and the chart using the rules above.' },
     ],
-    expected: [{ head: ['After', 'Received', 'Spent', 'Chart'], rows: [['baseline', '€20.00', '€48.40', 'Shopping 35.90, Food 12.50'], ['€40 sent', '€20.00', '€88.40', 'Bills 40.00, Shopping 35.90, Food 12.50']] }],
+    expected: [{ head: ['After', 'Received', 'Spent', 'Chart'], rows: [['baseline', '€20.00', '€48.40', 'Shopping 35.90, Food 12.50'], ['€40 sent', '€20.00', '€88.40', 'Bills 40.00, Shopping 35.90, Food 12.50']] },
+      {"caption":"Answer key","head":["After","Received","Spent","Chart"],"rows":[["Baseline (Amina)","€20.00","€48.40","Shopping 35.90, Food 12.50"],["€40 bill completed","€20.00","€88.40","Bills 40.00, Shopping 35.90, Food 12.50"],["Tarik after the €40","€52.50","€21.80","Entertainment 20.00, Transport 1.80"]]},
+      {"caption":"Good to know","head":["Note"],"rows":[["The README says “this month’s income and spending”: the month is the browser’s UTC month, compared to `created_at` from MySQL (UTC in the lab container). Other server time zones can shift payments made right after midnight on the 1st."],["Seed rows take the import time as `created_at`; resetting always makes them “this month”."]]},
+    ],
     explain: `Two real differences you can explain with the rules:
 - **Month boundary.** Reset the lab on 30 November and open the dashboard on 1 December: both cards show €0.00 (no row starts with "2026-12"), while the chart still shows everything.
 - **Paid requests.** They have no category, so they appear as “Uncategorized” in the payer’s chart.`,

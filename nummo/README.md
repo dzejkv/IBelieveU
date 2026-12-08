@@ -6,10 +6,9 @@ A 14-lesson course on I Believe U that follows money through a working payments 
 | Path | What it is |
 |---|---|
 | `nummo/index.html` | Course home: outcomes, lab setup, baseline, the four modules, device-local progress and “continue where you left off” |
-| `nummo/NN-topic/lesson.js` | The lesson as data: objective, opening question, explanation, terms, diagrams, walkthrough, behind the screen, lab, 3 checks, misconception, docs-vs-code note |
+| `nummo/NN-topic/lesson.js` | The lesson as data: objective, opening question, explanation, terms, diagrams, walkthrough, behind the screen, lab (its “Check your results” box holds the full answer key), 3 checks, misconception, docs-vs-code note |
 | `nummo/NN-topic/index.html` | A thin page shell; `assets/written-lesson.js` renders the lesson into it |
-| `nummo/NN-topic/video-script.md` | Ready-to-record instructor script: starting state, browser setup, timed narration, on-screen actions, answer key |
-| `nummo/recording-checklist.md` | Reset the demo data and redact credentials, before and after every recording |
+| `nummo/study/deck.js` | Study mode deck (flashcards, drills, extra practice questions) for `study/?course=nummo` |
 | `nummo/lab/lab.sh` | Runs the app’s own production Docker image plus a throwaway MySQL (ports 8190 and 3318), resets the baseline, simulates outages |
 | `nummo/lab/check-labs.sh` | Runs every lab through the API and checks the answer-key numbers (72 checks) |
 | `tests/nummo-course.test.mjs` | Checks that every lesson has all its parts, and that no file names the university or the author or links to the app repository |
@@ -27,10 +26,9 @@ Then serve the site (`python3 -m http.server 8000`) and open http://localhost:80
 All against the lab built from `nummo-webapp` at its `main` branch (commit `e73a7dd`, 12 Nov 2026):
 - `check-labs.sh`: 72 of 72 checks pass. It covers every lesson’s lab outcome, including the capstone (Amina €225.50, Tarik €124.50, rows 6–8, request #3 paid).
 - In the browser: lesson 1’s Network trace (4 API calls), the dashboards for both accounts at the same time (two addresses), and the rates outage and database outage for lesson 13.
-- Not recorded yet: the videos themselves. The written walkthroughs and labs work without them.
 
 ## Documented vs. observed behaviour
-Each of these is also explained in the matching lesson’s “Docs vs. code” box and in the instructor notes.
+Each of these is also explained in the matching lesson’s “Docs vs. code” box or in the lab’s “Good to know” notes.
 
 | # | Lesson | Docs say | Observed |
 |---|---|---|---|
@@ -55,6 +53,6 @@ Each of these is also explained in the matching lesson’s “Docs vs. code” b
 
 ## Add or change a lesson
 1. Edit `nummo/NN-topic/lesson.js` (its shape is the same in every lesson; the renderer is `assets/written-lesson.js`).
-2. If a lab outcome changes, update `nummo/lab/check-labs.sh` and the lesson’s `video-script.md` answer key.
+2. If a lab outcome changes, update `nummo/lab/check-labs.sh` and the lesson’s answer key (the `Answer key` table in `lab.expected`).
 3. Run `npm test` and `./nummo/lab/check-labs.sh`.
 4. Never name the university or the author, and do not link to the app repository: `tests/nummo-course.test.mjs` fails if you do.

@@ -58,7 +58,10 @@ If you do not pick a category, the payment gets the **merchant’s** category: B
       { actor: 'Amina', do: 'Filter **Transactions** by Shopping.' },
       { actor: 'You', do: 'Look for a merchant balance: `./nummo/lab/lab.sh sql "SHOW COLUMNS FROM merchants"`.' },
     ],
-    expected: [{ head: ['Check', 'Expected'], rows: [['New row', 'id 6, Bingo Market, **Shopping**, €20.00, completed'], ['Amina', '€230.00'], ['Tarik', '€120.00 (unchanged)'], ['Shopping filter', 'ids 6 and 3'], ['Merchant balance', 'none: `id, name, category_id, contact_email, created_at`']] }],
+    expected: [{ head: ['Check', 'Expected'], rows: [['New row', 'id 6, Bingo Market, **Shopping**, €20.00, completed'], ['Amina', '€230.00'], ['Tarik', '€120.00 (unchanged)'], ['Shopping filter', 'ids 6 and 3'], ['Merchant balance', 'none: `id, name, category_id, contact_email, created_at`']] },
+      {"caption":"Answer key","head":["Check","Expected"],"rows":[["New row","id 6: receiver NULL, merchant 1, category 3 (Shopping), 20.00, completed"],["Amina / Tarik","230.00 / 120.00"],["Shopping filter","ids 6, 3"],["merchants columns","id, name, category_id, contact_email, created_at (no balance)"]]},
+      {"caption":"Good to know","head":["Note"],"rows":[["An explicitly chosen category (e.g. Food) overrides the merchant’s; the merchant category is only the fallback."],["Amina’s Spent this month becomes €68.40; the Shopping slice grows to €55.90."]]},
+    ],
     explain: 'If Amina picks **Food** instead, the row gets Food: the merchant’s category is only the fallback.',
   },
   checks: [
