@@ -236,3 +236,4 @@ body.print .notes-article { border: 0; padding: 0; background: none; }
   .wl-flow ol { flex-direction: column; }
   .wl-lab { padding: var(--s3); }
 }
+.study-link { margin: var(--s3) 0 0; }

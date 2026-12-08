@@ -39,7 +39,7 @@ export function renderSidebar(lesson, root) {
     if (w.id === lesson.id) return `<li><a href="./" aria-current="page">${label}</a></li>`;
     if (w.path) return `<li><a href="${root}${w.path}">${label}</a></li>`;
     return `<li><span class="planned">${label}<span class="chip chip-plan">Planned</span></span></li>`;
-  }).join('')}</ol></details>`;
+  }).join('')}</ol></details><p class="study-link"><a class="btn btn-sm" href="${root}study/?course=${course.id}">⚡ Study this course</a></p>`;
   // open on wide screens; on phones it starts closed so the lesson comes first
   nav.querySelector('details').open = matchMedia('(min-width: 861px)').matches;
 }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>I Believe U · CS basics, made visual</title>
-<meta name="description" content="Learn computer science with Jenny: narrated, animated lessons with real code. Start with linked lists.">
+<meta name="description" content="Learn computer science step by step: animated lessons with real code, plus flashcards, practice tests and drills for every course.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -98,10 +98,10 @@
     <div class="container">
       <div>
         <span class="eyebrow">CS basics, made visual</span>
-        <h1>Meet Jenny. <span class="grad">Your personal computer science instructor.</span></h1>
-        <p class="lead">Don't just read code. Watch it work, hear it explained, and understand every step.</p>
+        <h1>Learn it fast. <span class="grad">Then prove you know it.</span></h1>
+        <p class="lead">Watch every step of the code work, then lock it in with spaced-repetition flashcards, mixed practice tests and drills that never run out.</p>
         <div class="cta">
-          <a class="btn btn-primary" href="dsa/02-linked-list/#classroom">Learn with Jenny</a>
+          <a class="btn btn-primary" href="study/">Start studying</a>
           <a class="btn" href="dsa/02-linked-list/#playground">Explore Visualizations</a>
         </div>
         <div class="continue" id="continue"><a class="btn btn-sm btn-ghost" href="dsa/02-linked-list/#classroom">↻ Continue Linked Lists · <span id="continue-pct"></span></a></div>
@@ -150,11 +150,11 @@
         <h2>Five steps to understanding</h2>
       </div>
       <ol class="steps">
-        <li><h3>Understand the concept</h3><p>Jenny explains the idea in plain language first.</p></li>
-        <li><h3>Watch it happen</h3><p>Every pointer change animates, in sync with the narration.</p></li>
+        <li><h3>Understand the concept</h3><p>Each lesson explains the idea in plain language first.</p></li>
+        <li><h3>Watch it happen</h3><p>Every step animates, with a caption that explains it.</p></li>
         <li><h3>Experiment with it</h3><p>Run your own inserts, deletes and searches in the playground.</p></li>
         <li><h3>Read and run the code</h3><p>The real C++ with tests, highlighted step by step.</p></li>
-        <li><h3>Test your understanding</h3><p>Predict the next step, then take the mini quiz.</p></li>
+        <li><h3>Lock it in</h3><p>Flashcards, a mixed practice test and drills in Study mode.</p></li>
       </ol>
     </div>
   </section>
@@ -168,8 +168,8 @@
       <div class="resources">
         <div class="resource"><div class="ico" aria-hidden="true">◎</div><h3>Interactive animations</h3><p>Step through operations at your own speed, with pseudocode that follows along.</p></div>
         <div class="resource"><div class="ico" aria-hidden="true">{ }</div><h3>Source code</h3><p>Small, tested C++ you can read, copy and run yourself.</p></div>
-        <div class="resource"><div class="ico" aria-hidden="true">▤</div><h3>Cheat sheets</h3><p>One-page notes as PDF, Word, or Markdown for Notion.</p></div>
-        <div class="resource"><div class="ico" aria-hidden="true">▶</div><h3>Video explanations</h3><p>Jenny narrates every lesson now. Recorded videos are coming soon.</p></div>
+        <div class="resource"><div class="ico" aria-hidden="true">▤</div><h3>Cheat sheets</h3><p>One-page notes as PDF, Word, or Markdown.</p></div>
+        <div class="resource"><div class="ico" aria-hidden="true">⚡</div><h3>Study mode</h3><p>Spaced-repetition flashcards, practice tests that mix every week, endless drills and a cram sheet.</p></div>
       </div>
     </div>
   </section>
@@ -220,7 +220,7 @@
         <div>${available ? '<span class="chip chip-ok">Available</span>' : '<span class="chip chip-plan">Planned</span>'}</div>
         <h3>${c.home ? `<a href="${c.home}">${escapeHtml(c.title)}</a>` : escapeHtml(c.title)}</h3>
         <p>${escapeHtml(c.blurb)}</p>
-        ${c.home ? `<p><a class="btn btn-sm btn-primary" href="${c.home}">Open course →</a></p>` : ''}
+        <p>${c.home ? `<a class="btn btn-sm btn-primary" href="${c.home}">Open course →</a> ` : ''}${available ? `<a class="btn btn-sm" href="study/?course=${c.id}">⚡ Study</a>` : ''}</p>
         ${listed.length ? `<ul>${listed.map(l => `<li><a href="${l.path}"><span>${c.unit || 'Week'} ${l.week} · ${escapeHtml(l.title)}</span><span>${bookmarks.has(l.id) ? '★ ' : ''}${progress.percent(l.id)}%</span></a></li>`).join('')}</ul>` : ''}
         ${planned.length ? `<p style="font-size:13.5px">Coming later: ${planned.join(', ')}</p>` : ''}
         <span class="weeks-count">${c.weeks.length ? `${lessons.length} of ${c.weeks.length} ${(c.unit || 'Week').toLowerCase()}s available` : 'Lessons planned'}</span>

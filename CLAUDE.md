@@ -19,6 +19,7 @@ Brand: I Believe U (always written exactly like this: no quotes, no abbreviation
 - `brand/` — channel name, branding, video templates, upload plan
 - `nummo/` — How Nummo Works: a 14-lesson applied-fintech course using the student's payments app as the lab
 - `intro-db/` — Intro to dB: written weekly lessons with a MySQL-in-Docker lab (all 14 weeks done)
+- `study/` — Study mode page; each course's deck lives in `<course>/study/deck.js`
 
 ## The loop (per lecture/topic)
 Each topic gets its own subfolder (e.g. `dsa/02-linked-list/`) with:
@@ -35,6 +36,8 @@ Each topic gets its own subfolder (e.g. `dsa/02-linked-list/`) with:
 - Ask before pushing to GitHub or publishing anything.
 - **Manager + helper:** the main model plans and writes the lessons. Routine, self-contained chores (run tests, rebuild notes, check the domain or Pages status) go to the `helper` agent (`.claude/agents/helper.md`, Haiku), which can check and build but never commit, push or delete. One-line jobs are done directly, because handing them off costs more than it saves. Start a fresh chat per lesson so the context stays small.
 - No fake data presented as real, and no padding.
+- **No audio, no video (decided 2026-12-08).** The walkthrough is captions only (`assets/jarvis.js` keeps the `jarvis*` code names but has no speech), and nothing is called Jenny any more. No `video-script.md`, `recording-script.md`, YouTube players or Notion links in any course.
+- **Study mode (2026-12-08).** `study/?course=<id>` (one page, `assets/study.js` + pure `assets/study-engine.js`, tested in `tests/study-engine.test.mjs`): Anki-style spaced-repetition flashcards (Again/Hard/Good/Easy, 20 new a day), an interleaved practice test built from every week's `quiz`/`checks` (missed questions become flashcards), drills that generate a new checked problem per seed, and a cram sheet (`core: true` cards plus missed ones). Each course owns `<course>/study/deck.js` (`cards`, `drills`, optional extra `questions`); `tests/study-decks.test.mjs` checks every deck (ids, weeks, 200 seeds per drill). Progress is per browser (`ibu.study.<course>` in localStorage). Linked from every lesson sidebar and the homepage course cards.
 
 ---
 
