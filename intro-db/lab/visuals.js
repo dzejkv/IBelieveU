@@ -1,4 +1,4 @@
-// The animated part of every Intro to dB week: Jenny's segments, the playground and the predict challenge.
+// The animated part of every Intro to dB week: the captioned walkthrough segments, the playground and the predict challenge.
 // Each lesson.js spreads its entry (`...visuals['intro-db-NN']`). Every run uses assets/table-engine.js,
 // whose answers tests/table-engine.test.mjs checks against the real lab.
 import { harmony, sandbox, lessonEngine } from './harmony.js';
@@ -22,7 +22,7 @@ const week1 = {
   }),
   segments: [
     { id: 'tables', title: 'Tables, rows and columns', setup: w1,
-      say: ["Hi, I'm Jenny. This is Harmony, a small music school, stored in a MySQL database.", 'Each table holds one kind of thing: here, students and lessons.', 'Every row is one record, and every column is one field with one type.'],
+      say: ["This is Harmony, a small music school, stored in a MySQL database.", 'Each table holds one kind of thing: here, students and lessons.', 'Every row is one record, and every column is one field with one type.'],
       beginner: ['Think of a sheet in a spreadsheet: columns across the top, one person or lesson per row.'] },
     { id: 'context', title: 'Data or information?', setup: w1,
       say: ['Here is a single lesson row. Watch what changes when the column names appear.'],

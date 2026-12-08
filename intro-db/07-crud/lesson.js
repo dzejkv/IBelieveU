@@ -4,7 +4,7 @@ import { visuals } from '../lab/visuals.js';
 
 export default {
   id: 'intro-db-07', course: 'intro-db', notes: 'notes.md',
-  ...visuals['intro-db-07'],   // Jenny, the playground and the predict challenge
+  ...visuals['intro-db-07'],   // the walkthrough, the playground and the predict challenge
   objective: 'Write the four CRUD statements (**INSERT**, **SELECT**, **UPDATE**, **DELETE**), filter and sort exactly the rows you mean, and change data without touching the rows you did not.',
   question: 'Why does `WHERE starts_at BETWEEN \'2026-10-05\' AND \'2026-10-07\'` miss the lesson on the evening of 7 October?',
   explanation: `CRUD is the everyday work of a database: **C**reate rows with \`INSERT\`, **R**ead them with \`SELECT\`, **U**pdate them with \`UPDATE\`, and **D**elete them with \`DELETE\`. These are DML statements, so unlike DDL they can run inside a transaction and be rolled back.

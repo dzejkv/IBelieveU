@@ -4,7 +4,7 @@ import { visuals } from '../lab/visuals.js';
 
 export default {
   id: 'intro-db-01', course: 'intro-db', notes: 'notes.md',
-  ...visuals['intro-db-01'],   // Jenny, the playground and the predict challenge
+  ...visuals['intro-db-01'],   // the walkthrough, the playground and the predict challenge
   objective: 'Tell **data**, **information** and **knowledge** apart, name the parts of a relational table, and ask MySQL for the facts it keeps about its own tables.',
   question: 'Is `22.50` data or information? And where does MySQL write down how its tables look?',
   explanation: `On its own, \`22.50\` is **data**: a raw value with no context. Is it a price, a temperature, a time? You can't tell. Put it in context, as "Amar paid €22.50 for a 45-minute piano lesson on 5 October", and it becomes **information**. Analyse many such rows and you get **knowledge**: "piano is our busiest instrument". Knowledge is what a decision rests on.

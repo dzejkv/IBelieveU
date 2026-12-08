@@ -4,7 +4,7 @@ import { visuals } from '../lab/visuals.js';
 
 export default {
   id: 'intro-db-09', course: 'intro-db', notes: 'notes.md',
-  ...visuals['intro-db-09'],   // Jenny, the playground and the predict challenge
+  ...visuals['intro-db-09'],   // the walkthrough, the playground and the predict challenge
   objective: 'Combine query results with **UNION**, **UNION ALL**, **INTERSECT** and **EXCEPT**, and transform values row by row with string, date, math and control-flow functions (`CASE`, `IF`, `COALESCE`).',
   question: 'Why does a `CASE` that tests `price >= 20` before `price >= 25` never label any lesson \'premium\'?',
   explanation: `Last week a join put columns **side by side**. This week the set operators put whole results **on top of each other**. Both queries must return the same number of columns (otherwise Error 1222), and the column names come from the first query.

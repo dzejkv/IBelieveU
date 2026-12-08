@@ -4,7 +4,7 @@ import { visuals } from '../lab/visuals.js';
 
 export default {
   id: 'intro-db-10', course: 'intro-db', notes: 'notes.md',
-  ...visuals['intro-db-10'],   // Jenny, the playground and the predict challenge
+  ...visuals['intro-db-10'],   // the walkthrough, the playground and the predict challenge
   objective: 'Summarize many rows with **COUNT**, **SUM**, **AVG**, **MIN** and **MAX**, produce one row per group with **GROUP BY**, and filter those groups with **HAVING**, knowing exactly when each clause runs.',
   question: 'Why does `SELECT teacher_id FROM lessons WHERE SUM(price) > 50 GROUP BY teacher_id;` fail, and where does that condition belong?',
   explanation: `An **aggregate function** turns many rows into one value: \`COUNT(*)\` counts rows, \`SUM\` and \`AVG\` add and average a column, \`MIN\` and \`MAX\` pick the extremes. Without \`GROUP BY\` the whole table is one group, so Harmony's ten lessons collapse into one row: 10 lessons, 218.63 in total, an average of 21.863000 (MySQL gives an average of a \`DECIMAL(6,2)\` four extra decimals).

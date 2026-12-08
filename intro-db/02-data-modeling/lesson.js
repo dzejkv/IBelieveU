@@ -4,7 +4,7 @@ import { visuals } from '../lab/visuals.js';
 
 export default {
   id: 'intro-db-02', course: 'intro-db', notes: 'notes.md',
-  ...visuals['intro-db-02'],   // Jenny, the playground and the predict challenge
+  ...visuals['intro-db-02'],   // the walkthrough, the playground and the predict challenge
   objective: 'Find the entities and relationships in a description, place every foreign key, and normalize a messy table to **3NF** one question at a time.',
   question: 'A receptionist keeps every lesson in one sheet. What goes wrong, and which tables should it become?',
   explanation: `A **data model** is the plan of a database, drawn before any table exists. You read the business rules ("every lesson has one teacher", "a student can take many lessons"), pick out the **entities** (the nouns the school must remember), their **attributes**, and the **relationships** between them, with their **cardinality**: at least how many, at most how many, in each direction.
