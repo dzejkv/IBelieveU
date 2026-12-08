@@ -1,4 +1,4 @@
-// Week 3 of "Systems Analysis & Design". Written part rendered by assets/written-lesson.js; the Jenny part
+// Week 3 of "Systems Analysis & Design". Written part rendered by assets/written-lesson.js; the animated part
 // (segments, playground, predict) comes from ../visuals.js and runs on assets/sad-engine.js.
 // Every number below comes from the engine (tests/sad-engine.test.mjs checks them).
 import { PREREQS } from '../prereqs.js';
@@ -33,7 +33,7 @@ Once approved, **requirements determination** begins, and it is hard: every stak
       { label: 'System proposal', sub: 'to the committee again', kind: 'ok' },
     ],
   }],
-  walkthroughIntro: 'Use the playground above. Each row says what to set and what Jenny shows.',
+  walkthroughIntro: 'Use the playground above. Each row says what to set and what the animation shows.',
   walkthrough: [
     { actor: 'You', screen: 'playground · Cost-benefit', action: 'Keep the rate at `10` and press **Run the cost-benefit analysis**.', expected: 'Net −22, 24, 24; running total −22, 2, 26. ROI **61.9%**, break-even after **1.92 years**, NPV **17.9**.' },
     { actor: 'You', screen: 'playground · Cost-benefit', action: 'Set the rate to `0` and run again.', expected: 'NPV **26.0**, exactly the plain total, because no future money is discounted. ROI and break-even do not change.' },

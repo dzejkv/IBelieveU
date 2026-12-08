@@ -1,4 +1,4 @@
-// Week 7 of "Systems Analysis & Design". Written part rendered by assets/written-lesson.js; the Jenny part
+// Week 7 of "Systems Analysis & Design". Written part rendered by assets/written-lesson.js; the animated part
 // (segments, playground, predict) comes from ../visuals.js and runs on assets/sad-engine.js.
 import { PREREQS } from '../prereqs.js';
 import { visuals } from '../visuals.js';
@@ -31,7 +31,7 @@ On a **class diagram**, a line between two classes is an **association**, with a
       { label: 'Object diagram', sub: 'can a valid example be drawn?', kind: 'ok' },
     ],
   }],
-  walkthroughIntro: 'Use the playground above. Each row says what to type or press and what Jenny shows.',
+  walkthroughIntro: 'Use the playground above. Each row says what to type or press and what the animation shows.',
   walkthrough: [
     { actor: 'You', screen: 'playground · Classes and objects', action: 'Press **Check as drawn**.', expected: 'w1 is linked to 4 Dogs but each Walk needs 1..3: **1 object breaks** the multiplicities. Every dog has exactly one owner, which fits.' },
     { actor: 'You', screen: 'playground · Classes and objects', action: 'Type `3` and press **Check with that many dogs**.', expected: 'Every object fits. Kiki has no walk, which 0..* allows.' },

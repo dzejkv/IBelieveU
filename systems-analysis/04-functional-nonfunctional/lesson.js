@@ -1,4 +1,4 @@
-// Week 4 of "Systems Analysis & Design". Written part rendered by assets/written-lesson.js; the Jenny part
+// Week 4 of "Systems Analysis & Design". Written part rendered by assets/written-lesson.js; the animated part
 // (segments, playground, predict) comes from ../visuals.js and runs on assets/sad-engine.js.
 import { PREREQS } from '../prereqs.js';
 import { visuals } from '../visuals.js';
@@ -31,7 +31,7 @@ A good requirement is **clear** (one meaning), **testable** (a tester can say pa
       { label: 'Which law, language or custom?', sub: '→ cultural and political' },
     ],
   }],
-  walkthroughIntro: 'Use the playground above. Each row says what to type and what Jenny shows.',
+  walkthroughIntro: 'Use the playground above. Each row says what to type and what the animation shows.',
   walkthrough: [
     { actor: 'You', screen: 'playground · Requirements', action: 'Type `1` and press **Sort statement**.', expected: 'The first question fits: it names a process. **Functional.**' },
     { actor: 'You', screen: 'playground · Requirements', action: 'Type `5` and sort it.', expected: 'Not a process, not information, not about platforms or speed. "Who may do what?" fits: **Security.**' },

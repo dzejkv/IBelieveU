@@ -1,4 +1,4 @@
-// The animated part of every Systems Analysis & Design week: Jenny's segments, the playground and the
+// The animated part of every Systems Analysis & Design week: the captioned segments, the playground and the
 // predict challenge. Each lesson.js spreads its entry (`...visuals['sad-NN']`). Every run uses
 // assets/sad-engine.js, whose answers tests/sad-engine.test.mjs checks against numbers worked out by hand.
 // The running example is Pawtrail, a made-up dog-walking service: owners book walks, walkers do them,
@@ -72,7 +72,7 @@ const week1 = {
   }),
   segments: [
     { id: 'meet', title: 'Meet Pawtrail', setup: w1sdlc,
-      say: ['Hi, I\'m Jenny. Pawtrail is a small dog-walking service, and it wants an app.', 'Owners would book walks, walkers would do them, and a coordinator would match the two.', 'Before anyone writes code, an analyst asks one question: will this create value for Pawtrail?'],
+      say: ['Pawtrail is a small dog-walking service, and it wants an app.', 'Owners would book walks, walkers would do them, and a coordinator would match the two.', 'Before anyone writes code, an analyst asks one question: will this create value for Pawtrail?'],
       beginner: ['Value usually means more money coming in, or less money going out. A nice app that nobody needs has no value.'],
       outcome: 'An analyst builds value for the organization, not just a program.' },
     { id: 'sdlc', title: 'Four phases, one direction', setup: w1sdlc,
