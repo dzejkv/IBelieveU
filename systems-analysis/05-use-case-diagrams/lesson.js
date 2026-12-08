@@ -1,4 +1,4 @@
-// Week 5 of "Systems Analysis & Design". Written part rendered by assets/written-lesson.js; the Jenny part
+// Week 5 of "Systems Analysis & Design". Written part rendered by assets/written-lesson.js; the animated part
 // (segments, playground, predict) comes from ../visuals.js and runs on assets/sad-engine.js.
 import { PREREQS } from '../prereqs.js';
 import { visuals } from '../visuals.js';
@@ -31,7 +31,7 @@ Use cases can relate in three ways, and the test is one word each. **Include**: 
       { label: 'Draw: use cases, actors, boundary, lines', sub: 'then check it', kind: 'ok' },
     ],
   }],
-  walkthroughIntro: 'Use the playground above. Each row says what to press and what Jenny shows.',
+  walkthroughIntro: 'Use the playground above. Each row says what to press and what the animation shows.',
   walkthrough: [
     { actor: 'You', screen: 'playground · Book Walk', action: 'Press **Always: check availability**.', expected: 'A dashed «include» arrow from Book Walk to Check Walker Availability.' },
     { actor: 'You', screen: 'playground · Book Walk', action: 'Reset, then press **Sometimes: second dog**.', expected: 'A dashed «extend» arrow from Add a Second Dog back to Book Walk: the opposite direction.' },

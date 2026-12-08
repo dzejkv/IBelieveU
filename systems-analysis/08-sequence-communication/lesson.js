@@ -1,4 +1,4 @@
-// Week 8 of "Systems Analysis & Design". Written part rendered by assets/written-lesson.js; the Jenny part
+// Week 8 of "Systems Analysis & Design". Written part rendered by assets/written-lesson.js; the animated part
 // (segments, playground, predict) comes from ../visuals.js and runs on assets/sad-engine.js.
 import { PREREQS } from '../prereqs.js';
 import { visuals } from '../visuals.js';
@@ -32,7 +32,7 @@ A **generic** sequence diagram tries to show every scenario at once and quickly 
       { label: 'Validate', sub: 'every step of the scenario is there', kind: 'ok' },
     ],
   }],
-  walkthroughIntro: 'Use the playground above. Each row says what to type or press and what Jenny shows.',
+  walkthroughIntro: 'Use the playground above. Each row says what to type or press and what the animation shows.',
   walkthrough: [
     { actor: 'You', screen: 'playground · Walker free', action: 'Keep `2` dogs and press **Play the messages**.', expected: 'getSize() runs twice inside the loop frame: **9 messages** in all, ending with create and the confirmation.' },
     { actor: 'You', screen: 'playground · Walker free', action: 'Type `3` and play again.', expected: 'One more getSize() and its answer: **11 messages**. With `1` dog it is 7.' },

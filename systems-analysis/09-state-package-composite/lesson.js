@@ -1,4 +1,4 @@
-// Week 9 of "Systems Analysis & Design". Written part rendered by assets/written-lesson.js; the Jenny part
+// Week 9 of "Systems Analysis & Design". Written part rendered by assets/written-lesson.js; the animated part
 // (segments, playground, predict) comes from ../visuals.js and runs on assets/sad-engine.js.
 import { PREREQS } from '../prereqs.js';
 import { visuals } from '../visuals.js';
@@ -33,7 +33,7 @@ Design starts by adding the system environment to the problem domain, organized 
       { label: 'Validate', sub: 'no black holes, miracles or overlaps', kind: 'ok' },
     ],
   }],
-  walkthroughIntro: 'Use the playground above. Each row says what to press and what Jenny shows.',
+  walkthroughIntro: 'Use the playground above. Each row says what to press and what the animation shows.',
   walkthrough: [
     { actor: 'You', screen: 'playground · Walk states', action: 'Press **Paid by card**.', expected: 'Requested → Scheduled → In Progress → Completed → Paid, then "1 year passes" ends its life at the final state.' },
     { actor: 'You', screen: 'playground · Walk states', action: 'Press **Card declined**.', expected: 'From Completed the other guard holds: **Payment Due**, then pay takes it to Paid.' },

@@ -1,4 +1,4 @@
-// Week 2 of "Systems Analysis & Design". Written part rendered by assets/written-lesson.js; the Jenny part
+// Week 2 of "Systems Analysis & Design". Written part rendered by assets/written-lesson.js; the animated part
 // (segments, playground, predict) comes from ../visuals.js and runs on assets/sad-engine.js.
 import { PREREQS } from '../prereqs.js';
 import { visuals } from '../visuals.js';
@@ -31,7 +31,7 @@ The **Unified Process (UP)** is an object-oriented methodology in two dimensions
       { label: 'Transition', sub: 'ready for users? → working system, manuals', kind: 'ok' },
     ],
   }],
-  walkthroughIntro: 'Use the playground above. Each row says what to press and what Jenny shows.',
+  walkthroughIntro: 'Use the playground above. Each row says what to press and what the animation shows.',
   walkthrough: [
     { actor: 'You', screen: 'playground · Two plans', action: 'Press **Waterfall plan**.', expected: 'Months 1 to 5 are greyed out: nothing to try. The missed requirement is found in **month 6**, at testing.' },
     { actor: 'You', screen: 'playground · Two plans', action: 'Press **Iterative plan**.', expected: 'Found in **month 1**: owners try the first working booking screen and ask for two dogs.' },

@@ -1,4 +1,4 @@
-// Week 10 of "Systems Analysis & Design". Written part rendered by assets/written-lesson.js; the Jenny part
+// Week 10 of "Systems Analysis & Design". Written part rendered by assets/written-lesson.js; the animated part
 // (segments, playground, predict) comes from ../visuals.js and runs on assets/sad-engine.js.
 import { PREREQS } from '../prereqs.js';
 import { visuals } from '../visuals.js';
@@ -32,7 +32,7 @@ For a relational database, eight rules map the class diagram to tables: (1) ever
       { label: 'Optimize and size', sub: 'indexes where needed, volumetrics', kind: 'ok' },
     ],
   }],
-  walkthroughIntro: 'Use the playground above. Each row says what to type or press and what Jenny shows.',
+  walkthroughIntro: 'Use the playground above. Each row says what to type or press and what the animation shows.',
   walkthrough: [
     { actor: 'You', screen: 'playground · Classes into tables', action: 'Press **Map them**.', expected: 'Each of the eight parts uses a different rule: Walk 0..* — 1..3 Dog becomes a **link table (6)**, Walker 1 — 0..* Walk a **FK on the many side (7)**.' },
     { actor: 'You', screen: 'playground · Walk sheet', action: 'Press **Normalize**.', expected: 'walkDate and ownerNo stay; dog1, dog2 go at 1NF, dogName at 2NF, ownerName and walkerName at 3NF: **stays where it is 2**.' },

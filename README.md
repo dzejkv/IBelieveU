@@ -13,7 +13,7 @@ Each lesson has a **step-by-step walkthrough**: captions explain every step whil
 | Intro to dB | 1–14 | [All 14 lessons](intro-db/): data, modeling, types, design, DDL, DCL/constraints/indexes, CRUD, joins, set operators and functions, aggregates, subqueries, window functions, transactions, exam revision, on a real MySQL | ✅ Available |
 | Web Basics | 1–10 | [All 10 weeks](web-basics/): servers and git, HTML, forms, HTML5, CSS, Bootstrap, Tailwind, JavaScript and async JavaScript, each with an animation checked against real Chrome, on an Apache lab in Docker | ✅ Available |
 | Data Structures & Algorithms | 11–14 | Balanced and red-black trees, graphs | Planned |
-| Systems Analysis & Design | 1–10 | [Weeks 1–10](systems-analysis/01-what-analysts-do/): the SDLC, methodologies and UP, feasibility and requirements, use-case, activity, class, sequence, communication, state machine and package diagrams, CRUDE matrices and data management layer design, each with Jenny animating the analyst's rule on a made-up dog-walking service | ✅ Available |
+| Systems Analysis & Design | 1–10 | [Weeks 1–10](systems-analysis/01-what-analysts-do/): the SDLC, methodologies and UP, feasibility and requirements, use-case, activity, class, sequence, communication, state machine and package diagrams, CRUDE matrices and data management layer design, each with a captioned animation of the analyst's rule on a made-up dog-walking service | ✅ Available |
 
 ## Run it locally
 No build step and no installs: it's plain HTML, CSS and JavaScript.

@@ -1,4 +1,4 @@
-// Week 6 of "Systems Analysis & Design". Written part rendered by assets/written-lesson.js; the Jenny part
+// Week 6 of "Systems Analysis & Design". Written part rendered by assets/written-lesson.js; the animated part
 // (segments, playground, predict) comes from ../visuals.js and runs on assets/sad-engine.js.
 import { PREREQS } from '../prereqs.js';
 import { visuals } from '../visuals.js';
@@ -31,7 +31,7 @@ A finished diagram is checked for three classic mistakes: a **black hole** (an a
       { label: 'Check it', sub: 'no black holes, no miracles, every guard', kind: 'ok' },
     ],
   }],
-  walkthroughIntro: 'Use the playground above. Each row says what to press and what Jenny shows.',
+  walkthroughIntro: 'Use the playground above. Each row says what to press and what the animation shows.',
   walkthrough: [
     { actor: 'You', screen: 'playground · Walk request', action: 'Press **Walker free: yes**.', expected: 'Receive Request, the decision follows [yes], the fork starts Notify Owner and Block Calendar, the join waits for the second token, then Take Deposit and the activity final node.' },
     { actor: 'You', screen: 'playground · Walk request', action: 'Press **Walker free: no**.', expected: 'The decision follows [no] to Add to Waitlist, which ends in a flow final node: only that path stops.' },

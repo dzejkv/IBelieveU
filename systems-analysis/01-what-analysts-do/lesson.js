@@ -1,4 +1,4 @@
-// Week 1 of "Systems Analysis & Design". Written part rendered by assets/written-lesson.js; the Jenny part
+// Week 1 of "Systems Analysis & Design". Written part rendered by assets/written-lesson.js; the animated part
 // (segments, playground, predict) comes from ../visuals.js and runs on assets/sad-engine.js.
 import { PREREQS } from '../prereqs.js';
 import { visuals } from '../visuals.js';
@@ -30,7 +30,7 @@ Every project follows the **systems development life cycle (SDLC)**: **planning*
       { label: 'Implementation', sub: 'working system, training and support plans', kind: 'ok' },
     ],
   }],
-  walkthroughIntro: 'Use the playground above. Each row says what to choose and what Jenny shows.',
+  walkthroughIntro: 'Use the playground above. Each row says what to choose and what the animation shows.',
   walkthrough: [
     { actor: 'You', screen: 'playground · The SDLC', action: 'Set both decisions to `1` and press **Run the project**.', expected: 'The token passes Planning, Analysis, Design and Implementation and ends on the activity final node: 7 moves.' },
     { actor: 'You', screen: 'playground · The SDLC', action: 'Set the first decision to `0` and run again.', expected: 'The token stops on a flow final node right after Planning. Nothing is analysed, designed or built.' },

@@ -101,7 +101,7 @@ const OPS = {
     add('ROI', `${fixed(n.roi * 100, 1)}%`);
     r.step(`ROI: (${n.benefits} − ${n.costs}) ÷ ${n.costs} = ${fixed(n.roi * 100, 1)}%.${n.roi > 0 ? ' Positive: it earns more than it costs.' : ' Negative: it costs more than it earns.'}`, 2, { out: { 0: 'new' } });
     add('Break-even', n.breakEven === null ? 'not reached' : `${fixed(n.breakEven, 2)} years`);
-    const k = n.breakEven === null ? -1 : Math.floor(n.breakEven);
+    const k = n.breakEven === null ? -1 : Math.ceil(n.breakEven) - 1;
     r.step(n.breakEven === null ? 'The running total never turns positive: no break-even in this period.'
       : `Break-even: ${k} full year${k === 1 ? '' : 's'}, plus ${-n.years[k - 1].cumulative} ÷ ${n.years[k].net} of year ${k + 1}: ${fixed(n.breakEven, 2)} years.`, 3, { out: { 1: 'new' } });
     add('NPV', fixed(n.npv, 1));
