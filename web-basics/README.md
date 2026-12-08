@@ -17,7 +17,7 @@ Every lesson uses the same made-up website, **Crumb**, a small neighbourhood bak
 | 9 | [Advanced JavaScript Data Types](09-js-data-types/) | primitives vs references; objects, arrays, Sets, Maps, Math, Date | variables pointing at objects #1, #2 as each line runs |
 | 10 | [Asynchronous JavaScript](10-async/) | callbacks, promises, async/await, fetch, Promise.all and friends | the event loop's two queues; fetch with 200, 404 and no answer; three ovens racing |
 
-Each week folder has `lesson.js` (one file: the written lesson **and** the walkthrough's segments, quiz, predict challenge and playground), `index.html` (the written lesson, rendered by `assets/written-lesson.js`), `visual.html` (the the walkthrough lesson, `mountLesson()`), `notes.md` (a one-page cheat sheet) and `recording-script.md` (`node dsa/make-recording-script.mjs web-basics/NN-topic`).
+Each week folder has `lesson.js` (one file: the written lesson **and** the walkthrough's segments, quiz, predict challenge and playground), `index.html` (the written lesson, rendered by `assets/written-lesson.js`), `visual.html` (the animated walkthrough, `mountLesson()`) and `notes.md` (a one-page cheat sheet).
 
 The animations come from `assets/web-basics-engine.js`, a small in-memory model of each idea that never touches the screen, drawn by `assets/web-view.js`.
 

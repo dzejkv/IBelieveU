@@ -1,4 +1,4 @@
-// Week 1 of "Web Basics". Written part rendered by assets/written-lesson.js (index.html); the Jenny part
+// Week 1 of "Web Basics". Written part rendered by assets/written-lesson.js (index.html); the animated walkthrough
 // (segments, quiz, predict, playground) by assets/lesson-page.js (visual.html). Every status code and git
 // line here was observed in the lab: web-basics/lab/check-labs.sh, section 01.
 import * as engine from '../../assets/web-basics-engine.js';
@@ -99,7 +99,7 @@ Content-Type: text/html` },
     truth: 'git is a program on your computer that records snapshots. GitHub is a website that keeps a copy of your repository online. You can use git with no internet at all; push and pull are the only commands here that talk to GitHub.',
   },
 
-  // ---------- Jenny ----------
+  // ---------- animated walkthrough ----------
   engine,
   sourceFile: '../lab/lab.sh',
   objectives: [
@@ -112,7 +112,7 @@ Content-Type: text/html` },
     {
       id: 'conversation', title: 'A page is a conversation', setup: { kind: 'server' },
       say: [
-        "Hi, I'm Jenny. This course is about how web pages work, and it starts with how a page reaches you at all.",
+        "This course is about how web pages work, and it starts with how a page reaches you at all.",
         'Your browser is the client. It sends a request, and a web server sends back a response.',
         'Here is the server of Crumb, a small bakery website we will build on all course. Everything in htdocs can be requested.',
       ],

@@ -97,7 +97,7 @@ back.fontSize + 2;                                             // 18` },
     truth: '`const` only means the variable cannot be pointed at another value. The object it points at can still change: `order.qty = 5` and `delete order.loaf` both work on a `const order`. To stop changes, use `Object.freeze(order)`; to change something safely, change a copy (`{ ...order }`).',
   },
 
-  // ---------- Jenny ----------
+  // ---------- animated walkthrough ----------
   engine,
   sourceFile: '../lab/site/js/pantry.js',
   objectives: [

@@ -100,7 +100,7 @@ A **function** is named, reusable code that takes **parameters** and **returns**
     truth: '`==` converts both sides to the same type first, which gives surprises: `2 == \'2\'` and `0 == \'\'` are both true. `===` checks type and value without converting: `2 === \'2\'` is false. Use `===` and `!==`, and convert on purpose with `Number(…)` when a value comes from a form.',
   },
 
-  // ---------- Jenny ----------
+  // ---------- animated walkthrough ----------
   engine,
   sourceFile: '../lab/site/js/basket.js',
   objectives: [

@@ -101,7 +101,7 @@ Responsive design is **mobile first**. A class without a prefix applies at every
     truth: 'Tailwind is mobile first: `sm:` means "from 640px **and wider**". Phone styles are the classes **without** a prefix; `sm:`, `md:` and `lg:` add the changes for bigger screens. Writing `sm:text-center` to centre text on phones does nothing below 640px.',
   },
 
-  // ---------- Jenny ----------
+  // ---------- animated walkthrough ----------
   engine,
   sourceFile: '../lab/site/tailwind.html',
   objectives: [

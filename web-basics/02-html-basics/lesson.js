@@ -78,7 +78,7 @@ u.pathname;                                   // "/menu.html"
     truth: 'Browsers repair mistakes silently, so a broken page can look fine. Check the Elements panel (it shows the repaired tree) or paste your code into the W3C validator, which lists every error with its line number.',
   },
 
-  // ---------- Jenny ----------
+  // ---------- animated walkthrough ----------
   engine,
   sourceFile: '../lab/site/menu.html',
   objectives: [

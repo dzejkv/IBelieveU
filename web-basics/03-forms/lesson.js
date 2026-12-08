@@ -84,7 +84,7 @@ Before sending, the browser **validates**: \`required\`, \`type="email"\`, \`min
     truth: 'Anyone can remove those attributes in DevTools, or send a request without your form at all. Browser validation is a courtesy to honest visitors. The server must validate every value again.',
   },
 
-  // ---------- Jenny ----------
+  // ---------- animated walkthrough ----------
   engine,
   sourceFile: '../lab/site/order.html',
   objectives: [

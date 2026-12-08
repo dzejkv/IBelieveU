@@ -85,7 +85,7 @@ tray.addEventListener('drop', ev => {
     truth: 'They look identical, but only `<nav>` tells screen readers and search engines what it is, and lets a blind visitor jump straight to the menu. Use a semantic element whenever one fits, and `<div>` only for boxes that exist for styling.',
   },
 
-  // ---------- Jenny ----------
+  // ---------- animated walkthrough ----------
   engine,
   sourceFile: '../lab/site/js/tray.js',
   objectives: [
