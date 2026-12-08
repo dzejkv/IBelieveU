@@ -19,7 +19,6 @@ Or open the folder in CLion: `CMakeLists.txt` builds `demo` and `tests`.
 | `demo.cpp` | Sorts four cards to show stability, then times all three sorts on the same random and nearly sorted arrays (N = 20000). |
 | `lesson.js`, `index.html` | The narrated lesson. Animations come from `assets/sort-engine.js` (bubble sort from Week 4 is in the playground too). |
 | `notes.md` (+ `.pdf`, `.docx`) | One-page cheat sheet. |
-| `recording-script.md` | Jenny's lines to record in your own voice (generated from `lesson.js`). |
 
 ## Key definitions
 - **Inversion:** a pair of elements in the wrong order. A sorted array has 0, a reversed one N(N−1)/2.

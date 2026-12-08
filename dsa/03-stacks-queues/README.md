@@ -22,7 +22,6 @@ Or open the folder in CLion: `CMakeLists.txt` builds `demo` and `tests`.
 | `demo.cpp` | Prints what goes in and what comes out, for the video. |
 | `lesson.js`, `index.html` | The narrated lesson. Animations come from `assets/stack-queue-engine.js`. |
 | `notes.md` (+ `.pdf`, `.docx`) | One-page cheat sheet. |
-| `video-script.md`, `recording-script.md` | Video plan, and the lines to record in your own voice. |
 
 ## Key definitions
 - **LIFO** (stack): last in, first out. **FIFO** (queue): first in, first out.

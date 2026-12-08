@@ -11,7 +11,7 @@ import { escapeHtml } from './visualizer.js';
 // its token in localStorage, which browsers keep per address.
 export const LAB = { amina: 'http://localhost:8190', tarik: 'http://127.0.0.1:8190' };
 const PARTS = ['walkthrough', 'lab', 'checks'];   // what "complete" means for one lesson
-// A course with inlineVisuals (Intro to dB) shows Jenny on the lesson page itself and counts her as a part;
+// A course with inlineVisuals (Intro to dB) shows the walkthrough on the lesson page itself and counts it as a part;
 // other courses with segments (Web Basics) link to a separate visual.html instead.
 const inlineJenny = lesson => !!(lesson.segments && courses.find(c => c.id === lesson.course)?.inlineVisuals);
 const partsOf = lesson => (inlineJenny(lesson) ? ['jenny', ...PARTS] : PARTS);
@@ -67,7 +67,7 @@ export function mountWrittenLesson(lesson, { root = '../../' } = {}) {
       <div class="meta">
         <span class="chip chip-ok">Available</span><span class="chip">${unit} ${entry.week}</span>
         <span class="chip">~${entry.minutes} min</span><span class="chip">Lab: ${escapeHtml(course.lab || 'local app')}</span>
-        ${lesson.segments && !inlineJenny(lesson) ? '<a class="btn btn-sm btn-primary" href="visual.html">▶ Animated lesson with Jenny</a>' : ''}
+        ${lesson.segments && !inlineJenny(lesson) ? '<a class="btn btn-sm btn-primary" href="visual.html">▶ Animated lesson step by step</a>' : ''}
         ${lesson.notes ? `<a class="btn btn-sm" href="${lesson.notes}">Cheat sheet</a>` : ''}
         <button class="btn btn-sm" type="button" data-bookmark="${lesson.id}" aria-pressed="false">★ <span class="label">Bookmark</span></button>
       </div>
@@ -109,12 +109,6 @@ export function mountWrittenLesson(lesson, { root = '../../' } = {}) {
     <section id="misconception" data-toc="Common misconception">
       <div class="callout mistake"><strong>Common misconception.</strong> <em>“${inline(lesson.misconception.myth)}”</em>${md(lesson.misconception.truth)}</div>
       ${lesson.docsNote ? `<div class="callout key"><strong>Docs vs. code.</strong>${md(lesson.docsNote)}</div>` : ''}
-    </section>
-
-    <section id="video" data-toc="Video">
-      <p class="section-kicker">Video</p>
-      <p>The video for this lesson is coming soon. Everything above works without it.${course.recording ? ` Teachers can record it from the
-      <a href="video-script.md">instructor script</a> (narration, shots and the lab answer key), using the <a href="${root}${course.recording}">recording checklist</a>.` : ''}</p>
     </section>`);
 
   renderSidebar(lesson, root);
@@ -180,20 +174,19 @@ function mountChecks(lesson) {
   });
 }
 
-// The animated part of a lesson (Intro to dB): Jenny's classroom, a playground and a predict challenge,
+// The animated part of a lesson (Intro to dB): the step-by-step walkthrough, a playground and a predict challenge,
 // with the same element ids as the DSA pages, so assets/lesson-page.js can mount them unchanged.
 function visualSections(lesson, course) {
   const pg = lesson.playground;
   return `
-    <section id="classroom" class="no-print" data-toc="Learn with Jenny">
+    <section id="classroom" class="no-print" data-toc="Step by step">
       <p class="section-kicker">Guided lesson</p>
-      <h2>Learn with Jenny</h2>
-      <p class="muted">${escapeHtml(course.jenny || 'Jenny narrates every step while the tables animate and the SQL being run lights up.')} Turn the voice off to read captions, or switch to self-paced to move one sentence at a time.</p>
+      <h2>Step-by-step walkthrough</h2>
+      <p class="muted">${escapeHtml(course.jenny || 'Captions follow every step while the tables animate and the SQL being run lights up.')} Switch to self-paced to move one sentence at a time.</p>
       <div class="classroom" id="jarvis">
         <div class="jarvis-bar">
           <div class="jarvis-id">
-            <div class="orb" data-jarvis="orb" data-state="idle" aria-hidden="true"><span class="ring"></span><span class="ring r2"></span><span class="core"></span></div>
-            <div><div class="jarvis-name">Jenny</div><div class="jarvis-status" data-jarvis="status" aria-live="polite">Ready when you are</div></div>
+            <div><div class="jarvis-name">Step by step</div><div class="jarvis-status" data-jarvis="status" aria-live="polite">Ready when you are</div></div>
           </div>
           <div>
             <div class="muted" style="font-size:13px"><span data-jarvis="counter"></span> · <strong data-jarvis="segment"></strong></div>
@@ -211,8 +204,7 @@ function visualSections(lesson, course) {
           <button class="btn btn-sm" type="button" data-jarvis="replay">↺ Replay step</button>
           <button class="btn btn-sm" type="button" data-jarvis="skip">Skip step ⏭</button>
           <span class="spacer"></span>
-          <label class="toggle">Speed <select data-jarvis="rate" aria-label="Narration speed"><option value="0.8">0.8×</option><option value="1" selected>1×</option><option value="1.2">1.2×</option><option value="1.5">1.5×</option></select></label>
-          <label class="toggle"><input type="checkbox" data-jarvis="voice" checked> Voice</label>
+          <label class="toggle">Speed <select data-jarvis="rate" aria-label="Caption speed"><option value="0.8">0.8×</option><option value="1" selected>1×</option><option value="1.2">1.2×</option><option value="1.5">1.5×</option></select></label>
           <label class="toggle"><input type="checkbox" data-jarvis="mode"> Self-paced</label>
           <label class="toggle"><input type="checkbox" data-jarvis="difficulty"> Beginner</label>
         </div>

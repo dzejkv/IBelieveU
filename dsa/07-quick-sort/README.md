@@ -19,7 +19,6 @@ Or open the folder in CLion: `CMakeLists.txt` builds `demo` and `tests`. (`demo.
 | `demo.cpp` | One partition, quick sort vs 3-way vs merge sort (random and 3-key input, N = 200,000), and sorted input with and without the shuffle. |
 | `lesson.js`, `index.html` | The narrated lesson. Animations come from `assets/sort-engine.js`. |
 | `notes.md` (+ `.pdf`, `.docx`) | One-page cheat sheet. |
-| `recording-script.md` | Jenny's lines to record in your own voice (generated from `lesson.js`). |
 
 ## Key definitions
 - **Pivot:** the value partition puts in its final place (here `a[lo]`, after the shuffle).

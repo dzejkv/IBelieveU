@@ -19,7 +19,6 @@ Or open the folder in CLion: `CMakeLists.txt` builds `demo` and `tests`.
 | `demo.cpp` | Times both Fibonacci versions, and filling 10 million ints into `std::vector` vs `std::list`, on your machine. |
 | `lesson.js`, `index.html` | The narrated lesson. Animations reuse `assets/sort-engine.js` (selection sort, growth bars). |
 | `notes.md` (+ `.pdf`, `.docx`) | One-page cheat sheet. |
-| `recording-script.md` | Jenny's lines to record in your own voice (generated from `lesson.js`). |
 
 ## Design choices (be ready to explain these)
 - **Why Fibonacci?** It's the smallest program where the method alone changes the cost from milliseconds to hours, with the same answer and the same computer.

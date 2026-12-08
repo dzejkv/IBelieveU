@@ -20,7 +20,6 @@ Or open the folder in CLion: `CMakeLists.txt` builds `demo` and `tests`.
 | `demo.cpp` | Both searches side by side, then a doubling experiment that times bubble sort for N = 1000 … 16000 on your machine. |
 | `lesson.js`, `index.html` | The narrated lesson. Animations come from `assets/sort-engine.js`. |
 | `notes.md` (+ `.pdf`, `.docx`) | One-page cheat sheet. |
-| `recording-script.md` | Jenny's lines to record in your own voice (generated from `lesson.js`). |
 
 ## Key definitions
 - **Order of growth:** how the cost grows with the input size N, keeping only the biggest term: 1, log N, N, N log N, N², N³, 2ᴺ.

@@ -29,7 +29,6 @@ export const courses = [
     code: 'Applied fintech',
     unit: 'Lesson',      // this course runs lesson by lesson, not by teaching week
     home: 'nummo/',     // the course home (lab setup, modules, progress); the homepage card links there
-    recording: 'nummo/recording-checklist.md',   // lessons link their video-script.md and this checklist
     blurb: 'Follow money through a real payments app, from the first click to the rows it stores in MySQL.',
     weeks: [
       ['01-opening-nummo', 'What happens when you open Nummo?', 6],
@@ -74,7 +73,7 @@ export const courses = [
     id: 'intro-db',
     title: 'Intro to dB',
     lab: 'MySQL in Docker',
-    inlineVisuals: true,   // Jenny, playground and predict sit on the lesson page (assets/written-lesson.js)
+    inlineVisuals: true,   // walkthrough, playground and predict sit on the lesson page (assets/written-lesson.js)
     blurb: 'What a database is, how to design one, and the SQL to build, protect and query it, tried on a real MySQL.',
     weeks: [
       ['01-data-and-databases', 'Understanding Data and Databases', 9],
@@ -121,7 +120,7 @@ export const courses = [
     title: 'Systems Analysis & Design',
     lab: 'Paper and diagrams.net',
     inlineVisuals: true,
-    jenny: 'Jenny narrates every step while the diagrams and tables animate and the rule being applied lights up.',
+    jenny: 'Captions follow every step while the diagrams and tables animate and the rule being applied lights up.',
     blurb: 'How analysts turn a business need into requirements and UML models: feasibility, use cases, activity, class, sequence and state diagrams, then the database design, animated step by step.',
     weeks: [
       ['01-what-analysts-do', 'Introduction to Systems Analysis and Design', 11],

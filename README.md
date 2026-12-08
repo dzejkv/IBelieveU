@@ -1,17 +1,17 @@
 # I Believe U · CS basics, made visual
 
-University coursework, turned into narrated, interactive lessons with real code. Live at **[ibelieveu.live](https://ibelieveu.live)**.
+University coursework, turned into interactive lessons with real code, plus flashcards, practice tests and drills to study for the exams. Live at **[ibelieveu.live](https://ibelieveu.live)**.
 
-Each lesson has **Jenny**, a narrated instructor who explains every step while the data structure animates and the matching code lights up, plus a playground, a predict-the-next-step challenge, a quiz, cheat sheets, and the real tested source.
+Each lesson has a **step-by-step walkthrough**: captions explain every step while the data structure animates and the matching code lights up, plus a playground, a predict-the-next-step challenge, a quiz, cheat sheets, and the real tested source.
 
 ## Lessons
 | Course | Week | Lesson | Status |
 |---|---|---|---|
-| Data Structures & Algorithms | 1–10 | [Weeks 1–10](dsa/01-introduction/): lists, stacks and queues, analysis, every sort, heaps and binary search trees, in tested C++ with Jenny animating each step | ✅ Available |
+| Data Structures & Algorithms | 1–10 | [Weeks 1–10](dsa/01-introduction/): lists, stacks and queues, analysis, every sort, heaps and binary search trees, in tested C++ with every step animated | ✅ Available |
 | How Nummo Works (applied fintech) | 1–14 | [All 14 lessons](nummo/): a working payments app, from click to database | ✅ Available |
 | Backend Basics | 1–10 | [Weeks 1–10](backend-basics/01-how-the-web-works/): HTTP, PHP and the three layers, PDO, services, a REST API, OpenAPI and an external API, JWT login, roles and ownership, PHPUnit tests and an Ajax front end, on a PHP + MySQL lab in Docker | ✅ Available |
 | Intro to dB | 1–14 | [All 14 lessons](intro-db/): data, modeling, types, design, DDL, DCL/constraints/indexes, CRUD, joins, set operators and functions, aggregates, subqueries, window functions, transactions, exam revision, on a real MySQL | ✅ Available |
-| Web Basics | 1–10 | [All 10 weeks](web-basics/): servers and git, HTML, forms, HTML5, CSS, Bootstrap, Tailwind, JavaScript and async JavaScript, each with a Jenny animation checked against real Chrome, on an Apache lab in Docker | ✅ Available |
+| Web Basics | 1–10 | [All 10 weeks](web-basics/): servers and git, HTML, forms, HTML5, CSS, Bootstrap, Tailwind, JavaScript and async JavaScript, each with an animation checked against real Chrome, on an Apache lab in Docker | ✅ Available |
 | Data Structures & Algorithms | 11–14 | Balanced and red-black trees, graphs | Planned |
 | Systems Analysis & Design | 1–10 | [Weeks 1–10](systems-analysis/01-what-analysts-do/): the SDLC, methodologies and UP, feasibility and requirements, use-case, activity, class, sequence, communication, state machine and package diagrams, CRUDE matrices and data management layer design, each with Jenny animating the analyst's rule on a made-up dog-walking service | ✅ Available |
 
@@ -46,37 +46,36 @@ assets/
                             message playback, CRUDE matrix, state-machine events, package dependencies, size estimates
   model-view.js             draws sad-engine diagrams (use case, activity, class and object) as SVG; StageView picks it when state.kind is 'model'
   visualizer.js             draws engine steps (linked or array view); step player with speed control
-  jarvis.js                 voice layer + narrator that keeps speech and animation in sync
+  jarvis.js                 the step-by-step walkthrough: captions in sync with the animation
   lesson-page.js            wires a lesson page together (call mountLesson(lessonData))
   courses.js                course catalogue (weeks, which lessons exist)
   written-lesson.js         renders a written lab lesson (How Nummo Works) from its lesson.js
   source-snippets.js        finds a function in real source code by name
 dsa/02-linked-list/
-  lesson.js                 the narrated lesson as data: steps, narration, code references, quiz
+  lesson.js                 the lesson as data: steps, captions, code references, quiz
   index.html                the lesson page
   LinkedList.h, test.cpp, demo.cpp, CMakeLists.txt   the real C++
   notes.md (+ notes.pdf, notes.docx)                  cheat sheet
   visual.html               standalone animation used for recording, incl. the wrong-order mistake demo
 dsa/03-stacks-queues/       same shape: Stack.h, ArrayStack.h, Queue.h, CircularQueue.h, lesson.js, index.html, notes
-nummo/                     How Nummo Works: course home, 14 lesson folders (lesson.js, index.html, video-script.md),
+nummo/                     How Nummo Works: course home, 14 lesson folders (lesson.js, index.html),
                             recording-checklist.md, and lab/ (lab.sh runs the app in Docker, check-labs.sh checks every lab)
-web-basics/                 Web Basics: per week lesson.js (written lesson + Jenny segments), index.html (written), visual.html (Jenny),
+web-basics/                 Web Basics: per week lesson.js (written lesson + walkthrough segments), index.html (written), visual.html (walkthrough),
                             notes.md; lab/ (lab.sh runs Apache, check-labs.sh replays every result in real Chrome, git and curl)
-systems-analysis/           Systems Analysis & Design: per week lesson.js + index.html (written lesson with Jenny on the page) + notes.md;
+systems-analysis/           Systems Analysis & Design: per week lesson.js + index.html (written lesson with the walkthrough on the page) + notes.md;
                             visuals.js holds every week's segments, playground and predict challenge
 tests/                      engine, lesson and course tests (plain node:assert)
 ```
 
 Key design choices:
-- **The algorithms never touch the screen.** `linked-list-engine.js` returns a list of steps (state, highlighted pointers, pseudocode line, explanation). The visualizer and Jenny just play those steps, so the animation can't disagree with the algorithm, and the tests check the algorithm directly.
-- **Jenny moves on events, not timers.** It advances when a sentence finishes being spoken or when you press a button, never on a guessed speech duration. With voice off or unsupported, it shows captions instead.
-- **The voice is swappable.** Anything with `speak()` and `cancel()` can replace the browser voice. A premium voice would run through a server, so no API key ever sits in the page.
-- **Lessons are data.** A new lesson is a `lesson.js` file plus a page that calls `mountLesson()`. Jenny itself doesn't change.
+- **The algorithms never touch the screen.** `linked-list-engine.js` returns a list of steps (state, highlighted pointers, pseudocode line, explanation). The visualizer and the walkthrough just play those steps, so the animation can't disagree with the algorithm, and the tests check the algorithm directly.
+- **Captions only, no audio.** The walkthrough shows one caption per step; self-paced mode waits for Next.
+- **Lessons are data.** A new lesson is a `lesson.js` file plus a page that calls `mountLesson()`. The walkthrough itself doesn't change.
 
 ## Add a lesson
 1. Create `course/NN-topic/` with the code, `notes.md`, `lesson.js` and an `index.html` (copy the nearest existing lesson). A lesson for a new kind of structure brings its own engine: `engine` in `lesson.js` (an object with `create`, `run`, `toArray`; see `dsa/03-stacks-queues/lesson.js`). The playground's buttons are plain HTML: `data-op` names the engine operation, `data-args` the inputs it reads, `data-kinds` which structures show it.
 2. Give that week a `path` and `id` in `assets/courses.js`. The homepage and sidebars pick it up automatically.
-3. Run `npm test`. The lesson tests check that every code reference exists and every narrated operation runs.
+3. Run `npm test`. The lesson tests check that every code reference exists and every animated operation runs.
 4. Build the PDF and Word notes: `./dsa/make-notes.sh course/NN-topic`
 
 ## Something missing? Help out

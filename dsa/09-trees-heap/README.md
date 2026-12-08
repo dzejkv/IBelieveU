@@ -18,7 +18,6 @@ Or open the folder in CLion: `CMakeLists.txt` builds `demo` and `tests`. (`demo.
 | `demo.cpp` | A help desk serving tickets by urgency, the bottom-up build with its compare count, and heap sort racing merge and quick sort on a million keys. |
 | `lesson.js`, `index.html` | The narrated lesson. Animations come from `assets/tree-engine.js` and are drawn by `assets/tree-view.js` (the tree and the array `pq` together). |
 | `notes.md` (+ `.pdf`, `.docx`) | One-page cheat sheet. |
-| `recording-script.md` | Jenny's lines to record in your own voice (generated from `lesson.js`). |
 
 ## Key definitions
 - **Priority queue:** remove the largest (or smallest) key first, whatever order the keys arrived in.

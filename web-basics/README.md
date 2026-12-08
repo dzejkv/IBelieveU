@@ -1,10 +1,10 @@
 # Web Basics
 
-How a page reaches your browser and how it is built: weeks 1–10 of an introductory web development course, as written lessons with a hands-on lab, plus an animated lesson with Jenny for every week.
+How a page reaches your browser and how it is built: weeks 1–10 of an introductory web development course, as written lessons with a hands-on lab, plus an animated step-by-step walkthrough for every week.
 
 Every lesson uses the same made-up website, **Crumb**, a small neighbourhood bakery (a menu, a pre-order form, a cake form, a tray you drag loaves onto, a style lab, a Bootstrap specials page, a Tailwind loaves page, a basket, this morning's orders and a menu loaded with fetch). The examples, exercises and wording are this site's own, not the course's lab sheets.
 
-| Week | Lesson | You learn to | Jenny animates |
+| Week | Lesson | You learn to | Walkthrough animates |
 |---|---|---|---|
 | 1 | [The Web and Your Tools](01-web-and-tools/) | follow a request into a server; add, commit and push | a path walking into `htdocs` (200, 404, case); a file moving through git |
 | 2 | [HTML Basics](02-html-basics/) | write valid HTML; predict the DOM and relative paths | the browser building and repairing the tree; `../` climbing folders |
@@ -17,7 +17,7 @@ Every lesson uses the same made-up website, **Crumb**, a small neighbourhood bak
 | 9 | [Advanced JavaScript Data Types](09-js-data-types/) | primitives vs references; objects, arrays, Sets, Maps, Math, Date | variables pointing at objects #1, #2 as each line runs |
 | 10 | [Asynchronous JavaScript](10-async/) | callbacks, promises, async/await, fetch, Promise.all and friends | the event loop's two queues; fetch with 200, 404 and no answer; three ovens racing |
 
-Each week folder has `lesson.js` (one file: the written lesson **and** Jenny's segments, quiz, predict challenge and playground), `index.html` (the written lesson, rendered by `assets/written-lesson.js`), `visual.html` (the Jenny lesson, `mountLesson()`), `notes.md` (a one-page cheat sheet) and `recording-script.md` (`node dsa/make-recording-script.mjs web-basics/NN-topic`).
+Each week folder has `lesson.js` (one file: the written lesson **and** the walkthrough's segments, quiz, predict challenge and playground), `index.html` (the written lesson, rendered by `assets/written-lesson.js`), `visual.html` (the the walkthrough lesson, `mountLesson()`), `notes.md` (a one-page cheat sheet) and `recording-script.md` (`node dsa/make-recording-script.mjs web-basics/NN-topic`).
 
 The animations come from `assets/web-basics-engine.js`, a small in-memory model of each idea that never touches the screen, drawn by `assets/web-view.js`.
 

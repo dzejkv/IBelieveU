@@ -50,7 +50,6 @@ await test('every week has a Jenny lesson: segments, a playground, beginner line
     assert.match(page, /mountLesson\(lesson, \{ root: '\.\.\/\.\.\/', folder: '/, `${w.path} visual.html mounts the lesson`);
     assert.ok(page.includes(`data-bookmark="${l.id}"`), `${w.path} visual.html bookmark id`);
     for (const [, file] of page.matchAll(/data-file="([^"]+)"/g)) assert.ok(existsSync(new URL(`../${w.path}${file}`, import.meta.url)), `${w.path} code tab ${file}`);
-    assert.ok(existsSync(new URL(`../${w.path}recording-script.md`, import.meta.url)), `${w.path} recording-script.md`);
   }
 });
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Analysis of Algorithms, Search &amp; Bubble Sort · I Believe U</title>
-<meta name="description" content="Learn how to measure algorithms with Jenny: orders of growth, Big-O, linear and binary search, and bubble sort, animated step by step with real C++ code.">
+<meta name="description" content="Learn how to measure algorithms: orders of growth, Big-O, linear and binary search, and bubble sort, animated step by step with real C++ code.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -55,17 +55,16 @@
       <ul class="objectives" id="objectives"></ul>
     </section>
 
-    <section id="classroom" class="no-print" data-toc="Learn with Jenny">
+    <section id="classroom" class="no-print" data-toc="Step by step">
       <p class="section-kicker">Guided lesson</p>
-      <h2>Learn with Jenny</h2>
-      <p class="muted">Jenny narrates every step while the array animates and the matching code lights up. Turn the voice off to read captions, or switch to self-paced to move one sentence at a time.</p>
+      <h2>Step-by-step walkthrough</h2>
+      <p class="muted">Captions follow every step while the array animates and the matching code lights up. Switch to self-paced to move one sentence at a time.</p>
 
       <div class="classroom" id="jarvis">
         <div class="jarvis-bar">
           <div class="jarvis-id">
-            <div class="orb" data-jarvis="orb" data-state="idle" aria-hidden="true"><span class="ring"></span><span class="ring r2"></span><span class="core"></span></div>
             <div>
-              <div class="jarvis-name">Jenny</div>
+              <div class="jarvis-name">Step by step</div>
               <div class="jarvis-status" data-jarvis="status" aria-live="polite">Ready when you are</div>
             </div>
           </div>
@@ -99,11 +98,10 @@
           <button class="btn btn-sm" type="button" data-jarvis="skip">Skip step ⏭</button>
           <span class="spacer"></span>
           <label class="toggle">Speed
-            <select data-jarvis="rate" aria-label="Narration speed">
+            <select data-jarvis="rate" aria-label="Caption speed">
               <option value="0.8">0.8×</option><option value="1" selected>1×</option><option value="1.2">1.2×</option><option value="1.5">1.5×</option>
             </select>
           </label>
-          <label class="toggle"><input type="checkbox" data-jarvis="voice" checked> Voice</label>
           <label class="toggle"><input type="checkbox" data-jarvis="mode"> Self-paced</label>
           <label class="toggle"><input type="checkbox" data-jarvis="difficulty"> Beginner</label>
         </div>
@@ -224,18 +222,6 @@
       </div>
     </section>
 
-    <section id="video" class="no-print" data-toc="Video">
-      <p class="section-kicker">Watch</p>
-      <h2>Video</h2>
-      <div class="video-grid">
-        <div class="player-box" id="player">Video coming soon. Jenny above covers the whole lesson in the meantime.</div>
-        <div>
-          <p class="panel-title">Chapters</p>
-          <ol class="chapters" id="chapters"></ol>
-          <p class="muted" id="chapterNote" style="font-size:13px"></p>
-        </div>
-      </div>
-    </section>
 
     <section id="notes-section" data-toc="Notes">
       <div class="no-print">
@@ -244,8 +230,7 @@
         <div class="downloads" style="margin-bottom:16px">
           <a class="btn btn-sm" href="notes.pdf" download>PDF</a>
           <a class="btn btn-sm" href="notes.docx" download>Word</a>
-          <a class="btn btn-sm" href="notes.md" download>Markdown (import into Notion)</a>
-          <a class="btn btn-sm" id="notionLink" hidden>Open in Notion</a>
+          <a class="btn btn-sm" href="notes.md" download>Markdown</a>
         </div>
       </div>
       <article class="notes-article" id="notes" aria-live="polite">Loading notes…</article>
@@ -273,46 +258,11 @@
   </div>
 </footer>
 
-<!-- Notes + video: plain scripts, so the notes still render (and print to PDF/Word) even if the interactive parts fail. -->
+<!-- Notes: plain scripts, so the notes still render (and print to PDF/Word) even if the interactive parts fail. -->
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
 <script>
-// ---- Edit these per lesson ----
-const YOUTUBE_ID = '';  // the part after watch?v= in the YouTube link. Empty means "video coming soon".
-const NOTION_URL = '';  // public link of your published Notion page; empty hides the button
-// These times are PLANNED from video-script.md. Replace them with the real times after editing.
-const CHAPTERS_ARE_PLANNED = true;
-// No video script yet: add the chapters when the video is planned.
-const CHAPTERS = [
-];
-// -------------------------------
 const isPrint = new URLSearchParams(location.search).has('print');
 if (isPrint) document.body.classList.add('print');
-const toSeconds = t => t.split(':').reduce((a, p) => a * 60 + Number(p), 0);
-
-let ytPlayer = null;
-const chapterList = document.getElementById('chapters');
-CHAPTERS.forEach(c => {
-  const li = document.createElement('li');
-  li.innerHTML = `<button type="button" ${YOUTUBE_ID ? '' : 'disabled'}><time>${c.t}</time><span>${c.title}</span></button>`;
-  li.querySelector('button').addEventListener('click', () => { if (ytPlayer) { ytPlayer.seekTo(toSeconds(c.t), true); ytPlayer.playVideo(); } });
-  chapterList.appendChild(li);
-});
-document.getElementById('chapterNote').textContent = !CHAPTERS.length ? 'Chapters appear here once the video is recorded.' : (CHAPTERS_ARE_PLANNED ? 'Planned times. ' : '') +
-  (YOUTUBE_ID ? 'Click a chapter to jump there.' : 'Chapters become clickable once the video is uploaded.');
-if (YOUTUBE_ID && !isPrint) {
-  window.onYouTubeIframeAPIReady = () => {
-    ytPlayer = new YT.Player('player', { videoId: YOUTUBE_ID, playerVars: { rel: 0 } });
-    setInterval(() => {
-      if (!ytPlayer?.getCurrentTime) return;
-      const now = ytPlayer.getCurrentTime();
-      let cur = 0;
-      CHAPTERS.forEach((c, i) => { if (now >= toSeconds(c.t)) cur = i; });
-      chapterList.querySelectorAll('button').forEach((b, i) => b.classList.toggle('active', i === cur));
-    }, 500);
-  };
-  const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
-}
-if (NOTION_URL) { const a = document.getElementById('notionLink'); a.href = NOTION_URL; a.hidden = false; }
 
 fetch('notes.md')
   .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })

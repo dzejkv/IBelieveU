@@ -19,7 +19,6 @@ Or open the folder in CLion: `CMakeLists.txt` builds `demo` and `tests`. (`demo.
 | `demo.cpp` | Students sorted by grade (names stay alphabetical within a grade), radix sort pass by pass, and a race against quick sort on a million keys. |
 | `lesson.js`, `index.html` | The narrated lesson. Animations come from `assets/sort-engine.js`; the extra rows are `aux` (or the current `digit`) and `count`. |
 | `notes.md` (+ `.pdf`, `.docx`) | One-page cheat sheet. |
-| `recording-script.md` | Jenny's lines to record in your own voice (generated from `lesson.js`). |
 
 ## Key definitions
 - **R:** the number of possible key values (10 for one decimal digit).

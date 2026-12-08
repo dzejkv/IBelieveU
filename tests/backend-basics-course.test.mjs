@@ -62,9 +62,6 @@ await test('every lab file a lesson names exists, and check-labs has a section p
   for (const { w } of lessons) assert.match(checker, new RegExp(`^echo "${w.path.slice(15, 17)} `, 'm'), `check-labs section for ${w.path}`);
 });
 
-await test('the shared renderer still gets what Nummo needs (its recording checklist link)', () => {
-  assert.equal(courses.find(c => c.id === 'nummo').recording, 'nummo/recording-checklist.md');
-});
 
 await test('nothing in the course names the university, the course code, the staff or the course\'s example apps', () => {
   const files = [];

@@ -65,7 +65,7 @@ test('playlist: every item has text and a stage to show; beginner mode only adds
   assert.deepEqual(order, lesson.segments.map((_, i) => i));
 });
 
-test('narration sentences are short enough for browser speech (no long utterance cut-offs)', () => {
+test('captions are short enough to read in one glance', () => {
   for (const it of buildPlaylist(lesson, { difficulty: 'beginner' })) assert.ok(it.text.length < 220, it.text);
 });
 

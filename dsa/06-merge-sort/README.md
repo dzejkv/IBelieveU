@@ -19,7 +19,6 @@ Or open the folder in CLion: `CMakeLists.txt` builds `demo` and `tests`. (`demo.
 | `demo.cpp` | A merge, a stable sort of cards, and a timing race against insertion sort for N = 5000 … 40000. |
 | `lesson.js`, `index.html` | The narrated lesson. Animations come from `assets/sort-engine.js`; the second row of the picture is `aux`. |
 | `notes.md` (+ `.pdf`, `.docx`) | One-page cheat sheet. |
-| `recording-script.md` | Jenny's lines to record in your own voice (generated from `lesson.js`). |
 
 ## Key definitions
 - **Divide and conquer:** split into smaller copies of the problem, solve them, combine the answers.

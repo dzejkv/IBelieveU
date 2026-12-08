@@ -19,7 +19,6 @@ Or open the folder in CLion: `CMakeLists.txt` builds `demo` and `tests`.
 | `demo.cpp` | A small library catalogue (call number → title), the three traversals, and random against sorted insertion order on 20,000 keys. |
 | `lesson.js`, `index.html` | The narrated lesson. Animations come from `assets/tree-engine.js` and are drawn by `assets/tree-view.js`. |
 | `notes.md` (+ `.pdf`, `.docx`) | One-page cheat sheet. |
-| `recording-script.md` | Jenny's lines to record in your own voice (generated from `lesson.js`). |
 
 ## Key definitions
 - **Symmetric order:** at every node, smaller keys in the left subtree, larger keys in the right subtree.
