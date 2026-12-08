@@ -1,7 +1,9 @@
 // Week 4 of "Backend Basics". Every result here was observed in the lab (backend-basics/lab/check-labs.sh, section 04).
 import { prereqs } from '../lab/prereqs.js';
+import { visuals } from '../visuals.js';
 
 export default {
+  ...visuals['backend-basics-04'],   // the step-by-step walkthrough, the playground and the predict challenge
   id: 'backend-basics-04', course: 'backend-basics', notes: 'notes.md',
   objective: 'Write the service layer: validate every input on the server, enforce business rules that need the database, report each broken rule as an exception that already knows its HTTP status, and test a rule with fake DAOs and no database.',
   question: 'Lejla already has 2 books. The page hides the Borrow button for her. Why must the backend still check?',

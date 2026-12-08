@@ -1,6 +1,9 @@
 // Lesson 04 of "How Nummo Works". Observed in the lab (check-labs.sh, section 04).
+import { visuals } from '../visuals.js';
+
 export default {
-  id: 'nummo-04', course: 'nummo', module: 2,
+  ...visuals['nummo-04'],   // the step-by-step walkthrough, the playground and the predict challenge
+  id: 'nummo-04', course: 'nummo', notes: 'notes.md', module: 2,
   objective: 'Add a contact by email, show the single row it creates, and prove that contacts only control what the screen offers: the API does not check them when you pay.',
   question: 'If Amina blocks Tarik, can he still pay her? Can she still pay him?',
   explanation: `A contact is one row in \`contacts\`: “user A keeps user B in their list, with a status”. It is **one-directional**. When Lejla adds Tarik, Lejla gets a row; Tarik gets nothing and is not told.

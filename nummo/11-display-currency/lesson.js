@@ -1,6 +1,9 @@
 // Lesson 11 of "How Nummo Works". Observed in the lab (check-labs.sh, section 11). Live rates change daily; quizzes use a fixed example rate.
+import { visuals } from '../visuals.js';
+
 export default {
-  id: 'nummo-11', course: 'nummo', module: 3,
+  ...visuals['nummo-11'],   // the step-by-step walkthrough, the playground and the predict challenge
+  id: 'nummo-11', course: 'nummo', notes: 'notes.md', module: 3,
   objective: 'Change the display currency, list exactly which values change on screen and which stored values do not, and trace the converted value to the exchange-rate service, including what happens when it is down.',
   question: 'Tarik switches his display currency to GBP. How much money does he have now?',
   explanation: `Exactly as much as before: **€120.00**. Every balance and every payment in Nummo is stored in **euros** (\`DECIMAL(12,2)\`, \`currency = 'EUR'\`). The display currency is only a preference in \`users.currency\`.

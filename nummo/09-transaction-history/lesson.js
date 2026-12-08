@@ -1,6 +1,9 @@
 // Lesson 09 of "How Nummo Works". Observed in the lab (check-labs.sh, section 09).
+import { visuals } from '../visuals.js';
+
 export default {
-  id: 'nummo-09', course: 'nummo', module: 3,
+  ...visuals['nummo-09'],   // the step-by-step walkthrough, the playground and the predict challenge
+  id: 'nummo-09', course: 'nummo', notes: 'notes.md', module: 3,
   objective: 'Find the same payment in two people’s histories by its id, explain outgoing vs. incoming, and predict which rows a filter removes.',
   question: 'Amina has sent Tarik €12.50 twice. How do you tell the two payments apart?',
   explanation: `By the **id**, never by the amount. After lesson 5 there are two Amina → Tarik payments of €12.50: id 1 (the seed’s “Lunch”) and id 6 (the lab’s “Lab lunch”). The id is the one thing that identifies a payment.

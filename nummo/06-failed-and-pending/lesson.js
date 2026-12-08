@@ -1,6 +1,9 @@
 // Lesson 06 of "How Nummo Works". Observed in the lab (check-labs.sh, section 06).
+import { visuals } from '../visuals.js';
+
 export default {
-  id: 'nummo-06', course: 'nummo', module: 2,
+  ...visuals['nummo-06'],   // the step-by-step walkthrough, the playground and the predict challenge
+  id: 'nummo-06', course: 'nummo', notes: 'notes.md', module: 2,
   objective: 'Tell a rejected request (an API error, nothing stored) apart from a stored payment with a status, and predict when Nummo checks the balance for each.',
   question: 'Amina tries to send €1000 she does not have. Does Nummo remember that she tried?',
   explanation: `No. A payment that fails its checks is **rejected**: the API answers \`400 {"error":"Insufficient balance"}\`, the database transaction is rolled back, and not a single row is written. There is no “failed payment” to look at afterwards.

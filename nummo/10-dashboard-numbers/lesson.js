@@ -1,6 +1,9 @@
 // Lesson 10 of "How Nummo Works". Observed in the lab (check-labs.sh, section 10) and in frontend/js/pages/dashboard.js.
+import { visuals } from '../visuals.js';
+
 export default {
-  id: 'nummo-10', course: 'nummo', module: 3,
+  ...visuals['nummo-10'],   // the step-by-step walkthrough, the playground and the predict challenge
+  id: 'nummo-10', course: 'nummo', notes: 'notes.md', module: 3,
   objective: 'Recalculate Balance, Received this month, Spent this month and the spending chart by hand from a small dataset, and explain each difference with the exact rule the app uses.',
   question: 'The dashboard says Amina spent €48.40 this month. Which payments count, and which do not?',
   explanation: `The four dashboard numbers come from three different places, and they use **different rules**:

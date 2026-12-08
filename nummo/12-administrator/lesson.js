@@ -1,6 +1,9 @@
 // Lesson 12 of "How Nummo Works". Observed in the lab (check-labs.sh, section 12, plus the role and delete checks noted below).
+import { visuals } from '../visuals.js';
+
 export default {
-  id: 'nummo-12', course: 'nummo', module: 4,
+  ...visuals['nummo-12'],   // the step-by-step walkthrough, the playground and the predict challenge
+  id: 'nummo-12', course: 'nummo', notes: 'notes.md', module: 4,
   objective: 'List what an administrator can do with users, merchants and categories, run one admin operation as both a normal user and an admin, and explain what the menu hides versus what the server enforces.',
   question: 'If Tarik types `#users` into the address bar, can he manage users?',
   explanation: `No, for two separate reasons. The **screen** stops him first: the router sees that \`#users\` is an admin page and sends him back to the dashboard with “This page is only for administrators”. But that is only convenience, because anyone can call the API directly. The real wall is on the **server**: every admin route runs \`RoleMiddleware('admin')\`, which answers \`403 {"error":"You do not have permission to do this"}\`.

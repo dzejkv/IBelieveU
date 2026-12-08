@@ -1,6 +1,9 @@
 // Lesson 13 of "How Nummo Works". Observed in the lab (check-labs.sh, section 13) with `lab.sh rates down` and `lab.sh db down`.
+import { visuals } from '../visuals.js';
+
 export default {
-  id: 'nummo-13', course: 'nummo', module: 4,
+  ...visuals['nummo-13'],   // the step-by-step walkthrough, the playground and the predict challenge
+  id: 'nummo-13', course: 'nummo', notes: 'notes.md', module: 4,
   objective: 'Start from one failed request and name the responsible layer (validation, authentication, permission, database or exchange rate) from the evidence: status code, JSON message, code path and log lines.',
   question: 'A payment “didn’t work”. Where do you look first?',
   explanation: `Start in the browser’s **Network** panel, not in the code. The status code already tells you which layer said no, and the JSON \`error\` message tells you why. Then confirm it in the server’s logs.

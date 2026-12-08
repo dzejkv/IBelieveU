@@ -1,7 +1,9 @@
 // Week 10 of "Backend Basics". Every result here was observed in the lab (backend-basics/lab/check-labs.sh, section 10).
 import { prereqs } from '../lab/prereqs.js';
+import { visuals } from '../visuals.js';
 
 export default {
+  ...visuals['backend-basics-10'],   // the step-by-step walkthrough, the playground and the predict challenge
   id: 'backend-basics-10', course: 'backend-basics', notes: 'notes.md',
   objective: 'Connect a page to the API with Ajax: send JSON and the token with `$.ajax`, predict the order of asynchronous code, keep all of it in one RestClient, turn every status code into something the user sees, and prove each bug in the Network tab.',
   question: 'The code says `A`, then a `RestClient.get` whose callback prints `B`, then `C`. In which order do the three letters appear, and why does the page not freeze while it waits?',

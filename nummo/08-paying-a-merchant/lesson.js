@@ -1,6 +1,9 @@
 // Lesson 08 of "How Nummo Works". Observed in the lab (check-labs.sh, section 08).
+import { visuals } from '../visuals.js';
+
 export default {
-  id: 'nummo-08', course: 'nummo', module: 2,
+  ...visuals['nummo-08'],   // the step-by-step walkthrough, the playground and the predict challenge
+  id: 'nummo-08', course: 'nummo', notes: 'notes.md', module: 2,
   objective: 'Compare a merchant payment with a person-to-person payment field by field, explain where its category comes from, and show that no balance goes up anywhere.',
   question: 'Amina pays Bingo Market €20. Who has €20 more afterwards?',
   explanation: `Nobody. A merchant payment uses the same table and the same code as paying Tarik, with one difference: \`merchant_id\` is set and \`receiver_id\` is empty. Amina’s balance goes down by €20, and that is the only balance that changes.

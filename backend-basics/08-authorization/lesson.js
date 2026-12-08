@@ -1,7 +1,9 @@
 // Week 8 of "Backend Basics". Every result here was observed in the lab (backend-basics/lab/check-labs.sh, section 08).
 import { prereqs } from '../lab/prereqs.js';
+import { visuals } from '../visuals.js';
 
 export default {
+  ...visuals['backend-basics-08'],   // the step-by-step walkthrough, the playground and the predict challenge
   id: 'backend-basics-08', course: 'backend-basics', notes: 'notes.md',
   objective: 'Turn a permission matrix into checks: a reusable RoleMiddleware for whole endpoints, ownership checks in the services for single rows, the member id always taken from the token, and a log line for every refusal.',
   question: 'Lejla changes the number in `PUT /loans/4/return` to return Sara\'s book. Her token is valid and members may return books. Which part of the backend stops her, and why can no middleware do it?',

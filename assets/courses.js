@@ -29,6 +29,8 @@ export const courses = [
     code: 'Applied fintech',
     unit: 'Lesson',      // this course runs lesson by lesson, not by teaching week
     home: 'nummo/',     // the course home (lab setup, modules, progress); the homepage card links there
+    inlineVisuals: true,
+    jenny: 'Captions follow every request from the browser to MySQL, message by message, and through the checks that decide its answer.',
     blurb: 'Follow money through a real payments app, from the first click to the rows it stores in MySQL.',
     weeks: [
       ['01-opening-nummo', 'What happens when you open Nummo?', 6],
@@ -51,6 +53,8 @@ export const courses = [
     id: 'backend-basics',
     title: 'Backend Basics',
     lab: 'PHP + MySQL in Docker',
+    inlineVisuals: true,
+    jenny: 'Captions follow every request through the layers, message by message, and through the checks that decide its answer.',
     blurb: 'How a web backend works, layer by layer: PHP, a data access layer, services, a REST API with OpenAPI docs, login and permissions, tests and an Ajax front end, run for real in Docker.',
     weeks: [
       ['01-how-the-web-works', 'How the Web Works', 10],

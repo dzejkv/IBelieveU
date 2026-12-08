@@ -1,7 +1,9 @@
 // Week 3 of "Backend Basics". Every result here was observed in the lab (backend-basics/lab/check-labs.sh, section 03).
 import { prereqs } from '../lab/prereqs.js';
+import { visuals } from '../visuals.js';
 
 export default {
+  ...visuals['backend-basics-03'],   // the step-by-step walkthrough, the playground and the predict challenge
   id: 'backend-basics-03', course: 'backend-basics', notes: 'notes.md',
   objective: 'Connect PHP to MySQL with PDO, stop SQL injection with prepared statements, and build a data access layer: one shared parent class with generic CRUD and one small DAO per table, including an all-or-nothing transaction.',
   question: 'A login box looks a user up by email. Someone types `\' OR \'1\'=\'1`. Why does one version of the code return every member and the other none?',

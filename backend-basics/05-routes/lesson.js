@@ -1,7 +1,9 @@
 // Week 5 of "Backend Basics". Every result here was observed in the lab (backend-basics/lab/check-labs.sh, section 05).
 import { prereqs } from '../lab/prereqs.js';
+import { visuals } from '../visuals.js';
 
 export default {
+  ...visuals['backend-basics-05'],   // the step-by-step walkthrough, the playground and the predict challenge
   id: 'backend-basics-05', course: 'backend-basics', notes: 'notes.md',
   objective: 'Put a REST API on top of the services with a micro-framework: one entry point, routes that read path, query and JSON input, the right status code for every answer, and one error handler that turns every exception into the same JSON shape.',
   question: 'The database goes down in the middle of a request. What should the visitor see, and what should only you see?',

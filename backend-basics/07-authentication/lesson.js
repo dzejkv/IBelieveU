@@ -1,7 +1,9 @@
 // Week 7 of "Backend Basics". Every result here was observed in the lab (backend-basics/lab/check-labs.sh, section 07).
 import { prereqs } from '../lab/prereqs.js';
+import { visuals } from '../visuals.js';
 
 export default {
+  ...visuals['backend-basics-07'],   // the step-by-step walkthrough, the playground and the predict challenge
   id: 'backend-basics-07', course: 'backend-basics', notes: 'notes.md',
   objective: 'Store passwords as hashes, log a member in once and give them a signed token, and check that token in one middleware before every protected route, with 401 for every way it can go wrong.',
   question: 'Lejla opens her token, changes `"role":"member"` to `"librarian"` and sends it back. The payload is readable by anyone. Why can she still not fool Shelfie?',

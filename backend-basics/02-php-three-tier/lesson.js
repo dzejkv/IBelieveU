@@ -1,7 +1,9 @@
 // Week 2 of "Backend Basics". Every result here was observed in the lab (backend-basics/lab/check-labs.sh, section 02).
 import { prereqs } from '../lab/prereqs.js';
+import { visuals } from '../visuals.js';
 
 export default {
+  ...visuals['backend-basics-02'],   // the step-by-step walkthrough, the playground and the predict challenge
   id: 'backend-basics-02', course: 'backend-basics', notes: 'notes.md',
   objective: 'Write typed PHP that compares safely with `===`, returns JSON, and explain why PHP forgets everything between requests. Then place any piece of backend code in the right layer: route, service or DAO.',
   question: 'A PHP page adds 1 to a counter on every visit. Why does it say 1 every single time?',

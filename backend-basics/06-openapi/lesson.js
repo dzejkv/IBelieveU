@@ -1,7 +1,9 @@
 // Week 6 of "Backend Basics". Every result here was observed in the lab (backend-basics/lab/check-labs.sh, section 06).
 import { prereqs } from '../lab/prereqs.js';
+import { visuals } from '../visuals.js';
 
 export default {
+  ...visuals['backend-basics-06'],   // the step-by-step walkthrough, the playground and the predict challenge
   id: 'backend-basics-06', course: 'backend-basics', notes: 'notes.md',
   objective: 'Write the API\'s manual as an OpenAPI document next to the routes, show it in Swagger UI, keep it true, and call somebody else\'s API from the backend without letting it break yours.',
   question: 'The shared book catalogue Shelfie asks for subjects goes down. What should `GET /books/1/catalogue` answer, how long may it take, and what happens to `GET /books`?',

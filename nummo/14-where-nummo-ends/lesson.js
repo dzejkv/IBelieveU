@@ -1,6 +1,9 @@
 // Lesson 14 (capstone) of "How Nummo Works". The capstone numbers are checked by check-labs.sh, section 14.
+import { visuals } from '../visuals.js';
+
 export default {
-  id: 'nummo-14', course: 'nummo', module: 4,
+  ...visuals['nummo-14'],   // the step-by-step walkthrough, the playground and the predict challenge
+  id: 'nummo-14', course: 'nummo', notes: 'notes.md', module: 4,
   objective: 'Say exactly what Nummo changes when a simulated payment completes, place it next to how a real payment provider works (authorization, settlement, provider events, reconciliation), and reconcile a three-payment capstone by hand.',
   question: 'Nummo “sends money”. Which bank was involved?',
   explanation: `None. When a payment completes, Nummo changes numbers in its own MySQL database and nothing else: one or two \`UPDATE users SET balance …\`, one \`INSERT INTO transactions\`, one \`COMMIT\`. The euros are simulated. No card is charged, no bank is contacted, and merchants receive nothing.

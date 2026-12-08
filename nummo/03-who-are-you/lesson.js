@@ -1,6 +1,9 @@
 // Lesson 03 of "How Nummo Works". Observed in the lab (check-labs.sh, section 03).
+import { visuals } from '../visuals.js';
+
 export default {
-  id: 'nummo-03', course: 'nummo', module: 1,
+  ...visuals['nummo-03'],   // the step-by-step walkthrough, the playground and the predict challenge
+  id: 'nummo-03', course: 'nummo', notes: 'notes.md', module: 1,
   objective: 'Follow a login to the JWT it creates, show how the middleware reads that token on every request, and explain why Tarik gets 200, 403 or 404 for three different transactions.',
   question: 'Nummo has no session on the server. So how does it know the next request is still Amina?',
   explanation: `After a correct password, the server hands the browser a signed note called a **JWT**. It says “this is user 2, Amina, role user”, and it is valid for 24 hours. The browser keeps it in \`localStorage\` and sends it with every request in the \`Authorization\` header.

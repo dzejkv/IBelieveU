@@ -1,6 +1,9 @@
 // Lesson 05 of "How Nummo Works". Every number here was observed in the lab (nummo/lab/check-labs.sh, section 05).
+import { visuals } from '../visuals.js';
+
 export default {
-  id: 'nummo-05', course: 'nummo', module: 2,
+  ...visuals['nummo-05'],   // the step-by-step walkthrough, the playground and the predict challenge
+  id: 'nummo-05', course: 'nummo', notes: 'notes.md', module: 2,
   objective: 'Predict the two balance changes and the one new `transactions` row a payment creates, then trace the request from the **New payment** form to the database and back.',
   question: 'When Amina sends Tarik €12.50, how many things change in the database?',
   explanation: `On screen it is one click on **Send**. Behind it, the server makes three changes: it takes €12.50 from Amina's balance, adds €12.50 to Tarik's balance, and stores one row in \`transactions\` that describes the payment.

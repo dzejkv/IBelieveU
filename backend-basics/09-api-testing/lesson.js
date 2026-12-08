@@ -1,7 +1,9 @@
 // Week 9 of "Backend Basics". Every result here was observed in the lab (backend-basics/lab/check-labs.sh, section 09).
 import { prereqs } from '../lab/prereqs.js';
+import { visuals } from '../visuals.js';
 
 export default {
+  ...visuals['backend-basics-09'],   // the step-by-step walkthrough, the playground and the predict challenge
   id: 'backend-basics-09', course: 'backend-basics', notes: 'notes.md',
   objective: 'Replace "send it and look" with tests that decide by themselves: PHPUnit unit tests for the rules with fake DAOs, API tests over real HTTP for the whole stack, and know which kind catches which bug.',
   question: 'Someone deletes `->addMiddleware(onlyFor([Roles::LIBRARIAN]))` from the `DELETE /books` route. All 13 unit tests stay green. Why, and which test turns red?',

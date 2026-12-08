@@ -1,7 +1,9 @@
 // Week 1 of "Backend Basics". Every result here was observed in the lab (backend-basics/lab/check-labs.sh, section 01).
 import { prereqs } from '../lab/prereqs.js';
+import { visuals } from '../visuals.js';
 
 export default {
+  ...visuals['backend-basics-01'],   // the step-by-step walkthrough, the playground and the predict challenge
   id: 'backend-basics-01', course: 'backend-basics', notes: 'notes.md',
   objective: 'Read one HTTP exchange line by line: the request line, the headers, the status code and the body, and say which part of a project (frontend or backend) produced each answer.',
   question: 'You open a page and get `404`. Was the server down, or did it answer?',

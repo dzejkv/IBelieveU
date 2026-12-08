@@ -1,6 +1,9 @@
 // Lesson 07 of "How Nummo Works". Observed in the lab (check-labs.sh, section 07).
+import { visuals } from '../visuals.js';
+
 export default {
-  id: 'nummo-07', course: 'nummo', module: 2,
+  ...visuals['nummo-07'],   // the step-by-step walkthrough, the playground and the predict challenge
+  id: 'nummo-07', course: 'nummo', notes: 'notes.md', module: 2,
   objective: 'Show that a payment request moves no money until the payer pays it, predict the sender and receiver of the resulting transaction, and state who may pay, decline, edit or delete a request.',
   question: 'Amina asks Tarik for €8. Is she €8 richer yet?',
   explanation: `No. A **payment request** is a message with an amount: one row in \`payment_requests\`, status \`pending\`. Balances do not change and no transaction exists yet.

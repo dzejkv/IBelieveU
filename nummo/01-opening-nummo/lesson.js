@@ -1,6 +1,9 @@
 // Lesson 01 of "How Nummo Works". Observed in the lab (check-labs.sh, section 01) and in the browser Network panel.
+import { visuals } from '../visuals.js';
+
 export default {
-  id: 'nummo-01', course: 'nummo', module: 1,
+  ...visuals['nummo-01'],   // the step-by-step walkthrough, the playground and the predict challenge
+  id: 'nummo-01', course: 'nummo', notes: 'notes.md', module: 1,
   objective: 'Name the three parts of Nummo (the single-page app, the REST API and MySQL) and match one number on the dashboard to the exact JSON field it came from.',
   question: 'When the dashboard says “€250.00”, where did that number come from?',
   explanation: `Nummo is three programs working together. The **single-page app** runs in your browser and draws the screens. The **REST API** runs on the server and answers questions like “who am I and what is my balance?”. **MySQL** stores the data.

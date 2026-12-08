@@ -1,6 +1,9 @@
 // Lesson 02 of "How Nummo Works". Observed in the lab (check-labs.sh, section 02).
+import { visuals } from '../visuals.js';
+
 export default {
-  id: 'nummo-02', course: 'nummo', module: 1,
+  ...visuals['nummo-02'],   // the step-by-step walkthrough, the playground and the predict challenge
+  id: 'nummo-02', course: 'nummo', notes: 'notes.md', module: 1,
   objective: 'Register an account, show which checks it passed, and explain why it starts with €0.00 and where the demo balances of Amina and Tarik come from.',
   question: 'If you sign up today, how much money do you have, and who decided that?',
   explanation: `Registering creates one row in \`users\`. The server decides two things for you, whatever the form sends: your **role** is \`user\` and your **balance** is **0.00**.
