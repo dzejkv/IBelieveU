@@ -13,6 +13,7 @@
 .stats .new b { color: var(--ok); }
 
 .flash { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); box-shadow: var(--shadow); padding: var(--s5); min-height: 220px; display: grid; gap: var(--s4); align-content: start; }
+.flash > * { min-width: 0; } /* grid items default to min-width:auto, so long code would stretch the card */
 .flash .meta { display: flex; justify-content: space-between; gap: var(--s3); font-size: 13px; color: var(--muted); }
 .flash .face { font-size: clamp(17px, 2.2vw, 20px); line-height: 1.55; overflow-wrap: anywhere; }
 .flash .face p { margin: 0 0 var(--s2); }
@@ -28,7 +29,8 @@
 .keys { font-size: 12px; color: var(--muted); margin: 0; }
 
 .choices { display: grid; gap: var(--s2); }
-.choices button { text-align: left; justify-content: flex-start; white-space: normal; line-height: 1.4; }
+.choices button { min-width: 0; overflow-wrap: anywhere; text-align: left; justify-content: flex-start; white-space: normal; line-height: 1.4; }
+.choices code { white-space: normal; overflow-wrap: anywhere; }
 .choices button.right { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
 .choices button.wrong { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
 .feedback { margin: 0; padding: var(--s3) var(--s4); border-radius: var(--r); border-left: 3px solid var(--accent); background: var(--bg-2); }
