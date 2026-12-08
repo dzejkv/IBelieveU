@@ -105,7 +105,7 @@ function bake(name, ms, ok = true) {
     truth: '`await` pauses only the async function it is written in. The code that called it carries on at once, which is why `bake(); console.log(\'Serving\')` prints "Serving" before "Loaf out". If code needs the result, it must be inside the async function after the `await`, or in a `.then`.',
   },
 
-  // ---------- Jenny ----------
+  // ---------- animated walkthrough ----------
   engine,
   sourceFile: '../lab/site/js/menu.js',
   objectives: [

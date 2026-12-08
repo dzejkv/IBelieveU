@@ -93,7 +93,7 @@ h2.special       { color: teal; }     /* 0-1-1 */
     truth: 'Only among rules of equal specificity. An id beats any number of classes, and a class beats any number of element names, wherever they are written. `!important` overrides even that, which is exactly why it causes fights: use a better selector instead.',
   },
 
-  // ---------- Jenny ----------
+  // ---------- animated walkthrough ----------
   engine,
   sourceFile: '../lab/site/css/style-lab.css',
   objectives: [

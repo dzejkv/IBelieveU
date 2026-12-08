@@ -88,7 +88,7 @@ The **grid** has three levels: a \`.container\`, a \`.row\`, and **columns** ins
     truth: 'Every Bootstrap class is ordinary CSS: `col-md-6` is a media query plus `width: 50%`. When a layout misbehaves, you open DevTools and read those rules, and that only works if you know selectors, the box model and flexbox. Also check the version of any tutorial: Bootstrap 3 and 4 class names (`col-xs-12`, `ml-auto`) do not work in 5.',
   },
 
-  // ---------- Jenny ----------
+  // ---------- animated walkthrough ----------
   engine,
   sourceFile: '../lab/site/specials.html',
   objectives: [
