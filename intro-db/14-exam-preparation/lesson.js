@@ -5,7 +5,7 @@ import { visuals } from '../lab/visuals.js';
 
 export default {
   id: 'intro-db-14', course: 'intro-db', notes: 'notes.md',
-  ...visuals['intro-db-14'],   // Jenny, the playground and the predict challenge
+  ...visuals['intro-db-14'],   // the walkthrough, the playground and the predict challenge
   objective: 'Revise the whole course in one place: recall what each week taught, turn a question in words into one SELECT that combines **joins, functions, GROUP BY / HAVING, subqueries and window functions**, and avoid the mistakes that cost the most points.',
   question: '"For every city, how many lessons (not cancelled) did its students take, and what did they spend?" Which clause does each part of that sentence become?',
   explanation: `The exam questions are mostly **one query built from several weeks**. The safest way in is to translate the sentence part by part before you type:

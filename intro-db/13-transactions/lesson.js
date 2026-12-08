@@ -13,7 +13,7 @@ INSERT INTO wallets VALUES (1, 50.00), (3, 10.00);   -- Amar and Kenan prepaid s
 
 export default {
   id: 'intro-db-13', course: 'intro-db', notes: 'notes.md',
-  ...visuals['intro-db-13'],   // Jenny, the playground and the predict challenge
+  ...visuals['intro-db-13'],   // the walkthrough, the playground and the predict challenge
   objective: 'Group statements into **transactions** with `START TRANSACTION`, `COMMIT` and `ROLLBACK`, undo part of one with **SAVEPOINT**, and explain **ACID** and isolation by watching two sessions work on the same row.',
   question: 'Kenan pays for lesson 10: the lesson is marked done, then the wallet update fails its CHECK. The transaction is still open. Is lesson 10 done or booked now, and what makes it right?',
   explanation: `Paying for a lesson is two changes: take the money from the wallet, mark the lesson done. If only one of them happens, the data lies. A **transaction** groups statements into one unit of work: \`START TRANSACTION\` opens it, \`COMMIT\` makes every change permanent at once, \`ROLLBACK\` throws them all away.

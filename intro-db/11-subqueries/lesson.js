@@ -4,7 +4,7 @@ import { visuals } from '../lab/visuals.js';
 
 export default {
   id: 'intro-db-11', course: 'intro-db', notes: 'notes.md',
-  ...visuals['intro-db-11'],   // Jenny, the playground and the predict challenge
+  ...visuals['intro-db-11'],   // the walkthrough, the playground and the predict challenge
   objective: 'Answer questions that need another question first: **scalar** subqueries, lists with **IN**, **ANY/ALL**, **EXISTS/NOT EXISTS**, subqueries in **FROM**, and **correlated** subqueries that run once per row.',
   question: 'Why does `SELECT first_name FROM students WHERE id NOT IN (SELECT student_id FROM lessons UNION SELECT NULL);` return no rows at all, not even Tarik?',
   explanation: `A **subquery** is a SELECT in brackets inside another statement. It answers the inner question so the outer query can use the answer. What it returns decides how you may use it:

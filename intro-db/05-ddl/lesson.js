@@ -4,7 +4,7 @@ import { visuals } from '../lab/visuals.js';
 
 export default {
   id: 'intro-db-05', course: 'intro-db', notes: 'notes.md',
-  ...visuals['intro-db-05'],   // Jenny, the playground and the predict challenge
+  ...visuals['intro-db-05'],   // the walkthrough, the playground and the predict challenge
   objective: 'Build and change tables with the five DDL statements, find the real name of every constraint, and pick **DELETE**, **TRUNCATE** or **DROP** knowing what each one leaves behind.',
   question: 'You emptied a table and rolled back. Why are the rows back after `DELETE` but gone for good after `TRUNCATE`?',
   explanation: `SQL statements come in families. **DDL** (Data Definition Language) shapes the structure: \`CREATE\`, \`ALTER\`, \`DROP\`, \`RENAME\`, \`TRUNCATE\`. **DML** works with rows: \`SELECT\`, \`INSERT\`, \`UPDATE\`, \`DELETE\`. **DCL** decides who may do what (Week 6).

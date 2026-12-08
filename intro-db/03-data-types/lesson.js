@@ -4,7 +4,7 @@ import { visuals } from '../lab/visuals.js';
 
 export default {
   id: 'intro-db-03', course: 'intro-db', notes: 'notes.md',
-  ...visuals['intro-db-03'],   // Jenny, the playground and the predict challenge
+  ...visuals['intro-db-03'],   // the walkthrough, the playground and the predict challenge
   objective: 'Choose the most precise MySQL type for a column, and predict when MySQL will **refuse** a value and when it will quietly **change** it.',
   question: 'Why is `price` a `DECIMAL(6,2)` and not a `FLOAT`, and why is a postal code not an `INT`?',
   explanation: `A data type is a rule. Before MySQL stores a value it checks it against the column's type, and in **strict mode** (the default since MySQL 5.7) a value that does not fit is refused with an error. That is the loud kind of mistake, and it is the good kind.

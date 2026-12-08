@@ -4,7 +4,7 @@ import { visuals } from '../lab/visuals.js';
 
 export default {
   id: 'intro-db-04', course: 'intro-db', notes: 'notes.md',
-  ...visuals['intro-db-04'],   // Jenny, the playground and the predict challenge
+  ...visuals['intro-db-04'],   // the walkthrough, the playground and the predict challenge
   objective: 'Turn a design into real MySQL tables that follow one naming convention, store every letter correctly, and **enforce** their relationships with named foreign keys.',
   question: 'Why does `Ćosić` sort before `Cvijetić` in one query and after it in another, and what stops a lesson for a student who does not exist?',
   explanation: `A design only protects the data once it is built into the database. Three choices decide that.

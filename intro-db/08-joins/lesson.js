@@ -6,7 +6,7 @@ const ADD = "INSERT INTO students (first_name, last_name, email, birth_date, cit
 
 export default {
   id: 'intro-db-08', course: 'intro-db', notes: 'notes.md',
-  ...visuals['intro-db-08'],   // Jenny, the playground and the predict challenge
+  ...visuals['intro-db-08'],   // the walkthrough, the playground and the predict challenge
   objective: 'Put normalized tables back together with **INNER**, **LEFT**, **RIGHT**, **CROSS** and **self** joins, predict how many rows each returns, and know when a condition belongs in `ON` and when in `WHERE`.',
   question: 'Every student and their booked lessons: why does `LEFT JOIN lessons l ON s.id = l.student_id WHERE l.status = \'booked\'` return only 2 rows instead of all 7 students?',
   explanation: `Normalizing (Week 2) stored every fact once: a lesson row holds \`student_id\`, not the student's name. A **join** puts the rows back together. Conceptually MySQL pairs every row of one table with every row of the other, then keeps the pairs where the \`ON\` condition is true, almost always *primary key = foreign key*.

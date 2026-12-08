@@ -4,7 +4,7 @@ import { visuals } from '../lab/visuals.js';
 
 export default {
   id: 'intro-db-12', course: 'intro-db', notes: 'notes.md',
-  ...visuals['intro-db-12'],   // Jenny, the playground and the predict challenge
+  ...visuals['intro-db-12'],   // the walkthrough, the playground and the predict challenge
   objective: 'Compute values over a **window** of rows without collapsing them: `OVER (PARTITION BY … ORDER BY …)`, running totals, **ROW_NUMBER / RANK / DENSE_RANK**, **LAG / LEAD**, and the frame that decides which rows count.',
   question: '`SUM(price) OVER (ORDER BY price)`: why do the two 15.00 lessons both show a running total of 30.00, instead of 15.00 and then 30.00?',
   explanation: `GROUP BY answers "how much per teacher?" by collapsing each group into one row. A **window function** computes the same kind of value but **keeps every row** and writes the answer next to it, so a row can be compared with its group: this lesson cost 25.00, its teacher's total is 68.75.
