@@ -2,7 +2,7 @@
 
 A binary search tree as a symbol table in C++: symmetric order, search and insert, minimum and maximum,
 size and rank, delete the minimum, Hibbard deletion and the three depth-first traversals. The interactive
-lesson (Jenny, playground, quiz) is [index.html](index.html), live at ibelieveu.live.
+lesson (walkthrough, playground, quiz) is [index.html](index.html), live at ibelieveu.live.
 
 ## Run it
 ```bash

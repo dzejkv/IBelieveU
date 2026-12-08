@@ -25,7 +25,7 @@ export default {
     {
       id: 'idea', title: 'Divide and conquer', setup: eight,
       say: [
-        "Hi, I'm Jenny. Last week's sorts all took about N squared compares on random data. Today we beat that.",
+        "Last week's sorts all took about N squared compares on random data. Today we beat that.",
         'The idea is called divide and conquer. Split the array into two halves. Sort each half. Then combine the two sorted halves into one.',
         'Combining two sorted halves is called merging, and it is the heart of merge sort. So let us learn to merge first.',
       ],

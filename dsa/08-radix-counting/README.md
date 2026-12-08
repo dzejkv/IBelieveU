@@ -1,7 +1,7 @@
 # Week 8: Radix & Counting Sort
 
 Sorting without comparing keys: counting sort (key-indexed counting) and LSD radix sort in C++,
-and why they can beat the N log N limit from Week 6. The interactive lesson (Jenny, playground, quiz)
+and why they can beat the N log N limit from Week 6. The interactive lesson (walkthrough, playground, quiz)
 is [index.html](index.html), live at ibelieveu.live.
 
 ## Run it

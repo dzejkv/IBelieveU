@@ -25,7 +25,7 @@ export default {
     {
       id: 'rules', title: 'The rules of the game', setup: five,
       say: [
-        "Hi, I'm Jenny. Last week we met bubble sort. Today: three more elementary sorts.",
+        "Last week we met bubble sort. Today: three more elementary sorts.",
         'All of them play by the same rules. They can only compare two elements with less than, and swap two elements.',
         'So we measure them the same way: count the compares and the swaps. Watch the counters under the bars.',
       ],

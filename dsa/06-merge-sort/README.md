@@ -2,7 +2,7 @@
 
 Divide and conquer: split the array in half, sort both halves, merge them. Top-down (recursive) and
 bottom-up (loops only) merge sort in C++, plus why ~N log N compares is the best any compare-based sort can do.
-The interactive lesson (Jenny, playground, quiz) is [index.html](index.html), live at ibelieveu.live.
+The interactive lesson (walkthrough, playground, quiz) is [index.html](index.html), live at ibelieveu.live.
 
 ## Run it
 ```bash

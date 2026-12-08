@@ -2,7 +2,7 @@
 
 Partition around a pivot, then sort both sides: quick sort in C++, why it is usually the fastest sort,
 why we shuffle first, and 3-way partitioning for duplicate keys.
-The interactive lesson (Jenny, playground, quiz) is [index.html](index.html), live at ibelieveu.live.
+The interactive lesson (walkthrough, playground, quiz) is [index.html](index.html), live at ibelieveu.live.
 
 ## Run it
 ```bash

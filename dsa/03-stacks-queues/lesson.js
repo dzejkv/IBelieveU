@@ -28,7 +28,7 @@ export default {
     {
       id: 'lifo', title: 'What a stack is', setup: stack,
       say: [
-        "Hi, I'm Jenny. Today you'll learn stacks and queues: two structures you can only use at their ends.",
+        "Today you'll learn stacks and queues: two structures you can only use at their ends.",
         'A stack is like a pile of plates. You put new plates on top, and you take plates off the top.',
         'So the last thing in is the first thing out. We call that LIFO.',
         "This stack is just last week's linked list. Its head is called top.",

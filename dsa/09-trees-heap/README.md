@@ -1,7 +1,7 @@
 # Week 9: Trees & Binary Heap
 
 Priority queues, tree vocabulary, complete binary trees, the binary max-heap (swim and sink) and heap sort
-in C++. The interactive lesson (Jenny, playground, quiz) is [index.html](index.html), live at ibelieveu.live.
+in C++. The interactive lesson (walkthrough, playground, quiz) is [index.html](index.html), live at ibelieveu.live.
 
 ## Run it
 ```bash

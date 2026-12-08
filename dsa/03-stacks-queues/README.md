@@ -1,7 +1,7 @@
 # Week 3: Stacks and Queues
 
 Two structures that only let you in and out at their ends, built in C++ on a linked list and on an array.
-The interactive lesson (Jenny, playground, quiz) is [index.html](index.html), live at ibelieveu.live.
+The interactive lesson (walkthrough, playground, quiz) is [index.html](index.html), live at ibelieveu.live.
 
 ## Run it
 ```bash

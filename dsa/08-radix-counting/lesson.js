@@ -25,7 +25,7 @@ export default {
     {
       id: 'no-compares', title: 'Sorting without comparing', setup: grades,
       say: [
-        "Hi, I'm Jenny. Two weeks ago we proved that a sort that compares keys needs about N log N compares.",
+        "Two weeks ago we proved that a sort that compares keys needs about N log N compares.",
         'Today we cheat. If the keys are small whole numbers, we never compare them. We use them as array indexes instead.',
         'These keys are 0 to 3, like grades. The letters only show the order the values arrived in.',
       ],

@@ -28,7 +28,7 @@ export default {
     {
       id: 'why', title: 'Why another structure?', setup: shelf,
       say: [
-        "Hi, I'm Jenny. Last week the heap made the biggest key easy to reach. This week we make every key easy to reach.",
+        "Last week the heap made the biggest key easy to reach. This week we make every key easy to reach.",
         'A sorted array finds a key fast with binary search, but inserting moves half the array. A linked list inserts fast, but searching walks the whole list.',
         'A binary search tree gets the best of both: keys in order, so each compare skips a big part, and linked nodes, so inserting moves nothing.',
       ],

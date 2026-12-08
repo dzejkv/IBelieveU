@@ -27,7 +27,7 @@ export default {
     {
       id: 'priority', title: 'Serve the most urgent first', setup: heap,
       say: [
-        "Hi, I'm Jenny. Today we leave sorting behind and meet our first tree.",
+        "Today we leave sorting behind and meet our first tree.",
         'Picture a help desk. Tickets arrive all day, but the server that is down gets fixed before the new mouse. That is a priority queue.',
         'It removes the element with the highest priority first, not the one that came first. Often the priority is just the value: bigger means more urgent.',
       ],
@@ -47,7 +47,7 @@ export default {
       id: 'tree-words', title: 'Tree words', setup: heap,
       say: [
         'Arrays, lists, stacks and queues are linear: one element after another. A tree is hierarchical, like the folders on your disk.',
-        'Each element is a node, and lines between nodes are edges. Watch the labels as Jenny names the parts.',
+        'Each element is a node, and lines between nodes are edges. Watch the labels as each part is named.',
       ],
       beginner: ['Computer science trees grow upside down: the root is at the top, and the leaves are at the bottom.'],
       run: { op: 'anatomy' },

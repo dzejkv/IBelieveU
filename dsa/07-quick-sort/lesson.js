@@ -26,7 +26,7 @@ export default {
     {
       id: 'idea', title: 'The idea', setup: seven,
       say: [
-        "Hi, I'm Jenny. Today, quick sort: in practice, the fastest general purpose sort.",
+        "Today, quick sort: in practice, the fastest general purpose sort.",
         'Like merge sort it divides and conquers, but the other way round. Merge sort splits first and does the work when merging.',
         'Quick sort does the work first. It picks one value, the pivot, and moves smaller values to its left and bigger ones to its right. That is called partitioning.',
         'Then the pivot is in its final place, and we sort the left and right parts the same way.',

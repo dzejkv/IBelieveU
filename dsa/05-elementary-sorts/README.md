@@ -1,7 +1,7 @@
 # Week 5: Elementary Sorts
 
 Selection sort, insertion sort and Shell sort in C++, plus the two properties every sort is judged on:
-**stability** and **adaptivity**. The interactive lesson (Jenny, playground, quiz) is [index.html](index.html),
+**stability** and **adaptivity**. The interactive lesson (walkthrough, playground, quiz) is [index.html](index.html),
 live at ibelieveu.live.
 
 ## Run it

@@ -2,7 +2,7 @@
 
 The vocabulary of the course (data type, abstract data type, data structure, algorithm), what makes an
 algorithm good, time and space complexity, and a measured example of why the choice matters.
-The interactive lesson (Jenny, playground, quiz) is [index.html](index.html), live at ibelieveu.live.
+The interactive lesson (walkthrough, playground, quiz) is [index.html](index.html), live at ibelieveu.live.
 
 ## Run it
 ```bash

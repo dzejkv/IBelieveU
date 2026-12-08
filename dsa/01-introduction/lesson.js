@@ -25,7 +25,7 @@ export default {
     {
       id: 'welcome', title: 'Welcome', setup: list,
       say: [
-        "Hi, I'm Jenny. Welcome to Data Structures and Algorithms.",
+        "Welcome to Data Structures and Algorithms.",
         'A data structure is a way of arranging data so we can find it and change it efficiently.',
         'An algorithm is the method that works on that data. Put the two together, and you have a program.',
       ],

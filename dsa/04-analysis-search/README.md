@@ -2,7 +2,7 @@
 
 How to measure an algorithm (orders of growth, Big-O/Ω/Θ, the doubling experiment), then the first
 algorithms to measure: linear search, binary search and bubble sort, in C++.
-The interactive lesson (Jenny, playground, quiz) is [index.html](index.html), live at ibelieveu.live.
+The interactive lesson (walkthrough, playground, quiz) is [index.html](index.html), live at ibelieveu.live.
 
 ## Run it
 ```bash

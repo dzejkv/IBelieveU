@@ -27,7 +27,7 @@ export default {
     {
       id: 'why', title: 'How fast is fast?', setup: { kind: 'growth', n: 8 },
       say: [
-        "Hi, I'm Jenny. This week's question is simple: how fast is an algorithm?",
+        "This week's question is simple: how fast is an algorithm?",
         'Seconds are a bad answer. They change with the computer, the compiler and what else is running.',
         'So instead, we count the basic operations, like comparisons, as a function of the input size. We call the size N.',
       ],
