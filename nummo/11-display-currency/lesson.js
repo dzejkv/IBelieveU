@@ -60,7 +60,10 @@ It changes very little on screen: one extra line under the dashboard balance (�
       { actor: 'You', do: 'Simulate an outage: `./nummo/lab/lab.sh rates down`, reload Tarik’s dashboard, then `./nummo/lab/lab.sh rates up`.' },
       { actor: 'Tarik', do: 'Set the display currency back to USD.' },
     ],
-    expected: [{ head: ['Check', 'Expected'], rows: [['Changed', 'only the “≈” line under the balance and the converter’s default **To**'], ['Unchanged', 'balance €120.00, all transaction amounts, the Profile balance'], ['Stored', '`GBP 120.00`, payment #1 `EUR 12.50`'], ['Rates down', 'no “≈” line; converter card shows “Exchange rates are not available right now. Please try again later.”']] }],
+    expected: [{ head: ['Check', 'Expected'], rows: [['Changed', 'only the “≈” line under the balance and the converter’s default **To**'], ['Unchanged', 'balance €120.00, all transaction amounts, the Profile balance'], ['Stored', '`GBP 120.00`, payment #1 `EUR 12.50`'], ['Rates down', 'no “≈” line; converter card shows “Exchange rates are not available right now. Please try again later.”']] },
+      {"caption":"Answer key","head":["Check","Expected"],"rows":[["`users` row for Tarik","`GBP`, `120.00`"],["Payment #1","`EUR`, `12.50`"],["Changed on screen","only the “≈” line and the converter’s default **To**"],["Rates down","`503 {\"error\":\"Exchange rates are not available right now. Please try again later.\"}`; no “≈” line"],["Fixed-rate quiz","120 × 1.10 = **US$132.00**"]]},
+      {"caption":"Good to know","head":["Note"],"rows":[["`PUT /api/me` accepts any three letters (e.g. `XYZ`), not just the four in the menu; conversion then answers `400 {\"error\":\"Unknown or unsupported currency\"}` and the “≈” line silently stays empty."],["The “≈” line only appears when the balance is above 0 and the display currency is not EUR."],["`rates down/up` restarts the app container and empties its logs; logins keep working."]]},
+    ],
     explain: 'Quiz rule: when you need one exact answer, use the **fixed example rate 1 EUR = 1.10 USD**, not today’s live rate.',
   },
   checks: [

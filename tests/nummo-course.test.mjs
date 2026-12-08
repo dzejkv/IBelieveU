@@ -2,7 +2,7 @@
 // Checks that every "How Nummo Works" lesson has all the parts the course promises, and that the
 // public course never names the university or the author, or links straight to the app's repository.
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { courses } from '../assets/courses.js';
 
 let passed = 0;
@@ -50,13 +50,33 @@ await test('the five key terms are each defined in a lesson', () => {
   }
 });
 
-await test('every lesson has a recording script with timestamps, narration and an answer key', () => {
-  for (const { w } of lessons) {
-    const s = read(`${w.path}video-script.md`);
-    for (const part of ['## Starting state', '## Browser setup', '## Script', '## Answer key']) assert.ok(s.includes(part), `${w.path} ${part}`);
-    assert.ok((s.match(/^\| \d+:\d\d/gm) || []).length >= 5, `${w.path} has at least 5 timed segments`);
+await test('every lesson has its answer key in the lab, and no video material is left', () => {
+  for (const { w, l } of lessons) {
+    const key = l.lab.expected.find(t => t.caption === 'Answer key');
+    assert.ok(key?.rows.length >= 3, `${w.path} answer key`);
+    assert.ok(!existsSync(new URL(`../${w.path}video-script.md`, import.meta.url)), `${w.path}video-script.md`);
   }
-  assert.match(read('nummo/recording-checklist.md'), /redact/i, 'recording checklist');
+  assert.ok(!existsSync(new URL('../nummo/recording-checklist.md', import.meta.url)), 'recording checklist');
+});
+
+await test('study drills give the numbers the lessons state (dashboard, history, conversion)', async () => {
+  const { default: deck } = await import('../nummo/study/deck.js');
+  const { rng } = await import('../assets/study-engine.js');
+  const drill = id => deck.drills.find(d => d.id === id);
+  const expect = [
+    ['nm-dashboard', /Nothing has happened.*Spent.*Amina/, '48.40'], ['nm-dashboard', /Nothing has happened.*Received.*Amina/, '20.00'],
+    ['nm-dashboard', /Nothing has happened.*Spent.*Tarik/, '21.80'], ['nm-dashboard', /Nothing has happened.*Received.*Tarik/, '12.50'],
+    ['nm-dashboard', /completed the €40.*Spent.*Amina/, '88.40'], ['nm-dashboard', /completed the €40.*Received.*Tarik/, '52.50'],
+    ['nm-history', /After lesson 5.*Amina\*\* opens Transactions with no filter/, '6, 5, 3, 2, 1'], ['nm-history', /After lesson 5.*Tarik\*\* opens Transactions with no filter/, '6, 5, 4, 2, 1'],
+    ['nm-history', /After lesson 5.*Amina.*Status: completed/, '6, 3, 2, 1'], ['nm-history', /Tarik.*Category: Transport/, '4'],
+    ['nm-history', /After lesson 5.*Amina.*user_id=3/, '6, 5, 3, 2, 1'],
+    ['nm-convert', /€120\.00.*= 1\.1 USD/, '132.00'], ['nm-convert', /€120\.00.*= 0\.83595 GBP/, '100.31'],
+  ];
+  for (const [id, re, want] of expect) {
+    const hits = Array.from({ length: 2000 }, (_, s) => drill(id).make(rng(s + 1))).filter(p => re.test(p.prompt));
+    assert.ok(hits.length, `${id}: no seed matched ${re}`);
+    for (const p of hits) assert.equal([].concat(p.answer)[0], want, `${id}: ${p.prompt}`);
+  }
 });
 
 await test('nothing in the course names the university or the author, or links to the app repository', () => {
@@ -69,6 +89,7 @@ await test('nothing in the course names the university or the author, or links t
   files.push('assets/written-lesson.js', 'assets/courses.js');
   for (const f of files) {
     const text = read(f);
+    if (f.startsWith('nummo/')) assert.doesNotMatch(text, /jenny|video|recording/i, `${f} still mentions video material`);
     for (const banned of [/burch/i, /\bIBU\s*·/, /IT 2001/i, /sejfi/i, /github\.com\/dzejnas/i]) {
       assert.doesNotMatch(text, banned, `${f} contains ${banned}`);
     }

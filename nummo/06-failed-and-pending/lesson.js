@@ -74,7 +74,10 @@ In Nummo, \`completed\` means **settled**: both balances change in the same data
       { actor: 'Amina', do: 'Click **Send now** on the seed’s €40 pending row.', predict: 'Both balances afterwards.' },
       { actor: 'You', do: 'Check with `./nummo/lab/lab.sh sql "SELECT id,status,amount FROM transactions"` and `SELECT id,balance FROM users`.' },
     ],
-    expected: [{ head: ['After step', 'Rows', 'Amina', 'Tarik', 'Notes'], rows: [['1 (rejected)', '5', '€250.00', '€120.00', '400 Insufficient balance'], ['2 (pending)', '6', '€250.00', '€120.00', 'id 6 pending, no money moved'], ['3 (Send now, delete)', '5', '€250.00', '€120.00', '400, stays pending; then deleted'], ['4 (€40 Send now)', '5', '€210.00', '€160.00', 'id 5 completed']] }],
+    expected: [{ head: ['After step', 'Rows', 'Amina', 'Tarik', 'Notes'], rows: [['1 (rejected)', '5', '€250.00', '€120.00', '400 Insufficient balance'], ['2 (pending)', '6', '€250.00', '€120.00', 'id 6 pending, no money moved'], ['3 (Send now, delete)', '5', '€250.00', '€120.00', '400, stays pending; then deleted'], ['4 (€40 Send now)', '5', '€210.00', '€160.00', 'id 5 completed']] },
+      {"caption":"Answer key","head":["After","Rows","Amina","Tarik","Notes"],"rows":[["€1000 completed","5","250.00","120.00","400 Insufficient balance"],["€1000 pending","6","250.00","120.00","id 6 pending"],["Send now on id 6, then delete","5","250.00","120.00","400, stays pending; deleted"],["Send now on id 5 (€40)","5","210.00","160.00","id 5 completed"]]},
+      {"caption":"Good to know","head":["Note"],"rows":[["Pending payments do not reserve funds, so two pending payments can together exceed the balance; only the first completion succeeds."],["`failed` is reachable only through `PUT /api/transactions/{id} {\"status\":\"failed\"}`; after that the row cannot change (409) but can be deleted."]]},
+    ],
     explain: 'The only stored trace of a failed attempt is a line in the server’s `info.log` (`POST /api/transactions 400 user=2`). The database has none (lesson 13).',
   },
   checks: [

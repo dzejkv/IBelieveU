@@ -54,7 +54,10 @@ Amina and Tarik do not have their own copies. Both histories are the **same rows
       { actor: 'Amina', do: 'Choose **Status: Completed**.', predict: 'Which ids disappear from Amina’s list?' },
       { actor: 'Tarik', do: 'Choose **Category: Transport**.', predict: 'Which ids remain in Tarik’s list?' },
     ],
-    expected: [{ head: ['Who / filter', 'Expected ids'], rows: [['Amina, none', '6, 5, 3, 2, 1'], ['Tarik, none', '6, 5, 4, 2, 1'], ['Amina, Completed', '6, 3, 2, 1 (5 is pending)'], ['Tarik, Transport', '4']] }],
+    expected: [{ head: ['Who / filter', 'Expected ids'], rows: [['Amina, none', '6, 5, 3, 2, 1'], ['Tarik, none', '6, 5, 4, 2, 1'], ['Amina, Completed', '6, 3, 2, 1 (5 is pending)'], ['Tarik, Transport', '4']] },
+      {"caption":"Answer key","head":["Who / filter","ids"],"rows":[["Amina, none","6, 5, 3, 2, 1"],["Tarik, none","6, 5, 4, 2, 1"],["Amina, Completed","6, 3, 2, 1"],["Amina, Food","6, 1"],["Tarik, Transport","4"],["Amina, `?user_id=3`","6, 5, 3, 2, 1 (ignored)"]]},
+      {"caption":"Good to know","head":["Note"],"rows":[["The Transactions page shows amounts without a sign (From/To columns); only the dashboard’s recent list uses − and +."],["Admins see every row and may filter with `?user_id=` (lesson 12)."]]},
+    ],
     explain: 'Amina never sees row 4 and Tarik never sees row 3: visibility comes from the logged-in account, before any filter you choose.',
   },
   checks: [

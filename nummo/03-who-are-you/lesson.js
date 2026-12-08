@@ -7,7 +7,7 @@ export default {
 
 Two different questions are answered on every request. **Authentication**: is this token real, and who does it belong to? **Authorization**: is *that* person allowed to see or change *this* record? A valid token only answers the first one.
 
-A JWT is signed, not encrypted: anyone who copies it can read it **and use it** until it expires. That is why every screenshot and recording in this course hides it.`,
+A JWT is signed, not encrypted: anyone who copies it can read it **and use it** until it expires. That is why every screenshot in this course hides it.`,
   terms: [
     { term: 'Authentication', def: 'Proving who you are. In Nummo: email + password once, then the JWT on every request (`AuthMiddleware`). Failure = `401`.' },
     { term: 'Authorization', def: 'Deciding what you may do. In Nummo: the admin role check (`RoleMiddleware`) and ownership checks in the services (`assertCanAccess()`). Failure = `403`.' },
@@ -26,7 +26,7 @@ A JWT is signed, not encrypted: anyone who copies it can read it **and use it** 
   walkthrough: [
     { actor: 'Amina', screen: 'Log in', action: 'Log in with a wrong password first, then with `User123!`.', expected: 'First a red message “Wrong email or password”. Then the Dashboard.' },
     { actor: 'Amina', screen: 'DevTools → Application', action: 'Open **Local Storage** for `http://localhost:8190`. Look, but do not copy or show the value.', expected: 'Two keys: `nummo_token` (the JWT) and `nummo_user` (her name, email and role).' },
-    { actor: 'Amina', screen: 'DevTools → Network', action: 'Click the `transactions` request → **Headers**.', expected: 'A request header `Authorization: Bearer eyJ…`. Blur it in any recording.' },
+    { actor: 'Amina', screen: 'DevTools → Network', action: 'Click the `transactions` request → **Headers**.', expected: 'A request header `Authorization: Bearer eyJ…`. Blur it in any screenshot.' },
     { actor: 'Tarik', screen: 'Transactions', action: 'In the second address, log in as Tarik and open **Transactions**.', expected: 'Four rows, including Amina’s €12.50 “Lunch” (he received it), but **not** Amina’s €35.90 at Bingo Market.' },
   ],
   appLink: { label: 'Open Log in', hash: '/#login' },
@@ -60,7 +60,10 @@ A JWT is signed, not encrypted: anyone who copies it can read it **and use it** 
       { actor: 'Tarik', do: 'Log in with `POST /api/auth/login` (`tarik@nummo.com`, `User123!`), click **Authorize**, paste the token. Run `GET /api/transactions`.' },
       { actor: 'Tarik', do: 'Run `GET /api/transactions/1`, then `GET /api/transactions/3`, then `GET /api/transactions/999`.', predict: 'The three status codes, before you click.' },
     ],
-    expected: [{ head: ['Request', 'Expected'], rows: [['Signed out', '`401 {"error":"You need to log in first"}`'], ['Signed in, list', '`200`, four transactions: ids 5, 4, 2, 1'], ['#1', '`200`'], ['#3', '`403 {"error":"You do not have access to this transaction"}`'], ['#999', '`404 {"error":"Transaction not found"}`']] }],
+    expected: [{ head: ['Request', 'Expected'], rows: [['Signed out', '`401 {"error":"You need to log in first"}`'], ['Signed in, list', '`200`, four transactions: ids 5, 4, 2, 1'], ['#1', '`200`'], ['#3', '`403 {"error":"You do not have access to this transaction"}`'], ['#999', '`404 {"error":"Transaction not found"}`']] },
+      {"caption":"Answer key","head":["Request","Expected"],"rows":[["No token","`401 {\"error\":\"You need to log in first\"}`"],["Tarik, list","`200`, ids 5, 4, 2, 1"],["Tarik, `/transactions/1`","`200`"],["Tarik, `/transactions/3`","`403 {\"error\":\"You do not have access to this transaction\"}`"],["Tarik, `/transactions/999`","`404 {\"error\":\"Transaction not found\"}`"],["Edited token","`401 {\"error\":\"Invalid token, please log in again\"}`"]]},
+      {"caption":"Good to know","head":["Note"],"rows":[["The 404 comes before the access check (`getById()` runs first), so a missing id never leaks whether you would have had access."],["Every 401 and 403 is also written to `error.log` (lesson 13)."]]},
+    ],
     explain: 'Tarik’s list has four rows: 5 (pending €40 from Amina), 4 (his bus ticket), 2 (his concert ticket to Amina) and 1 (Amina’s lunch). Only #3 is not his, and that is exactly the one that answers 403.',
     links: [{ label: 'Open Swagger', hash: '/docs/' }, { label: 'Tarik: Transactions', hash: '/#transactions', as: 'tarik' }],
   },
